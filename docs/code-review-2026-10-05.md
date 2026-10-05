@@ -1,0 +1,299 @@
+# TBox 코드 리뷰 (2026-10-05)
+
+저장소 전체(`packages/tbox`, `packages/tbox_squish`, `packages/tbox_remote`, 문서/설정)를 대상으로 한 첫 광범위
+코드 리뷰 결과입니다. 이 문서는 **발견 사항 목록**이며, 아직 아무것도 고치지 않았습니다. 수정은 항목별로
+결정한 뒤 진행합니다.
+
+## 방법
+
+- 영역을 셋으로 나눠 독립 리뷰어가 읽기 전용으로 검토했습니다.
+  - **A 코어**: `base`, `registry`, `util`, `types`(타입 함수), `init`, 기본 스키마, 컨테이너(Object/Array/Merge/Union/Map/Optional), 테스트
+  - **B Roblox**: `src/schema/roblox/*` 17개 — `RobloxApi.md` 4절(Studio 실측)을 기준으로 교차 검증
+  - **C 주변부**: `tbox_squish`, `tbox_remote`, 문서 ↔ 코드 일치, 저장소 위생
+- 라운드마다 **새 리뷰어**에게 이전 라운드 목록을 주고 "목록에 없는 것만" 찾게 했습니다. 한 라운드에서
+  bug/risk/api 급 새 항목이 0건이면 그 영역을 종료했습니다 (문서·스타일 항목은 기준에서 제외 — 끝없이 나올 수 있음).
+  - A: 5라운드 · B: 4라운드 · C: 2라운드
+  - **예외 — 정적 타입 계층은 소진되지 않았습니다.** A 의 4·5라운드는 런타임 bug/risk 를 더 찾지 못했지만,
+    `types.luau` 의 타입 함수와 new solver 의 상호작용에서 매 라운드 새 항목(A4-01, A5-01)이 나왔습니다. 이 계열은
+    정적 회귀 테스트 기반(A2-05)을 먼저 만든 뒤 별도로 점검하는 편이 효율적이라 여기서 멈췄습니다.
+- 런타임으로 관찰 가능한 항목은 `luau` 0.734 스크래치 스크립트로 재현했고, 정적 타입 항목은
+  `luau-analyze --fflags=LuauDoNotExportBrokenTypeFunction=false` 로 확인했습니다. 주요 버그 일부는 리뷰어와 별개로
+  다시 재현했습니다 (표시 ✔). Studio 확인이 필요한 항목은 그렇게 표시했습니다.
+- 이미 의도된 것으로 문서화된 사항(Default/Never/Intersect 없음, 재귀는 기본 네임스페이스, 다중 실패 시 보고 순서,
+  `TSchema.id` 미사용, `collect.luau` 스텁 등)은 제외했습니다.
+
+심각도: **bug** 잘못된 결과·크래시 / **risk** 특정 조건에서 문제가 되는 설계·누락 / **api** 사용성·계약 문제 /
+**doc** 문서 불일치 / **style** 저장소 규칙 위반 / **nit** 사소함.
+
+## 요약
+
+| 영역 | bug | risk | api | doc | style/nit |
+| --- | --- | --- | --- | --- | --- |
+| A 코어 | 8 | 5 | 9 | 1 | 14 |
+| B Roblox | 2 | 7 | 8 | 2 | 5 |
+| C 주변부 | 0 | 2 | 1 | 7 | 8 |
+
+(중복으로 합친 항목은 한 번만 셌습니다: C1-04 → A2-01, C1-01 → A1-04, C1-07 → A2-09, B4-03 → B1-01.)
+
+**가장 먼저 볼 것**
+
+1. **NaN 이 거의 모든 범위 검사를 통과합니다** (A1-01, B1-02, B1-03). `nan > max` 가 거짓이라 `min/max` 가 무력화됩니다.
+2. **Union 의 제약 검사가 타입이 맞는 첫 분기만 봅니다** (A2-01/C1-04). 필드가 모두 선택적인 Object 둘은
+   어떤 순서로도 한 Union 에 넣을 수 없고, `tbox_squish` 직렬화도 같은 규칙이라 필드가 유실됩니다.
+3. **`Static<>` 이 문서화된 사용법에서 풀리지 않습니다** (A4-01, A5-01, A1-09, A2-02). `Type.Tuple(..., Type.X())` 처럼
+   마지막 인자가 호출이면 Union/Merge 의 정적 타입이 해석되지 않습니다. 이전에 `test-todo.md` 에서 이를 "fflag 노이즈"로
+   적었던 것은 **틀린 판단**이었습니다.
+4. **Array 가 배열이 아닌 테이블을 받습니다** (A1-06) — `{[0]=…}`, `{[1.5]=…}`, 구멍 난 테이블, `#` 기반 길이 검사 우회.
+5. **입력 테이블의 메타테이블(`__iter`/`__len`)이 검증을 속일 수 있습니다** (A2-03), **Union 매칭이 중첩 깊이에 대해
+   지수적으로 느려집니다** (A1-10). 원격 페이로드를 다룰 `tbox_remote` 전에 정리가 필요합니다.
+
+---
+
+## 1. 버그
+
+### A1-01 · NaN 이 min/max 경계를 통과 ✔
+- `src/schema/number.luau:74-84`, `src/schema/vector.luau` (min/max/magnitude)
+- `runtimeConstraintCheck(Number({ min = 0, max = 10 }), 0/0)` → 통과. NaN 과의 비교는 모두 거짓이라서입니다.
+- 수정: min/max 가 있으면 `value ~= value` 를 거부하거나, 비교를 `not (v <= max)` / `not (v >= min)` 형태로.
+- 같은 계열: B1-02 (CFrame 회전), B1-03 (Roblox 타입 전반), A3-06 (`Singleton(nan)`)
+
+### A1-02 · `multipleOf` 가 소수 단위를 거부 ✔
+- `src/schema/number.luau:99-106`
+- `multipleOf = 0.1` 에서 `0.3` → "value must be multiple of 0.1 with offset 0, but got 0.3" (`0.3 % 0.1 = 0.09999999999999998`).
+- 수정: `multipleOf` 에 비례한 허용 오차로 비교하거나, 2진수로 정확한 단위만 지원한다고 문서화.
+
+### A1-03 · `multipleOfOffset` 정규화 없음
+- `src/schema/number.luau:100-102`
+- `(m=3, offset=5)` 에서 5 거부, `(m=3, offset=-1)` 에서 2 거부, 음수 `m` 도 아무것도 통과 못 함.
+- 수정: `(value - offset) % m == 0` 으로 검사하거나 팩토리에서 거부.
+
+### A1-06 · Array 가 비배열 테이블을 받음 ✔
+- `src/schema/json/array.luau:47-80`
+- 숫자 키이기만 하면 통과: `{[0]="a"}`, `{[-1]="a"}`, `{[1.5]="a"}`, `{[math.huge]="a"}`, `{[5]="a"}`.
+  `fixedLength = 3` 이 `{"a", nil, "c"}` 를 통과, `minItems = 4` 가 `t[1], t[2], t[4]` 를 통과(`#t == 4`).
+  파일 머리말의 "Inner must not be nil" 과도 모순됩니다. `numericIndexOnly` 제거(ef7b0e2) 후 대체 검사가 없습니다.
+- 수정: 키가 1..n 연속 양의 정수인지 확인하고, 그 개수로 길이 제약을 검사.
+
+### A1-09 · `Static<A | B>` 가 첫 멤버만 반환
+- `src/types.luau:7-20`
+- `type S = Static<TString | TNumber>; const v: S = 1` → "Expected this to be 'string'". `typeof(if c then String() else Number())` 에서 발생.
+- 수정: 대상이 union 이면 각 멤버의 Static 을 `types.unionof` 로 합침.
+
+### A2-01 · Union 제약 검사가 첫 분기만 시도 (C1-04 합침)
+- `src/schema/union.luau:73-83`, `src/schema/json/object.luau:112-121`, `packages/tbox_squish/src/init.luau` (Union 인코딩)
+- Object 의 타입 검사는 모르는 키를 무시하므로(공변성), 첫 Object 분기가 항상 타입 검사를 통과하고 제약 검사만 그
+  분기로 실행됩니다.
+  - `A = Object{a = Optional(Number)}`, `B = Object{b = Optional(String)}` → `A|B` 는 `{b='x'}` 거부, `B|A` 는 `{a=1}` 거부. 우회 방법 없음.
+  - `Union(Base, Merge(Base, Ext))` 가 `{kind="a", extra=1}` 거부. `Union<Object{a}, Object{a,b}>` 가 `{a=1,b=2}` 거부.
+  - `tbox_squish` 도 같은 규칙으로 분기를 고르므로 `{a=1,b=2}` 를 1번 분기로 인코딩해 `b` 가 사라집니다.
+- `test/nested.luau:169-175` 가 이 동작을 "순서를 조심하라"는 기대값으로 고정하고 있습니다.
+- 수정: 고른 분기의 제약 검사가 실패하면 타입이 맞는 다음 분기를 시도하고, 모두 실패할 때만 첫 분기 에러를 보고.
+  `tbox_squish` 도 "타입 + 제약이 모두 맞는 첫 분기"로 맞춤.
+
+### A2-02 · `Static<any>` 가 `never`, 인덱서 props 가 `{}`
+- `src/types.luau:7-20, 41-55`
+- `Static<any>` 가 `never` 가 되어 컨테이너로 번집니다 (`Array(dyn)` → `{never}`). `TObjectPropsFlatten<any>` 와
+  인덱서만 있는 props 는 봉인된 `{}` 가 됩니다 (`o.foo` → "Key 'foo' not found").
+- 수정: Static/StaticName 은 `any`(와 `unknown`)에 `types.any` 반환, TObjectPropsFlatten 은 `inner:indexer()` 를 옮겨 Static 적용.
+
+### A3-01 · 문자열 싱글톤 키 Map 의 luauBuild 가 필드가 됨 ✔
+- `src/schema/map.luau:28-30`
+- `Map(Singleton("x"), Number())` → `{ ["x"]: number }` — 인덱서가 아니라 **필수 필드 `x`** 입니다. 런타임과 Static 은
+  `{}` 를 받습니다. 키에 NUL 이 있으면 파싱 불가 (Object 의 NUL 가드가 이 경로를 막지 않음).
+- 수정: `` `\{ [({key})]: {value} }` `` 처럼 키를 괄호로 감쌈 (`{ [("x")]: number }` 는 인덱서로 해석됨을 확인).
+
+### B1-01 · Region3 `maxSize`/`minSize` 가 뒤집힌 영역에서 틀림 ✔ (B4-03 합침)
+- `src/schema/roblox/region3.luau:46-78`
+- 엔진은 뒤집힌 모서리를 음수 Size 로 저장합니다(4절). `maxSize = 10` 이 Size `(-1000, 5, 5)` 를 통과시키고,
+  `minSize = 1` 은 실제 폭이 5 인 `(-5, 5, 5)` 를 "too small" 로 거부합니다. (`maxVolume` 은 이미 절댓값으로 고침)
+- 수정: 축마다 `math.abs` 로 비교하거나 음수 Size 를 명시적으로 거부.
+
+### B1-02 · CFrame `notNan` 이 회전 성분을 안 봄, `rightHandedOnly` 가 NaN 통과
+- `src/schema/roblox/cframe.luau:67-73, 149-155`
+- 회전 9성분에 NaN 이 있어도 `notNan` 통과, `nan <= 0` 이 거짓이라 `rightHandedOnly` 도 통과합니다. 12성분 생성자는
+  검증하지 않으므로(4절) 실제로 도달 가능합니다.
+- 수정: `notNan` 은 `GetComponents()` 전부 검사, 손잡이 검사는 `not (det > 0)`.
+
+---
+
+## 2. 위험
+
+### A1-04 · `TNumber.format` 이 검증되지 않음 (C1-01 합침)
+- `src/schema/number.luau:6,14,37`, `packages/tbox_squish/src/init.luau:74-84`
+- `format = "u8"` 이 300, -1.5 를 통과시키고, `tbox_squish` 의 u8 왕복은 300 → 44 로 조용히 잘립니다.
+  `format = "i32le"` 은 2^40 을 통과시킵니다.
+- 수정: 정수 포맷은 정수·범위를, `f32le` 는 f32 범위를 제약 검사에서 강제하거나, "힌트일 뿐 min/max 를 따로 주라"고 문서화.
+
+### A1-10 · Union 매칭이 중첩 깊이에 지수적
+- `src/schema/union.luau:53-85`, `src/schema/json/object.luau:78-97`
+- `Union(Object{tag="a", x=next}, Object{tag="b", x=next})` 를 중첩하면 타입 검사 호출 수가 깊이 8 → 1,531,
+  12 → 24,571, 16 → 393,211. 깊이 16 의 제약 검사는 786,324 회. Object 는 값의 키를 해시 순서로 보므로 비싼 하위 트리를
+  싼 `tag` 보다 먼저 검사할 수 있습니다. 클라이언트가 페이로드를 정하는 `tbox_remote` 에서 문제가 됩니다.
+- 수정: Singleton/기본형 같은 싼 필드를 먼저 검사, 제약 단계가 타입 단계에서 고른 분기를 재사용.
+
+### A2-03 · 메타테이블(`__iter`/`__len`)이 검증을 속임
+- `src/schema/json/object.luau:78,113`, `array.luau:47,65,82`, `map.luau:44,65`
+- 일반화 반복과 `#` 이 `__iter`/`__len` 을 따르므로, 메타테이블이 있는 입력이 내용을 거짓으로 보고하거나
+  검증 중에 코드를 실행하거나 에러를 던질 수 있습니다 (`maxItems = 2` 를 `__len` 으로 우회, 필수 필드를 `__iter` 로 가장).
+  Roblox 원격은 메타테이블을 제거하지만, 같은 프로세스의 다른 코드에서 온 값에는 해당합니다.
+- 수정: `for k, v in next, value`, `rawlen`, `rawget` 을 쓰거나, Object/Array/Map 타입 검사에서 메타테이블 있는 테이블을 거부. 정책을 문서화.
+
+### A2-05 · 정적 타입 계층이 자동으로 검사되지 않음
+- `src/types.luau`, `test/schema/union.luau:8`, `test/schema/json/object.luau:41-46`
+- `mise run test` 는 런타임만 검사합니다. `type unionTest = …` 주석이나 `useBox(...)` 호출은 단언처럼 보이지만 아무것도
+  검사하지 않고, A1-09/A2-02/A4-01 이 지금까지 안 보였던 이유입니다. `useBox` 는 전역 함수입니다.
+- 수정: `test/static/*.luau` 에 analyzer 전용 기대값을 두고, 알려진 노이즈 목록과 비교하는 `analyze` mise task 추가.
+
+### A3-03 · 자기 참조 스키마에서 스택 오버플로
+- `src/schema/json/object.luau:73`, `optional.luau`, `registry.luau` (모든 컨테이너)
+- 변경으로 순환 스키마를 만들면(`props.child = Type.Optional(node)`) 유한한 값의 검사는 되지만 `format`/`luauBuild`,
+  비테이블 값의 타입 에러 메시지(Object 메시지가 `formatter(schema)` 를 포함), 순환 값 검사가 모두 스택 오버플로.
+- 수정: 미지원임을 `id`/`$ref` 메모 옆에 문서화. 선택적으로 `format`/`luauBuild` 에 방문 집합, Object 메시지에서 전체 format 제거.
+
+### B1-05 · NumberRange span 경계가 float32 반올림 안 됨 (B2-01 과 같은 계열)
+- `src/schema/roblox/numberRange.luau:68-79`
+- `NumberRange.new(0, 0.1)` 은 `max = 0.1` 은 통과하지만 `maxSpan = 0.1` 은 실패합니다.
+
+### B2-01 · float32 파생값 경계가 반올림 안 됨
+- `vector2.luau:86,96`, `vector3.luau:94,104`, `cframe.luau:116,127`, `rect.luau:92-114`
+- 축 정렬 벡터나 원점에 붙은 Rect 는 파생값이 정확히 `toFloat32(성분)` 이라, 반올림하지 않은 64비트 경계가 반대편에
+  놓입니다: Rect `maxWidth = 0.1` 이 폭 0.1 을 거부, `minWidth = 2.3` 이 폭 2.3 을 거부, Vector2/3 `maxMagnitude = 0.1`,
+  CFrame `maxPositionMagnitude = 0.1` 도 동일. 4절의 "파생값은 정확하지 않다"는 한계와 별개로, 반올림하면 단일 성분 경우는 정확해집니다.
+- 수정: 이 옵션들도 `Util.toFloat32(bound)` 와 비교 (곱인 Region3 부피는 문서화된 한계로 둠).
+
+### B1-03 · NaN 검사가 일부 타입에만 있음
+- rect, region3, udim, udim2, numberRange, numberSequence(Keypoint), colorSequenceKeypoint; `color3.luau:54-61`
+- `notNan` 은 Vector2/Vector3/Color3/CFrame 에만 있습니다. 나머지는 NaN 이면 모든 경계가 통과하고, Color3
+  `clampedOnly`("0..1") 도 NaN 을 받습니다.
+- 수정: 해당 스키마에 `notNan` 추가, 최소한 `clampedOnly` 는 `not (v >= 0 and v <= 1)` 로.
+
+### B2-02 · Vector2/Vector3/CFrame 에 무한대 검사 없음
+- `vector2.luau:6-21`, `vector3.luau:6-21`, `cframe.luau:9-28`
+- `notNan` 을 켜도 ±inf 성분은 명시적 경계 외에 모든 검사를 통과합니다. TNumber 에는 `notInf`/`isFinite` 가 있습니다.
+- 수정: 성분별 `notInf`/`isFinite` 추가(CFrame 은 12성분), 또는 `notNan` 을 "유한"으로 확장.
+
+### B1-06 · `nameMatch` 패턴 오류가 검사 중 예외
+- `src/schema/roblox/instance.luau:69`
+- 잘못된 패턴이 에러 클로저가 아니라 예외로 터지고(`malformed pattern (missing ']')`), 팩토리에서 걸러지지 않습니다.
+  매칭이 앵커 없는 Lua 패턴이라 `"Part"` 가 `"SpawnPartX"` 를 통과시키는 것도 문서에 없습니다.
+- 수정: 팩토리에서 `pcall(string.match, "", p)` 로 확인, 앵커 없는 Lua 패턴임을 문서화.
+
+### B2-03 · `Instance(className)` 가 검증 없이 luauBuild 에 삽입
+- `src/schema/roblox/instance.luau:20-37`
+- `Instance("")` → `""` (Object 안에서 `{ a:  }`), `"Foo Bar"`/`"typeof"` 파싱 불가, `"Model?"` 은 `Model?` 로 빌드되지만
+  런타임은 필수, `"Part | number"` 는 union 타입을 내지만 런타임 `IsA` 는 항상 거짓.
+- 수정: 팩토리에서 식별자 형식(`^[%a_][%w_]*$`)을 검사하고 아니면 에러.
+
+### B3-01 · `orthonormalOnly` 가 각도만 보는 FuzzyEq 에 의존 — **Studio 확인 필요**
+- `src/schema/roblox/cframe.luau:133-141`
+- `rotation:FuzzyEq(rotation:Orthonormalize(), eps)` 는 회전 부분을 "각도 차이의 빠른 근사"로 비교한다고 문서화돼
+  있습니다. 대각이 `(2, 0.5, 0.5)` 처럼 trace 를 보존하는 왜곡은 각도 기반 모델에서 통과할 수 있습니다. 기존 Studio
+  테스트는 대각 성분 하나만 바꾼 경우뿐이라 이를 구별하지 못합니다.
+- 확인 방법 (Studio, 인스턴스 생성 없음):
+  `local r = CFrame.new(0,0,0, 2,0,0, 0,0.5,0, 0,0,0.5).Rotation; return r:FuzzyEq(r:Orthonormalize(), 1e-5)` — `true` 면 버그.
+- 수정: FuzzyEq 대신 XVector/YVector/ZVector 의 Gram 행렬을 직접 검사 (`not (|d| <= eps)`), 위 경우를 Studio 테스트에 추가.
+
+### C1-02 · tbox_squish Union pop 이 분기 번호를 검증 안 함
+- `packages/tbox_squish/src/init.luau:130-136`
+- 손상되었거나 신뢰할 수 없는 입력에서 `attempt to index nil with 'pop'` 이 납니다. 네트워크 페이로드용인 `tbox_remote` 에서 중요합니다.
+- 수정: `branchCodecs[index]` 가 없으면 명확한 에러.
+
+### C1-03 · tbox_squish 가 제약을 검사하지 않고, 그 계약도 문서에 없음
+- `packages/tbox_squish/src/init.luau:96-100`, README/CLAUDE.md
+- push/pop 어디서도 fixedLength/min/max 를 강제하지 않습니다(`fixedLength = 3` 에 2개를 push 하면 squish 내부에서
+  `invalid argument #3 to 'writef64'`). 호출자가 push 전·pop 후에 `runtimeTypeCheck`+`runtimeConstraintCheck` 를 해야 한다는 계약이 없습니다.
+- 수정: README/CLAUDE.md 에 계약을 명시, 선택적으로 compile 옵션으로 검사 추가.
+
+---
+
+## 3. API / 사용성
+
+| ID | 위치 | 내용 | 제안 |
+| --- | --- | --- | --- |
+| A1-05 | number/string/array/map/vector 팩토리 | 옵션 검증 없음: `min > max`, `multipleOf = 0`(0 도 거부), `maxLength = -1`, 모순되는 fixedLength/minItems/maxItems 를 그대로 받음 | 팩토리에서 `error(..., 2)` |
+| A1-07 | `string.luau:44-53` | 길이를 바이트로 세면서 메시지는 "characters" (`maxLength = 2` 에 `"한"` → "…2 characters") | "bytes" 로 표기하거나 `validUtf8Only` 일 때 코드포인트로 셈 |
+| A1-08 | `unsafe.luau:17,29-35` | Unsafe 는 nil 을 받지만 `canBeNil` 기본값이 false — `Object({a = Unsafe({luauType="number?"})})` 는 luauBuild/Static 상 선택 필드인데 런타임은 필수 | 기본값을 true 로 하거나 문서화 |
+| A1-11 | `singleton.luau:47-53` | 불일치 메시지가 값이 아니라 타입을 보고 (`"a" expected ..., but got string`), 숫자 싱글톤은 `unknown` 으로 표시 | 값을 이스케이프해 출력, 비문자열은 `tostring` |
+| A1-14 | `merge.luau:59-63` | Merge 가 구성 요소의 `allowUnknownProps` 를 무시, 문서 없음 | 문서화 또는 "하나라도 허용하면 허용" |
+| A2-04 | `src/init.luau` | 커스텀 타입 작성에 필요한 `TSchema`/`TypeDef`/`TypeNamespace` 타입과 `SchemaFactory`/`TypeDefFactory`/`newNamespace` 가 공개되지 않음. tbox_squish 가 `AnySchema` 를 재선언 중 | 재수출하거나 "커스텀 타입 미지원"을 문서화 |
+| A3-02 | `object.luau:18`, `unsafe.luau:13` | luau 0.734 new solver 에서 `Type.Object(props, { ... })` 처럼 옵션을 테이블 리터럴로 주면 타입 에러 (저장소 테스트에서도 발생). Unsafe 를 `<<T>>` 없이 쓸 때도 | `Object<Props>(props: Props, options: TObjectOptions?)` 로 시그니처 변경 |
+| A4-01 | `types.luau:130,144` | `Type.Tuple(…)` 의 마지막 인자가 함수 호출이면 Union/Merge 의 Static 이 풀리지 않음 (`unsupported type pack type`). 저장소의 모든 Union/Merge 테스트가 이 형태. `test-todo.md` 의 "노이즈" 설명은 틀림 | 마지막 인자를 괄호로 감싸거나 지역 변수로 — 문서화하고 테스트에 적용, 정적 회귀 테스트 추가 |
+| A5-01 | `types.luau:7-56`, `merge.luau:14`, `array.luau:13`, `optional.luau:11` | Singleton 태그 필드나 `Unsafe<<(x: number) -> ()>>` 콜백 필드가 스키마 안에서 두 단계 이상 중첩되면, 올바른 페이로드 리터럴도 타입 에러 (`"buy"` 가 `string` 으로 넓혀짐, 람다 인자 타입 없음). `Object{body = Union(...)}`, `Array(Object{g = Singleton})`, `Optional(Object{...})`, 최상위 `Static<Merge>` 등 흔한 RPC 형태가 해당. 같은 모양을 손으로 쓴 Luau 타입은 통과하므로 타입 함수 출력에 특유한 문제 | Merge 는 `_tup` 을 직접 읽는 단일 `MergeStatic` 타입 함수로 일부 해결(프로토타입 있음), 일반적으로는 `:: "buy"` 캐스트 우회를 문서화, 정적 회귀 테스트에 리터럴 구성 사례 추가 |
+| B1-07 | `enumItem.luau:16-22,52` | `enumType` 미검증: `EnumItem("Material")` 이 `Enum.Material` 로 빌드되지만 실제 값은 전부 거부, EnumItem 을 넘기면 `Enum.Enum.Material.Plastic`. CLI 테스트가 문자열 mock 을 써서 오용을 정상처럼 보이게 함 | 팩토리에서 `typeof(enumType) ~= "Enum"` 이면 에러 (전역 없이 가능) |
+| B1-08 | `instance.luau:23-24,50-51` | `Instance(nil, { exactClassName = true })` 가 className 을 추상 `"Instance"` 로 두어 모든 값을 거부 | 그 조합을 팩토리에서 에러 |
+| B1-09 | `numberSequenceKeypoint.luau:8-23` | `minEnvelope` 없음 — 음수 Envelope 키포인트는 통과하지만 `NumberSequence.new` 는 거부 | `minEnvelope` 추가 (toFloat32 반올림) |
+| B2-04 | `numberSequence.luau:104-114`, `numberSequenceKeypoint.luau:68-78` | `minValue`/`maxValue` 가 Envelope 를 무시 (실제 분포는 Value±Envelope) | Value 만 본다고 문서화하거나 Value±Envelope 검사 옵션 |
+| B2-06 | `enumItem.luau:63-75` | `allowedItems` 는 배열로 순회하는데 RobloxApi.md:253 은 "집합" 사용을 안내 — 집합 형태로 주면 모두 거부, 빈 `{}` 도 경고 없이 모두 거부 | 문서를 "배열"로 정정, 빈 목록은 팩토리에서 거부 |
+| B3-02 | `udim2.luau:135-164`, `types.luau:91` | UDim2 에 UDim 식 이름(`minScale`/`maxOffset`…)을 주면 타입 에러도 없이 무시됨. `Types.Merge` 옵션 타입이 모르는 키를 허용(`Type.Number({ maxx = 1 })` 도 통과) | 공용 이름을 축별 기본값으로 쓰거나 모르는 키를 거부, 장기적으로 봉인된 옵션 타입 |
+| B3-03 | `instance.luau:20,30-33`, `enumItem.luau` | 명시적 타입 인자를 빼면 Static 이 `unknown` 인데 luauBuild 는 정확한 타입을 냄. `enumType: any?`, `allowedItems: { any }?` 가 느슨함 | 타입 인자가 필요함을 문서화, `enumType: Enum?`, `allowedItems: { ItemType }?` |
+| B4-01 | `colorSequence.luau:6-14`, `colorSequenceKeypoint.luau:8-13` | 키포인트의 Color3 값을 제약하는 옵션이 없음 (기능 공백) | Color3 하위 스키마 또는 `notNan`/`clampedOnly` 옵션 |
+| C1-05 | `tbox_squish/src/init.luau:21-24`, README, pesde.toml | "Squash 바인딩"이라고 하지만 실제 squish 어댑터는 없음 — squish SerDes 는 `ser`/`des`(+`type`,`name`) 형태이고 `Squish.record`/`opt` 가 SerDes 식별·내성에 의존 | `tbox_squish/squish` 어댑터를 제공하거나 예시를 문서화, 설명 문구 정정 |
+
+---
+
+## 4. 문서
+
+| ID | 위치 | 내용 |
+| --- | --- | --- |
+| A2-09 | `packages/tbox/README.md:1,41` | 첫 문장이 잘림, 사용법/API 절 없음, Merge 를 "합집합"으로 설명(교집합이 맞음), 개발 메모와 `<!-- 부분집합 Partial 필요 -->` 가 섞여 있음 (C1-07 합침) |
+| B1-04 | `rect.luau:57`, `RobloxApi.md:176-178` | "Rect.new 는 Min <= Max 를 강제하지 않으므로" 주석이 4절과 반대. NaN 이어도 `normalizedOnly` 는 실패할 수 없음 |
+| B2-05 | `instance.luau:75-83` | `requiredChildren` 이 이름만 봄 (Humanoid 라는 이름의 Folder 도 통과) — 문서에 없음 |
+| C1-06 | 루트 `README.md:20-21` | tbox_squish 를 "스캐폴드"로 표기 (compile 은 구현됨), CLAUDE.md 안에서도 "구현 진행 중"/"실제 구현"이 엇갈림 |
+| C1-08 | `packages/tbox/TODO.md:5-6,13-14` | 이미 구현된 "TMerge 구현", "Map 구현"이 미완료로 남음 |
+| C1-09 | `RobloxApi.md:39,260` | UDim 을 "미존재"로 표기 (구현·등록돼 있음) |
+| C1-10 | `RobloxApi.md` 2절 | 옵션 "후보" 이름이 실제 구현과 다름 (DateTime `min`/`max`/`notFuture` vs `minUnixTimestampMillis`/…, Vector `isFinite` 미구현 등) — 무엇이 실제로 있는지 알 수 없음 |
+| C1-11 | 루트 `CLAUDE.md` "워크스페이스 구조" | 모든 패키지에 `test/`, `default.project.json` 이 있다고 하지만 tbox 에만 있음 |
+| C2-02 | `tbox_squish/src/init.luau:43-63`, README | Codecs 계약에 와이어 포맷 요구가 빠짐: record 는 필드 순서를 결정적으로 정해야 함, Union 태그 = 1부터 세는 구성 요소 번호(분기 순서가 곧 와이어 포맷), 여러 최상위 값을 push 하면 역순으로 pop |
+| C2-04 | 루트 `CLAUDE.md` pesde 절 | pesde 0.7.4 가 매번 출력하는 `not having a roblox_sync_config_generator script ... might cause issues with linking` 경고가 문서에 없음 |
+| — | `packages/tbox/test-todo.md:87-89` | `StaticTuple ... unsupported type pack type` 을 fflag 노이즈로 설명 — A4-01 에 따라 틀림 (이전 세션의 판단 오류) |
+
+---
+
+## 5. 스타일 / 사소한 것
+
+- **에러 메시지 문구 불일치** (A1-19, B1-10): `required object property 'b' not exist.`(문법, 마침표), Array `allowed length is 2`(맥락 없음),
+  Map 이 키를 "index" 라 부르고 항목 수를 "length" 라 부름, 메시지에 키를 이스케이프 없이 삽입. Roblox 쪽은 형제 타입끼리 같은 조건의
+  문구가 다르고(ColorSequence vs NumberSequence, nan 메시지 3종), 대문자로 시작하는 메시지(numberRange, numberSequence*, vector2/3
+  magnitude, instance, enumItem)가 "소문자 시작" 규칙 위반.
+- **영어 주석·죽은 코드** (A1-18): array/map 머리말 "Inner must not be nil"(사실도 아님), object.luau:118, union.luau 의 주석 처리된 이전 시그니처.
+- **`local` 대신 `const`** (A1-17 `singleton.luau:25`, B1 `enumItem.luau:19-22`).
+- **tbox_squish 에러 문자열** (C2-01): 한국어가 섞이고 접두사가 `tbox_squish.compile:` / `tbox_squish:` 로 다름.
+- **옵션 이름** (B1-11): CFrame `positionMin`/`positionMax` 만 수식어가 앞에 옴 (`minPositionMagnitude`, `minSize` 등과 반대).
+- A1-12 `Singleton(nil)` 은 nil 을 받지만 canBeNil 이 false · A3-06 `Singleton(nan)` 은 무엇과도 일치 안 함
+- A1-13 Union/Merge 가 튜플 입력을 검증 안 함 (평범한 테이블, Object 가 아닌 Merge 멤버 → 나중에 내부 에러)
+- A1-15 Merge 타입 에러가 스키마를 `TObject` 로 표시 · A1-16 `registerType` 이 `format`/`clone`/`_types` 같은 멤버를 덮어쓸 수 있음
+- A2-06 `clone()`/`registerType()` 반환 타입이 평범한 `TypeNamespace` 라 복제본의 팩토리가 타입 없음
+- A2-07 `format()` 이 옵션을 전혀 보여주지 않음, 빈 Object 가 `{  }` · A2-08 nil 가능 키 스키마 허용 (`Map(Nil())` → `{ [nil]: number }`)
+- A3-04 Merge 는 생성 시 props 를 복사하지만 formatter 는 살아 있는 구성 요소를 따라감 — 생성 후 변경 시 불일치
+- A3-05 TObjectPropsFlatten 이 Optional 필드를 `read b / write b` 로 쪼갬
+- A5-02 경로는 잎까지 잘 보고하지만 **키 자체**가 잘못된 경우엔 그 키를 밝히지 않음 (`map key type check failed.`,
+  `objects cannot have non-string keys`, `arrays cannot have non-numeric keys`) — A1-11 과 겹쳐 잘못된 키를 찾을 수 없음
+- B3-04 `orthonormalEpsilon` 미검증, det = 0 을 "mirrored" 로 보고, UDim `scaleOnly`+`offsetOnly` 동시 지정 시 `UDim(0,0)` 만 통과
+- B4-02 `min/maxKeypoints` 가 엔진 범위(2..20) 밖이어도 팩토리 경고 없음
+- C1-13 tbox_squish/tbox_remote 에 테스트·`default.project.json` 없음, `mise run test` 는 tbox 만 실행
+- C1-14 `tbox_remote/src/collect.luau` 가 0바이트 (require 하면 에러) · C1-15 패키지 버전/설명 불일치 (정보성)
+- C1-16 `.gitignore` 의 맨 `luau` 패턴이 어디에 있든 `luau` 라는 이름을 무시 (`/luau` 의도로 보임)
+- C2-03 tbox_squish 주석 맞춤법 ("알 필요가 자체가") · C2-05 우회 방법 참고 경로가 저장소 밖(`~/Projects/quad/...`)
+- C1-12 `packages/tbox/core.603689` (20MB core dump) — 이전 세션에서 `pesde run test` 패닉으로 생긴 것으로, 이번 리뷰 중 삭제함
+
+---
+
+## 확인된 정상 동작 (리뷰어들이 점검했고 문제없던 것)
+
+- `Util.escapeLuauString`/`indent`/`toFloat32`, `validUtf8Only`(overlong·surrogate·U+10FFFF 초과 거부), 에러 클로저 캡처
+- `init.luau` 교차 타입 주석과 실제 등록 타입(31개 + Tuple) 일치, 17개 Roblox 팩토리의 옵션 복사·이름 일치
+- Merge 의 키 충돌은 정적·런타임 모두 뒤쪽 구성 요소가 이김
+- typeof 위조 불가, 모듈 로드 시 Roblox 전역 참조 없음, DateTime 상수·경계·음수 `%`, Enum vs Enums 구분
+- tbox_squish 왕복 ~30종 (중첩 Optional, 숫자 키 Map, 구멍, Singleton false/nil, Union 속 Union, Merge 의 Merge, NUL 문자열 등), 필드 순서 독립성
+- `pesde install --locked` 후 lockfile 불변, mise task 동작
+
+## 제안하는 수정 순서
+
+1. **런타임 정확성** — NaN 계열(A1-01, B1-02, B1-03, B2-02), Array 키 검사(A1-06), Union 분기 재시도(A2-01, squish 포함),
+   Map 싱글톤 키(A3-01), Region3 축 절댓값(B1-01), multipleOf(A1-02, A1-03). 대부분 국소 수정이고 테스트 추가가 쉽습니다.
+2. **원격 페이로드 대비** — 메타테이블 정책(A2-03), Union 성능(A1-10), squish 분기 번호 검증(C1-02)과 계약 문서화(C1-03),
+   `format` 범위 강제(A1-04). `tbox_remote` 착수 전에 필요합니다.
+3. **정적 타입 계층** — 정적 회귀 테스트 기반(A2-05)을 먼저 만들고 A4-01, A5-01, A1-09, A2-02, A3-02 를 고칩니다.
+   이 계열은 리뷰가 소진되지 않았으므로, 기반을 만든 뒤 한 번 더 집중 점검하는 것을 권합니다.
+4. **팩토리 검증과 API 정리** — A1-05, B1-06~08, B2-03, B2-06, B3-02 등. 옵션 이름 변경(B1-11)은 첫 publish 전에.
+5. **문서·스타일** — README 완성, RobloxApi.md 정리, 메시지 문구 통일(테스트 기대값도 함께 갱신).
