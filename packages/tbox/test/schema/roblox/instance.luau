@@ -48,4 +48,22 @@ Helper.expectFail(
     "Instance is missing required child 'Highlight'"
 )
 
+-- nameMatch 는 앵커 없는 Lua 패턴이다. ^/$ 를 붙이지 않으면 이름의 일부만 맞아도 통과한다
+const unanchored = Type.Instance("BasePart", { nameMatch = "Part" })
+Helper.expectOk(Type:runtimeConstraintCheck(unanchored, mockInstance("Part", "SpawnPartX", isBasePart)))
+
+-- 잘못된 패턴은 검사 중에 예외로 터지는 대신 만드는 시점에 거부된다
+Helper.expectError(function()
+    Type.Instance("BasePart", { nameMatch = "[a" })
+end, "nameMatch is not a valid lua pattern: malformed pattern (missing ']')")
+Helper.expectError(function()
+    Type.Instance("BasePart", { nameMatch = "%" })
+end, "nameMatch is not a valid lua pattern: malformed pattern (ends with '%')")
+-- 빈 문자열에서는 앞의 'a' 에서 매칭이 멈춰 팩토리 확인을 빠져나가는 패턴도, 검사 때 예외 대신 실패로 보고된다
+const lateError = Type.Instance("BasePart", { nameMatch = "a[b" })
+Helper.expectFail(
+    Type:runtimeConstraintCheck(lateError, mockInstance("Part", "ab", isBasePart)),
+    "nameMatch is not a valid lua pattern: malformed pattern (missing ']')"
+)
+
 return true

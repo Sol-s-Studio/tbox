@@ -19,6 +19,20 @@ export type TInstanceOptions = Types.Merge<
 
 const function Instance<InstanceType>(className: string?, options: TInstanceOptions?): TInstance<InstanceType>
     options = options or ({} :: TInstanceOptions)
+    -- nameMatch 는 앵커 없는 Lua 패턴이다 (string.match 그대로). "Part" 는 "SpawnPartX" 도 통과시키므로
+    -- 이름 전체를 맞추려면 사용자가 직접 "^Part$" 처럼 ^/$ 를 붙여야 한다. 잘못된 패턴은 검사 중에 예외로
+    -- 터지므로 만드는 시점에 빈 문자열로 한 번 돌려 걸러낸다. 단 string.match 는 패턴을 앞에서부터 읽다가
+    -- 매칭이 실패하면 멈추므로("a[b" 는 빈 문자열에서 'a' 에서 멈춘다) 이 확인이 모든 오류를 잡지는 못한다.
+    -- 남은 경우는 제약 검사에서 pcall 로 감싸 에러 클로저로 돌려준다.
+    const nameMatch = options.nameMatch
+    if nameMatch ~= nil then
+        -- 클로저로 감싸면 에러 메시지에 이 파일의 위치가 붙으므로 string.match 를 직접 pcall 한다.
+        -- init 인자(1)는 기본값과 같지만, 생략하면 new solver 가 인자 개수 불일치로 본다
+        const ok, err = pcall(string.match, "", nameMatch, 1)
+        if not ok then
+            error(`nameMatch is not a valid lua pattern: {err}`, 2)
+        end
+    end
     return Base.SchemaFactory<<TInstance<InstanceType>>>("Instance", options, {
         className = className or "Instance",
         exactClassName = options.exactClassName,
@@ -66,9 +80,19 @@ end
 
 const function runtimeConstraintChecker(schema: TInstance<any>, value: any): (() -> string)?
     -- value 는 이미 타입 검사를 통과했다고 가정한다
-    if schema.nameMatch and not string.match(value.Name, schema.nameMatch) then
-        return function()
-            return `Instance name '{value.Name}' does not match pattern '{schema.nameMatch}'`
+    const nameMatch = schema.nameMatch
+    if nameMatch then
+        -- 팩토리의 빈 문자열 확인을 빠져나간 잘못된 패턴("a[b" 등)이 실제 이름에서 터질 수 있으므로 pcall 로 감싼다
+        const ok, matched = pcall(string.match, value.Name, nameMatch)
+        if not ok then
+            return function()
+                return `nameMatch is not a valid lua pattern: {matched}`
+            end
+        end
+        if not matched then
+            return function()
+                return `Instance name '{value.Name}' does not match pattern '{nameMatch}'`
+            end
         end
     end
 

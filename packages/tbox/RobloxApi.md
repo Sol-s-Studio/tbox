@@ -230,6 +230,10 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   - `exactClassName` — `ClassName ==` 기반
   - `mustBeInDataModel` / `requireParent` — `value:IsDescendantOf(game)` 로 검사
   - `requiredChildren`, `requiredAttributes`
+  - `nameMatch` (구현됨) — `value.Name` 에 대한 **앵커 없는 Lua 패턴**입니다 (`string.match` 그대로). `"Part"` 는
+    `"SpawnPartX"` 도 통과시키므로 이름 전체를 맞추려면 `"^Part$"` 처럼 `^`/`$` 를 직접 붙여야 합니다. 잘못된 패턴은
+    팩토리가 빈 문자열로 한 번 돌려 보고 에러를 냅니다. 이 확인은 매칭이 멈추는 지점까지만 패턴을 읽으므로
+    (`"a[b"` 는 빠져나감) 남은 오류는 검사 시점에 예외 대신 실패로 보고됩니다
 - 주의:
   - 존재하지 않는 프로퍼티 인덱싱은 **에러를 던집니다.** 사용자 지정 프로퍼티를 읽을 땐 `pcall` 필수.
   - `luauBuilder` 는 클래스명을 그대로 Luau 타입으로 쓸 수 있습니다 (`Part`, `BasePart`, `Instance`).
