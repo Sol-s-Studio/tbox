@@ -66,11 +66,19 @@ export type function TObjectPropsFlatten(inner: type): type
     const propList: { [type]: { read: type?, write: type? } } = {}
     for key, value in inner:properties() do
         const prop: { read: type?, write: type? } = {}
-        if value.read then
-            prop.read = Static(value.read)
-        end
-        if value.write then
-            prop.write = Static(value.write)
+        -- 읽기/쓰기 타입이 같으면 Static 을 한 번만 계산해 같은 타입 객체를 쓴다. 따로 계산하면 Optional 필드처럼
+        -- 새로 만든 union 이 서로 다른 객체가 되어 `read b: string?, write b: string?` 로 쪼개진다 (리뷰 A3-05)
+        if value.read and value.read == value.write then
+            const static = Static(value.read)
+            prop.read = static
+            prop.write = static
+        else
+            if value.read then
+                prop.read = Static(value.read)
+            end
+            if value.write then
+                prop.write = Static(value.write)
+            end
         end
         propList[key] = prop
     end
