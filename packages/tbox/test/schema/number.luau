@@ -143,4 +143,9 @@ Helper.expectError(function()
     Type.Number({ min = 10, max = 0 })
 end, "min must not be greater than max, but got min = 10 and max = 0")
 
+-- NaN 경계는 그 경계를 무의미하게 만든다 (max = nan 이면 모든 값이 통과했다)
+Helper.expectError(function()
+    Type.Number({ max = 0 / 0 })
+end, "max must not be nan")
+
 return true

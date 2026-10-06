@@ -111,6 +111,28 @@ const clonedNumber = cloned.Number()
 const _clonedOk: Type.Static<typeof(clonedNumber)> = 1
 const _clonedBad: Type.Static<typeof(clonedNumber)> = "x" --! expect-error
 
+-- registerType 도 자기 타입을 돌려주므로 체이닝 뒤에도 팩토리 타입이 남는다 (agy regress2 NEW-01)
+const fooDef = Type.Base.TypeDefFactory("StaticFoo", function()
+    return Type.Base.SchemaFactory<<Type.TSchema>>("StaticFoo", nil, {})
+end, {
+    runtimeTypeChecker = function(_schema: any, _value: any): (() -> string)?
+        return nil
+    end,
+    luauBuilder = function(_schema: any): string
+        return "unknown"
+    end,
+    formatter = function(_schema: any): string
+        return "TStaticFoo"
+    end,
+})
+const registered = Type:clone("Registered"):registerType(fooDef)
+const registeredNumber = registered.Number()
+const _registeredOk: Type.Static<typeof(registeredNumber)> = 1
+const _registeredBad: Type.Static<typeof(registeredNumber)> = "x" --! expect-error
+
+-- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다, agy regress2 NEW-02)
+const _unknownStatic: Type.Static<unknown> = "anything"
+
 -- Roblox 데이터타입 -------------------------------------------------------------------------------
 
 const vector3 = Type.Vector3()

@@ -9,6 +9,10 @@ export type function Static(target: type): type
     if target:is("any") then
         return types.any
     end
+    -- 타입이 unknown 인 스키마의 값도 알 수 없다 (never 로 떨어지면 어떤 값도 대입할 수 없게 된다)
+    if target:is("unknown") then
+        return types.unknown
+    end
     -- 스키마 타입은 InnerType<T> 를 포함한 교집합이므로, __inner 를 가진 구성 요소를 찾는다
     if target:is("intersection") then
         for _, comp in target:components() do

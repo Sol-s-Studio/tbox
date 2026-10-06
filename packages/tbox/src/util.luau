@@ -87,6 +87,12 @@ function module.checkCount(name: string, value: number?)
 end
 
 function module.checkOrder(minName: string, min: number?, maxName: string, max: number?)
+    -- NaN 경계는 어떤 비교도 거짓이라 그 경계를 아무 의미 없게 만든다 (max = nan 이면 모든 값이 통과)
+    if min ~= nil and min ~= min then
+        error(`{minName} must not be nan`, 3)
+    elseif max ~= nil and max ~= max then
+        error(`{maxName} must not be nan`, 3)
+    end
     if min ~= nil and max ~= nil and min > max then
         error(`{minName} must not be greater than {maxName}, but got {minName} = {min} and {maxName} = {max}`, 3)
     end

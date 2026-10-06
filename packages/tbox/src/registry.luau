@@ -15,7 +15,8 @@ export type TypeNamespace = {
     format: (self: TypeNamespace, schema: Base.TSchema) -> string,
     canBeNil: (self: TypeNamespace, schema: Base.TSchema) -> boolean,
     inspectInner: (self: TypeNamespace, schema: Base.TSchema) -> { Base.TSchema }?,
-    registerType: <FactoryFunction>(ns: TypeNamespace, typeDef: Base.TypeDef<FactoryFunction>) -> TypeNamespace,
+    -- clone 과 같은 이유로 자기 타입을 그대로 돌려준다 (체이닝 뒤에도 팩토리 타입이 남도록, agy regress2 NEW-01)
+    registerType: <Namespace, FactoryFunction>(ns: Namespace, typeDef: Base.TypeDef<FactoryFunction>) -> Namespace,
     -- 제네릭으로 받아 그대로 돌려줘야 Type:clone(...) 의 결과에서도 Type.String 같은 팩토리의 타입이 유지된다 (리뷰 A2-06)
     clone: <Namespace>(self: Namespace, newName: string) -> Namespace,
     namespaceName: string,
@@ -68,15 +69,15 @@ const function inspectInner(self: TypeNamespace, schema: Base.TSchema): { Base.T
     return getTypeDef(self, schema.tag).inspectInner(schema)
 end
 
-const function registerType<FactoryFunction>(self: TypeNamespace, typeDef: Base.TypeDef<FactoryFunction>): TypeNamespace
-    const nsInternal = self :: TypeNamespaceInternal
+const function registerType<Namespace, FactoryFunction>(self: Namespace, typeDef: Base.TypeDef<FactoryFunction>): Namespace
+    const ns = self :: any
     -- 팩토리는 네임스페이스에 타입 이름으로 노출되므로, format/clone/Tuple 같은 멤버와 이름이 같으면 그 멤버를 조용히
     -- 덮어써 네임스페이스가 망가진다 (리뷰 A1-16). 이미 등록된 타입을 같은 이름으로 다시 등록하는 것은 허용한다.
-    if (self :: any)[typeDef.typeName] ~= nil and nsInternal._types[typeDef.typeName] == nil then
-        error(`type name '{typeDef.typeName}' collides with a member of type namespace '{self.namespaceName}'`, 2)
+    if ns[typeDef.typeName] ~= nil and ns._types[typeDef.typeName] == nil then
+        error(`type name '{typeDef.typeName}' collides with a member of type namespace '{ns.namespaceName}'`, 2)
     end
-    (self :: any)[typeDef.typeName] = typeDef.factoryFunc
-    nsInternal._types[typeDef.typeName] = typeDef
+    ns[typeDef.typeName] = typeDef.factoryFunc
+    ns._types[typeDef.typeName] = typeDef
     return self
 end
 
