@@ -11,8 +11,8 @@ const Util = require("../../util")
 const DEFAULT_ORTHONORMAL_EPSILON = 1e-5
 
 export type TCFrame = {
-    positionMin: Vector3?,
-    positionMax: Vector3?,
+    minPosition: Vector3?,
+    maxPosition: Vector3?,
     minPositionMagnitude: number?,
     maxPositionMagnitude: number?,
     notNan: boolean?,
@@ -22,8 +22,8 @@ export type TCFrame = {
     rightHandedOnly: boolean?,
 } & Base.TSchema & Types.InnerType<CFrame> & Types.NamedType<"CFrame">
 export type TCFrameOptions = Types.Merge<{
-    positionMin: Vector3?,
-    positionMax: Vector3?,
+    minPosition: Vector3?,
+    maxPosition: Vector3?,
     minPositionMagnitude: number?,
     maxPositionMagnitude: number?,
     notNan: boolean?,
@@ -47,8 +47,8 @@ const function CFrameType(options: TCFrameOptions?): TCFrame
         end
     end
     return Base.SchemaFactory<<TCFrame>>("CFrame", options, {
-        positionMin = options.positionMin,
-        positionMax = options.positionMax,
+        minPosition = options.minPosition,
+        maxPosition = options.maxPosition,
         minPositionMagnitude = options.minPositionMagnitude,
         maxPositionMagnitude = options.maxPositionMagnitude,
         notNan = options.notNan,
@@ -92,8 +92,8 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
 
     -- NaN 과의 비교는 항상 거짓이라 위치 범위 검사를 그대로 통과해버린다. 위치 범위를 하나라도 지정했다면
     -- NaN 위치는 그 범위 안이라고 할 수 없으므로 notNan 없이도 거부한다 (number.luau 와 같은 정책).
-    const hasPositionBound = schema.positionMin
-        or schema.positionMax
+    const hasPositionBound = schema.minPosition
+        or schema.maxPosition
         or schema.minPositionMagnitude
         or schema.maxPositionMagnitude
     if (schema.notNan or hasPositionBound) and hasNan(position) then
@@ -122,36 +122,36 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
         end
     end
 
-    const positionMax = schema.positionMax
-    if positionMax then
-        if position.X > positionMax.X then
+    const maxPosition = schema.maxPosition
+    if maxPosition then
+        if position.X > maxPosition.X then
             return function()
-                return `position x value too big. maximum allowed x value is {positionMax.X}`
+                return `position x value too big. maximum allowed x value is {maxPosition.X}`
             end
-        elseif position.Y > positionMax.Y then
+        elseif position.Y > maxPosition.Y then
             return function()
-                return `position y value too big. maximum allowed y value is {positionMax.Y}`
+                return `position y value too big. maximum allowed y value is {maxPosition.Y}`
             end
-        elseif position.Z > positionMax.Z then
+        elseif position.Z > maxPosition.Z then
             return function()
-                return `position z value too big. maximum allowed z value is {positionMax.Z}`
+                return `position z value too big. maximum allowed z value is {maxPosition.Z}`
             end
         end
     end
 
-    const positionMin = schema.positionMin
-    if positionMin then
-        if position.X < positionMin.X then
+    const minPosition = schema.minPosition
+    if minPosition then
+        if position.X < minPosition.X then
             return function()
-                return `position x value too small. minimum allowed x value is {positionMin.X}`
+                return `position x value too small. minimum allowed x value is {minPosition.X}`
             end
-        elseif position.Y < positionMin.Y then
+        elseif position.Y < minPosition.Y then
             return function()
-                return `position y value too small. minimum allowed y value is {positionMin.Y}`
+                return `position y value too small. minimum allowed y value is {minPosition.Y}`
             end
-        elseif position.Z < positionMin.Z then
+        elseif position.Z < minPosition.Z then
             return function()
-                return `position z value too small. minimum allowed z value is {positionMin.Z}`
+                return `position z value too small. minimum allowed z value is {minPosition.Z}`
             end
         end
     end

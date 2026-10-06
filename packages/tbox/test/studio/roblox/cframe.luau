@@ -13,8 +13,8 @@ Helper.expectFail(Type:runtimeTypeCheck(Type.CFrame(), 123), "CFrame expected, b
 Helper.expectFail(Type:runtimeTypeCheck(Type.CFrame(), Vector3.new(1, 2, 3)), "CFrame expected, but got Vector3")
 
 const schema = Type.CFrame({
-    positionMin = Vector3.new(0, 0, 0),
-    positionMax = Vector3.new(10, 10, 10),
+    minPosition = Vector3.new(0, 0, 0),
+    maxPosition = Vector3.new(10, 10, 10),
     minPositionMagnitude = 1,
     maxPositionMagnitude = 20,
     notNan = true,

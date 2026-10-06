@@ -41,8 +41,8 @@ const function mockCFrame(
 end
 
 const schema = Type.CFrame({
-    positionMin = mockVector3(0, 0, 0) :: any,
-    positionMax = mockVector3(10, 10, 10) :: any,
+    minPosition = mockVector3(0, 0, 0) :: any,
+    maxPosition = mockVector3(10, 10, 10) :: any,
     minPositionMagnitude = 1,
     maxPositionMagnitude = 20,
     notNan = true,

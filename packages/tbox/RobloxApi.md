@@ -83,7 +83,7 @@
   `PointToWorldSpace`, `PointToObjectSpace`, `VectorToWorldSpace`, `VectorToObjectSpace`,
   `GetComponents`, `ToEulerAngles(order?)`, `ToEulerAnglesXYZ`, `ToEulerAnglesYXZ`, `ToOrientation`,
   `ToAxisAngle`, `FuzzyEq`, `AngleBetween`
-- 제약 옵션: `positionMin`/`positionMax`, `minPositionMagnitude`/`maxPositionMagnitude`, `notNan`,
+- 제약 옵션: `minPosition`/`maxPosition`, `minPositionMagnitude`/`maxPositionMagnitude`, `notNan`,
   `orthonormalOnly` (+`orthonormalEpsilon`, 0 이상이어야 하고 `orthonormalOnly` 없이 주면 팩토리 에러), `rightHandedOnly`
 - 주의: CFrame 은 성분이 12개라 formatter/에러 메시지는 `cf.Position` 정도만 노출하는 편이 읽기 좋습니다.
 
