@@ -77,6 +77,15 @@ function module.describeKey(key: any): string
     return `{tostring(key)} ({typeof(key)})`
 end
 
+-- 컨테이너 팩토리가 받은 값이 스키마인지 확인한다. 스키마가 아닌 값(숫자, Type.Tuple 같은 인자 묶음 등)은 만들 때는
+-- 통과했다가 검사할 때 "type schema 'nil' does not exist" 나 "attempt to index number" 같은 내부 에러로 터진다
+-- (agy adversary B-2, regress3 API-02). error level 3 은 팩토리를 부른 사용자 코드를 가리킨다.
+function module.checkSchema(name: string, value: any)
+    if typeof(value) ~= "table" or typeof(value.tag) ~= "string" then
+        error(`{name} is not a schema`, 3)
+    end
+end
+
 -- 팩토리 옵션 검증. 모순되거나 표현할 수 없는 옵션은 검사 시점이 아니라 만드는 시점에 거부한다 — 그렇지 않으면
 -- 모든 값을 거부하거나 아무것도 막지 못하는 스키마가 조용히 만들어진다 (리뷰 A1-05). error level 3 은 이 함수를
 -- 부른 팩토리가 아니라, 그 팩토리를 부른 사용자 코드를 가리킨다.

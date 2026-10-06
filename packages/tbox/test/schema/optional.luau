@@ -21,4 +21,9 @@ Helper.expectFail(Type:runtimeConstraintCheck(schema, -1), "number too small. mi
 Helper.expectEqual(Type:luauBuild(schema), "(number)?")
 Helper.expectEqual(Type:format(schema), "TOptional<TNumber>")
 
+-- 스키마가 아닌 값은 만드는 시점에 거부한다. 그대로 두면 검사할 때 내부 에러로 터진다 (agy regress3 API-02)
+Helper.expectError(function()
+    Type.Optional(123 :: any)
+end, "optional inner is not a schema")
+
 return true

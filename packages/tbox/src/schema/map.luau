@@ -15,6 +15,8 @@ export type TMapOptions = Types.Merge<{ maxItems: number?, minItems: number? }, 
 const function Map<KeySchema, ValueSchema>(key: KeySchema, value: ValueSchema, options: TMapOptions?): TMap<KeySchema, ValueSchema>
     options = options or ({} :: TMapOptions)
     -- 테이블 키는 nil 일 수 없으므로 nil 을 허용하는 키 스키마는 의미가 없고, luauBuild 도 { [nil]: T } 같은 타입을 낸다
+    Util.checkSchema("map key", key)
+    Util.checkSchema("map value", value)
     if defaultUntypedNamespace:canBeNil(key :: any) then
         const shown = defaultUntypedNamespace:format(key :: any)
         error(`map key schema must not accept nil, because table keys cannot be nil. got {shown}`, 2)

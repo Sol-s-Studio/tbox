@@ -21,6 +21,7 @@ const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?):
     -- 배열은 1..n 이 빈틈없이 채워진 시퀀스만 허용한다. 원소 스키마가 nil 을 허용하면 nil 원소가 곧 구멍이 되어
     -- 길이(#)와 순회가 불안정해지므로 만드는 시점에 거부한다. Luau 에는 null 도 진짜 배열도 없어서 "nil 을 담는
     -- 배열" 은 표현할 수 없다 (nil 이 필요하면 Object 의 선택 필드나 Map 을 쓴다).
+    Util.checkSchema("array element", target)
     if defaultUntypedNamespace:canBeNil(target :: any) then
         const shown = defaultUntypedNamespace:format(target :: any)
         error(`array element schema must not accept nil, because arrays cannot have holes. got {shown}`, 2)

@@ -94,4 +94,9 @@ Helper.expectError(function()
     Type.Array(Type.Number(), { fixedLength = 5, maxItems = 3 })
 end, "fixedLength must not be greater than maxItems, but got fixedLength = 5 and maxItems = 3")
 
+-- 스키마가 아닌 원소는 만드는 시점에 거부한다 (agy regress3 API-02)
+Helper.expectError(function()
+    Type.Array(123 :: any)
+end, "array element is not a schema")
+
 return true

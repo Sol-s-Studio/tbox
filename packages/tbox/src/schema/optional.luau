@@ -14,6 +14,7 @@ export type TOptionalOptions = Types.Merge<{}, Base.TSchemaOptions>
 
 const function Optional<InnerSchema>(target: InnerSchema, options: TOptionalOptions?): TOptional<InnerSchema>
     options = options or ({} :: TOptionalOptions)
+    Util.checkSchema("optional inner", target)
     return Base.SchemaFactory<<TOptional<InnerSchema>>>("Optional", options, { inner = target })
 end
 

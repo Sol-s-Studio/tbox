@@ -22,7 +22,14 @@ const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Pr
     options = options or ({} :: TObjectOptions)
     -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Tuple 을 튜플 스키마로 오해해 넣은 경우) 검사할 때
     -- "type schema 'nil' does not exist" 같은 내부 에러로 터지므로 만드는 시점에 알린다 (agy adversary B-2)
+    if typeof(props) ~= "table" then
+        error(`object props must be a table, but got {typeof(props)}`, 2)
+    end
     for key, member in props :: any do
+        -- 값의 키는 문자열만 허용되므로(타입 검사가 비문자열 키를 거부) 문자열이 아닌 키의 필드는 영원히 만족시킬 수 없다
+        if typeof(key) ~= "string" then
+            error(`object property keys must be strings, but got key {Util.describeKey(key)}`, 2)
+        end
         if typeof(member) ~= "table" or typeof(member.tag) ~= "string" then
             error(`object property {Util.describeKey(key)} is not a schema`, 2)
         end

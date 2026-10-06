@@ -61,4 +61,12 @@ Helper.expectFail(
     'map key "other" type check failed.\n  union value check failed. value did not match any of the union members.\n    branch 1: "buy" expected, but got "other"\n    branch 2: "sell" expected, but got "other"'
 )
 
+-- 스키마가 아닌 키/값은 만드는 시점에 거부한다 (agy regress3 API-02)
+Helper.expectError(function()
+    Type.Map(123 :: any, Type.Number())
+end, "map key is not a schema")
+Helper.expectError(function()
+    Type.Map(Type.String(), 123 :: any)
+end, "map value is not a schema")
+
 return true

@@ -74,14 +74,14 @@ useBox({
 Helper.expectEqual(Type:luauBuild(box), `\{ ["1aaa"]: number, hello: string, world: number }`)
 Helper.expectEqual(Type:format(box), `TObject<\{ ["1aaa"]: TNumber, hello: TString, world: TNumber }>`)
 
--- 정적 타입으로는 막히지만 any 로 숫자 키가 섞여 들어와도, 정렬 중에 문자열과 숫자를 비교하다 터지지 않는다.
--- format 은 타입 검사 실패 메시지 안에서도 불리므로 여기서 에러가 나면 검사 결과 자체를 읽을 수 없게 된다
-const mixedKeys = Type.Object({ [1] = Type.Number(), a = Type.String() } :: any)
-Helper.expectEqual(Type:format(mixedKeys), `TObject<\{ ["1"]: TNumber, a: TString }>`)
-Helper.expectFail(
-    Type:runtimeTypeCheck(mixedKeys, 5),
-    `table expected for TObject<\{ ["1"]: TNumber, a: TString }>, but got number`
-)
+-- 값의 키는 문자열만 허용되므로 문자열이 아닌 키의 필드는 만족시킬 수 없다. 정적 타입으로는 막히지만 any 로 들어와도
+-- 만드는 시점에 거부한다 (agy regress3 API-02). props 자체가 테이블이 아닐 때도 내부 순회 에러 대신 알린다
+Helper.expectError(function()
+    Type.Object({ [1] = Type.Number(), a = Type.String() } :: any)
+end, "object property keys must be strings, but got key 1 (number)")
+Helper.expectError(function()
+    Type.Object(123 :: any)
+end, "object props must be a table, but got number")
 
 -- NUL 이 들어간 프로퍼티 이름은 Luau 테이블 타입으로 표현할 수 없으므로 luauBuild 가 에러를 낸다.
 -- (format 은 사람이 읽는 용도라 파싱될 필요가 없으므로 이스케이프해서 그대로 보여준다)
