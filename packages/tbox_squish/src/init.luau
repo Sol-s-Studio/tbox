@@ -132,7 +132,13 @@ const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, an
             end,
             pop = function(cursor: any): any
                 const index = codecs.uint.pop(cursor)
-                return branchCodecs[index].pop(cursor)
+                -- 버퍼는 네트워크 등 신뢰할 수 없는 곳에서 올 수 있다. 범위 밖 분기 번호를 그대로 쓰면
+                -- "attempt to index nil" 로 터지므로 명확한 에러로 알린다.
+                const branchCodec = branchCodecs[index]
+                if branchCodec == nil then
+                    error(`tbox_squish: invalid union branch index {index}. expected 1 to {n}`)
+                end
+                return branchCodec.pop(cursor)
             end,
         }
     end
