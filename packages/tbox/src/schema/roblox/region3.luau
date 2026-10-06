@@ -124,6 +124,12 @@ const function runtimeConstraintChecker(schema: TRegion3, value: Region3): (() -
         -- Region3.new 는 뒤집힌 모서리(min > max)를 정규화하지 않고 음수 Size 로 저장한다 (Studio 에서 확인,
         -- RobloxApi.md 4절). 음수 축이 홀수 개면 곱이 음수가 되어 어떤 크기든 통과하므로 절댓값으로 비교한다.
         const volume = math.abs(value.Size.X * value.Size.Y * value.Size.Z)
+        -- 한 축이 0 이고 다른 축이 inf 면 각 축은 NaN 이 아닌데 곱만 NaN 이 되어 비교를 그대로 통과한다
+        if volume ~= volume then
+            return function()
+                return `volume must not be nan`
+            end
+        end
         if volume > schema.maxVolume then
             return function()
                 return `volume too big. maximum allowed volume is {schema.maxVolume}`

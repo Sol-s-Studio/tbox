@@ -75,4 +75,10 @@ Helper.expectError(function()
     Type.Region3({ minSize = mockRegion3(5, 1, 1).Size :: any, maxSize = mockRegion3(1, 1, 1).Size :: any })
 end, "minSize.x must not be greater than maxSize.x, but got minSize.x = 5 and maxSize.x = 1")
 
+-- 각 축은 NaN 이 아니어도 0 * inf 로 부피만 NaN 이 될 수 있다 (agy regress3 BUG-04)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Region3({ maxVolume = 500 }), mockRegion3(0, math.huge, 5)),
+    "volume must not be nan"
+)
+
 return true
