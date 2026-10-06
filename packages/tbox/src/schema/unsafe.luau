@@ -14,6 +14,8 @@ const function Unsafe<T>(options: TUnsafeOptions?): TUnsafe<T>
     options = options or ({} :: TUnsafeOptions)
     return Base.SchemaFactory<<TUnsafe<T>>>("Unsafe", options, {
         luauType = options.luauType or "unknown",
+        -- 정적 타입 T 는 런타임에 알 수 없으므로 nil 허용 여부를 호출자가 맞춰야 한다. luauType 이 nil 을 허용하는 타입
+        -- ("number?" 등)이면 canBeNil = true 도 줘야 Object 의 선택 필드로 취급된다 (리뷰 A1-08)
         canBeNil = options.canBeNil or false,
     })
 end

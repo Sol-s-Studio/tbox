@@ -63,7 +63,7 @@ Helper.expectFail(
 )
 
 -- 정적 luau 타입으로도 추출된다
-function useBox(body: Type.Static<typeof(box)>) end
+const function useBox(_body: Type.Static<typeof(box)>) end
 useBox({
     ["1aaa"] = 1,
     hello = "",

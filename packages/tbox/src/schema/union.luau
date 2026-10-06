@@ -10,14 +10,10 @@ export type TUnion<Tuple> =
     & Base.TSchema
     & Types.InnerType<Types.UnionInner<Types.StaticTuple<Types.GetTupleType<Tuple>>>>
     & Types.NamedType<"Union">
--- export type TUnion<Components...> = { components: Types.Tuple<Components...> } & Base.TSchema & Types.InnerType<
---     TupleTypeToUnion<Types.StaticTuple<Types.TupleType<Components...>>>
--- >
 export type TUnionOptions = Types.Merge<{}, Base.TSchemaOptions>
 
--- Components... 를 사용할 수 있지만, new solver 는 infer 중에 부작용이 있으므로
--- 명시적으로 요소를 추출합니다. (만약 pack 에 대해 infer 된다면 다른 후행 함수 인자 요소가 오염됩니다)
--- const function Union<Components...>(tup: Types.Tuple<Components...>, options: TUnionOptions?): TUnion<Components...>
+-- 멤버를 가변 인자(Components...)로 직접 받을 수도 있지만, new solver 는 pack 을 추론하면서 뒤따르는 인자(options)의
+-- 타입까지 오염시킨다. 그래서 Type.Tuple(...) 로 한 번 감싼 값을 받아 명시적으로 요소를 추출한다.
 const function Union<Tuple>(tup: Tuple, options: TUnionOptions?): TUnion<Tuple>
     -- 멤버가 없는 union 은 어떤 값도 받지 않는 never 에 해당한다. Luau 타입으로는 빈 문자열이 되어 파싱되지
     -- 않고, Never 는 의도적으로 두지 않은 개념이므로(README 참고) 만드는 시점에 거부한다.

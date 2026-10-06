@@ -1,7 +1,5 @@
 --!strict
 
--- Inner must not be nil
-
 const Base = require("../base")
 const Types = require("../types")
 const Util = require("../util")
