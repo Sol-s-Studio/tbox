@@ -5,6 +5,7 @@
 -- 예: Type.Instance<<BasePart>>("BasePart")
 const Base = require("../../base")
 const Types = require("../../types")
+const Util = require("../../util")
 
 export type TInstance<InstanceType> = {
     className: string,
@@ -19,6 +20,18 @@ export type TInstanceOptions = Types.Merge<
 
 const function Instance<InstanceType>(className: string?, options: TInstanceOptions?): TInstance<InstanceType>
     options = options or ({} :: TInstanceOptions)
+    -- className 은 luauBuild/format 결과에 그대로 들어가므로 Luau 타입 이름으로 쓸 수 있는 평범한 식별자만 받는다.
+    -- 그렇지 않으면 "" 가 { a:  } 같은 깨진 타입을, "Model?" 이 런타임(필수)과 어긋난 선택 타입을,
+    -- "Part | number" 가 런타임 IsA 로는 절대 맞지 않는 유니온 타입을 조용히 만든다. 예약어와 typeof 는 식별자
+    -- 형태라도 타입 위치에서 파싱되지 않으므로 함께 거부한다. Roblox 클래스명은 모두 이 형태다.
+    if className ~= nil and (not Util.isValidIdent(className) or className == "typeof") then
+        error(`className must be a plain identifier such as "BasePart", but got "{className}"`, 2)
+    end
+    -- 클래스명을 생략하면 추상 클래스인 "Instance" 가 되는데, ClassName 이 정확히 "Instance" 인 값은 없으므로
+    -- exactClassName 과 함께 쓰면 모든 값을 거부하는 스키마가 된다
+    if options.exactClassName and className == nil then
+        error("exactClassName requires an explicit className", 2)
+    end
     -- nameMatch 는 앵커 없는 Lua 패턴이다 (string.match 그대로). "Part" 는 "SpawnPartX" 도 통과시키므로
     -- 이름 전체를 맞추려면 사용자가 직접 "^Part$" 처럼 ^/$ 를 붙여야 한다. 잘못된 패턴은 검사 중에 예외로
     -- 터지므로 만드는 시점에 빈 문자열로 한 번 돌려 걸러낸다. 단 string.match 는 패턴을 앞에서부터 읽다가

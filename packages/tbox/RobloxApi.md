@@ -226,8 +226,10 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   - `value.Name`, `value.Parent`, `value:GetFullName()`, `value:IsDescendantOf(ancestor)`,
     `value:FindFirstChild(name, recursive?)`, `value:GetAttribute(name)`
 - 제약 옵션 후보:
-  - `className` — `IsA` 기반 (공변 허용, 기본 권장)
-  - `exactClassName` — `ClassName ==` 기반
+  - `className` — `IsA` 기반 (공변 허용, 기본 권장). luauBuild 결과에 그대로 들어가므로 팩토리는 평범한 식별자
+    (`^[%a_][%w_]*$`, 예약어·`typeof` 제외)만 받습니다 (구현됨)
+  - `exactClassName` — `ClassName ==` 기반. 클래스명을 생략하면 추상 클래스 `Instance` 라 모든 값을 거부하게 되므로
+    명시적인 className 없이 켜면 팩토리가 에러를 냅니다 (구현됨)
   - `mustBeInDataModel` / `requireParent` — `value:IsDescendantOf(game)` 로 검사
   - `requiredChildren`, `requiredAttributes`
   - `nameMatch` (구현됨) — `value.Name` 에 대한 **앵커 없는 Lua 패턴**입니다 (`string.match` 그대로). `"Part"` 는

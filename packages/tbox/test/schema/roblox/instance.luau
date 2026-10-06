@@ -48,6 +48,21 @@ Helper.expectFail(
     "Instance is missing required child 'Highlight'"
 )
 
+-- className 은 luauBuild 에 그대로 들어가므로 평범한 식별자만 받는다
+for _, badName in { "", "Foo Bar", "Model?", "Part | number", "typeof", "end", "1Part" } do
+    Helper.expectError(function()
+        Type.Instance(badName)
+    end, `className must be a plain identifier such as "BasePart", but got "{badName}"`)
+end
+Helper.expectEqual(Type:luauBuild(Type.Instance("_Custom1")), "_Custom1")
+
+-- 클래스명을 생략하면 추상 클래스 "Instance" 라 exactClassName 과 함께 쓰면 모든 값을 거부하게 된다
+Helper.expectError(function()
+    Type.Instance(nil, { exactClassName = true })
+end, "exactClassName requires an explicit className")
+-- exactClassName = false 는 기본 동작과 같으므로 클래스명 없이도 허용된다
+Helper.expectEqual(Type:luauBuild(Type.Instance(nil, { exactClassName = false })), "Instance")
+
 -- nameMatch 는 앵커 없는 Lua 패턴이다. ^/$ 를 붙이지 않으면 이름의 일부만 맞아도 통과한다
 const unanchored = Type.Instance("BasePart", { nameMatch = "Part" })
 Helper.expectOk(Type:runtimeConstraintCheck(unanchored, mockInstance("Part", "SpawnPartX", isBasePart)))
