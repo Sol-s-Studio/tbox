@@ -82,19 +82,19 @@ const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequ
         -- 아래 규칙들은 엔진이 생성 시점에 이미 강제하지만, 명시적으로 켜졌을 때만 다시 확인한다
         if len < 2 then
             return function()
-                return `color sequence must have at least 2 keypoints`
+                return `color sequence must have at least 2 keypoints, but got {len}`
             end
         end
 
         if keypoints[1].Time ~= 0 then
             return function()
-                return `first keypoint time must be 0`
+                return `first keypoint time must be 0, but got {keypoints[1].Time}`
             end
         end
 
         if keypoints[len].Time ~= 1 then
             return function()
-                return `last keypoint time must be 1`
+                return `last keypoint time must be 1, but got {keypoints[len].Time}`
             end
         end
 
@@ -109,7 +109,7 @@ const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequ
             end
             if time < keypoints[index - 1].Time then
                 return function()
-                    return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1}`
+                    return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1} ({time} < {keypoints[index - 1].Time})`
                 end
             end
         end

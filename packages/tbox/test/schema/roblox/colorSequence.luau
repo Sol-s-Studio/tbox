@@ -31,18 +31,18 @@ const strict = Type.ColorSequence({ strictKeypointOrder = true })
 Helper.expectOk(Def.runtimeConstraintChecker(strict, { Keypoints = { mockKeypoint(0), mockKeypoint(1) } }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(strict, { Keypoints = { mockKeypoint(0.1), mockKeypoint(1) } }),
-    "first keypoint time must be 0"
+    "first keypoint time must be 0, but got 0.1"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(strict, { Keypoints = { mockKeypoint(0), mockKeypoint(0.9) } }),
-    "last keypoint time must be 1"
+    "last keypoint time must be 1, but got 0.9"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(
         strict,
         { Keypoints = { mockKeypoint(0), mockKeypoint(0.6), mockKeypoint(0.3), mockKeypoint(1) } }
     ),
-    "keypoint times must be in non-decreasing order, but keypoint 3 has a smaller time than keypoint 2"
+    "keypoint times must be in non-decreasing order, but keypoint 3 has a smaller time than keypoint 2 (0.3 < 0.6)"
 )
 
 -- 키포인트 개수 경계는 음수/소수나 min > max 를 거부하고, 엔진이 만들 수 있는 2~20개 밖이어도 만드는 시점에 거부한다
