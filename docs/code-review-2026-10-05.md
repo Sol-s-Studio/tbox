@@ -287,6 +287,22 @@
 - tbox_squish 왕복 ~30종 (중첩 Optional, 숫자 키 Map, 구멍, Singleton false/nil, Union 속 Union, Merge 의 Merge, NUL 문자열 등), 필드 순서 독립성
 - `pesde install --locked` 후 lockfile 불변, mise task 동작
 
+## 결정 사항 (2026-10-06)
+
+리뷰 후 논의에서 정한 수정 방향입니다. 나머지 항목은 아래 "제안하는 수정 순서" 와 각 항목의 수정 제안을 따릅니다.
+
+1. **Union/Object (A2-01, C1-04)** — `allowUnknownProps` 가 꺼져 있으면 모르는 필드를 **타입 검사**에서 거부합니다.
+   모르는 필드 허용 여부는 공변성을 허용하느냐의 문제이므로 제약이 아니라 타입의 일부로 봅니다. 확장 Object 를
+   상위 타입으로 받으려면 `allowUnknownProps = true` 가 필요합니다 (breaking). Union 은 계속 타입 검사로만 분기를 고릅니다.
+2. **Array 구멍 (A1-06)** — 키는 1..n 연속 양의 정수만 허용하고 구멍을 금지합니다. 내부 스키마가 nil 을 허용하면
+   (`canBeNil`) 팩토리에서 에러를 냅니다. Luau 에 null 과 진짜 배열이 없어서 생기는 표현력 손실로 받아들입니다.
+3. **메타테이블 입력 (A2-03)** — `next`/`rawget`/`rawlen` 으로 실제 필드만 검사합니다 (메타테이블은 무시).
+4. **커스텀 타입 API (A2-04)** — `Type.Base`(`SchemaFactory`, `TypeDefFactory`)와 `TSchema`/`TypeDef`/`TypeNamespace` 타입을 공개합니다.
+5. **Tuple API (A4-01)** — 정적 회귀 테스트(A2-05)를 먼저 만든 뒤, 배열 API(`Type.Union({ a, b })`)를 시험해보고 결정합니다.
+   그때까지는 "마지막 인자를 괄호로" 우회법을 문서화합니다.
+6. **팩토리 검증 정책** — 모순되거나 표현할 수 없는 옵션은 생성 시 `error(…, 2)` 로 거부합니다.
+7. **NaN** — 경계가 설정돼 있으면 NaN 은 실패합니다 (`not (v <= max)` 형태). 경계가 없으면 기존처럼 통과합니다.
+
 ## 제안하는 수정 순서
 
 1. **런타임 정확성** — NaN 계열(A1-01, B1-02, B1-03, B2-02), Array 키 검사(A1-06), Union 분기 재시도(A2-01, squish 포함),
