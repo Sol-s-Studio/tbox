@@ -2,7 +2,7 @@
 
 -- 어떤 buffer-cursor 직렬화 라이브러리도 실제로 require 하지 않습니다. Cursor 는 완전히 불투명한
 -- 제네릭 타입 파라미터입니다 - tbox_squish 는 Cursor 내부를 절대 들여다보지 않고 주입받은
--- push/pop 사이로 그대로 전달만 하므로, 구체적인 shape 를 알 필요가 자체가 없습니다.
+-- push/pop 사이로 그대로 전달만 하므로, 구체적인 shape 를 알 필요 자체가 없습니다.
 --
 -- 애초에 특정 라이브러리의 Cursor 구조체(`{ Buf: buffer, Pos: number }` 같은)를 그대로 베껴서
 -- 타입으로 못박아두는 걸 시도했었는데, 조사해보니 그 구조 자체가 라이브러리/버전마다 다른
@@ -52,6 +52,8 @@ export type Codecs<Cursor> = {
     numberFormats: { [Tbox.TNumberFormat]: Codec<Cursor, number> }?,
 
     -- 이름 붙은 필드들을 하나의 값으로 묶습니다 (TObject/TMerge). squish 라면 Squish.record(fields).
+    -- fields 는 순서 없는 맵으로 넘어가므로, 구현은 필드를 결정적인 순서(예: 이름순)로 배치해야 보낸 쪽과
+    -- 받는 쪽이 같은 배치를 씁니다 (Squish.record 는 이름순으로 정렬합니다).
     record: (fields: { [string]: Codec<Cursor, any> }) -> Codec<Cursor, { [string]: any }>,
     -- 동종 원소 배열입니다 (TArray). length 가 주어지면 고정 길이(정확히 그 개수만 인코딩하고 길이
     -- 자체는 쓰지 않음). squish 라면 Squish.array(elementSerDes, length).
