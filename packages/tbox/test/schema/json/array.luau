@@ -59,6 +59,18 @@ Helper.expectError(function()
     Type.Array(Type.Any())
 end, "array element schema must not accept nil, because arrays cannot have holes. got TAny")
 
+-- 메타테이블의 __len/__iter 는 무시한다. 실제 원소 수로 길이 제약을 검사한다
+const lengthLiar = setmetatable({ true, true, true, true }, {
+    __len = function()
+        return 1
+    end,
+    __iter = function()
+        return next, { true }
+    end,
+})
+Helper.expectOk(Type:runtimeTypeCheck(schema, lengthLiar))
+Helper.expectFail(Type:runtimeConstraintCheck(schema, lengthLiar), "array too long. maximum allowed length is 3")
+
 const constrained = Type.Array(Type.Number({ max = 10 }))
 Helper.expectFail(
     Type:runtimeConstraintCheck(constrained, { 1, 20 }),

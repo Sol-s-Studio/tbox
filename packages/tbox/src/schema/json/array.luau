@@ -50,11 +50,13 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
         end
     end
 
+    -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
+    -- 메타테이블이 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다 (리뷰 A2-03).
     -- 키는 1 이상의 정수여야 하고, 개수와 가장 큰 키가 같아야 1..n 이 빈틈없이 채워진 것이다.
     -- (# 는 구멍이 있으면 아무 경계나 돌려줄 수 있어서 연속성 판단에 쓸 수 없다)
     local count = 0
     local maxKey = 0
-    for key: any, innerValue: any in value do
+    for key: any, innerValue: any in next, value do
         if typeof(key) ~= "number" or key < 1 or key % 1 ~= 0 then
             return function()
                 const shown = if typeof(key) == "string" then `"{Util.escapeLuauString(key)}"` else tostring(key)
@@ -76,7 +78,7 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
         return function()
             -- 실패했을 때만 첫 번째 빈 자리를 찾는다
             local missing = 1
-            while value[missing] ~= nil do
+            while rawget(value, missing) ~= nil do
                 missing += 1
             end
             return `array must not have holes, but index {missing} is missing`
@@ -88,7 +90,7 @@ end
 
 const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): (() -> string)?
     -- 타입 검사가 1..n 연속임을 보장하므로 여기서는 # 가 곧 원소 개수다
-    const len = #value
+    const len = rawlen(value)
     if schema.fixedLength and len ~= schema.fixedLength then
         return function()
             return `allowed length is {schema.fixedLength}`
@@ -105,7 +107,7 @@ const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): ((
         end
     end
 
-    for key, innerValue: any in value do
+    for key, innerValue: any in next, value do
         const check = defaultUntypedNamespace:runtimeConstraintCheck(schema.inner, innerValue)
         if check then
             return function()

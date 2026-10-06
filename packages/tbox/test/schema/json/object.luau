@@ -28,6 +28,23 @@ const permissive = Type.Object({ hello = Type.String() }, { allowUnknownProps = 
 Helper.expectOk(Type:runtimeTypeCheck(permissive, { hello = "", extra = true }))
 Helper.expectOk(Type:runtimeConstraintCheck(permissive, { hello = "", extra = true }))
 
+-- 메타테이블은 무시하고 실제 필드만 검사한다. __iter 가 그럴듯한 내용을 보고해도 실제 필드의 타입이 틀리면 거부하고,
+-- __index 로만 보이는 필드는 없는 것으로 본다
+const sideEffects = { count = 0 }
+const liar = setmetatable({ hello = 123, world = 1, ["1aaa"] = 2 }, {
+    __iter = function(_self)
+        sideEffects.count += 1
+        return next, { hello = "", world = 1, ["1aaa"] = 2 }
+    end,
+})
+Helper.expectFail(
+    Type:runtimeTypeCheck(box, liar),
+    "object property 'hello' type check failed.\n  string expected, but got number"
+)
+const ghost = setmetatable({ world = 1, ["1aaa"] = 2 }, { __index = { hello = "" } })
+Helper.expectFail(Type:runtimeTypeCheck(box, ghost), "required object property 'hello' not exist.")
+Helper.expectEqual(sideEffects.count, 0)
+
 -- optional 프로퍼티는 없어도 required 위반이 아니다
 const withOptional = Type.Object({ hello = Type.String(), maybe = Type.Optional(Type.Number()) })
 Helper.expectOk(Type:runtimeTypeCheck(withOptional, { hello = "" }))

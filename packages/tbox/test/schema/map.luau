@@ -38,4 +38,15 @@ Helper.expectTrue(
 Helper.expectParsableType(Type:luauBuild((Type.Map :: any)((Type.Singleton :: any)("a\0"), Type.Number())))
 Helper.expectEqual(Type:format(schema), "TMap<TString, TNumber>")
 
+-- 메타테이블의 __iter 는 무시하고 실제 항목만 검사한다
+const mapLiar = setmetatable({ a = "not a number" }, {
+    __iter = function()
+        return next, { a = 1 }
+    end,
+})
+Helper.expectFail(
+    Type:runtimeTypeCheck(Type.Map(Type.String(), Type.Number()), mapLiar),
+    "map value type check failed at index a.\n  number expected, but got string"
+)
+
 return true

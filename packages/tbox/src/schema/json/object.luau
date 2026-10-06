@@ -74,8 +74,10 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
         end
     end
 
+    -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
+    -- 메타테이블이 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다 (리뷰 A2-03).
     const checkedKeys: { [string]: true | nil } = {}
-    for key: any, innerValue: any in value do
+    for key: any, innerValue: any in next, value do
         if typeof(key) ~= "string" then
             return function()
                 return "objects cannot have non-string keys"
@@ -117,7 +119,7 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
 end
 
 const function runtimeConstraintChecker(schema: TObject<any>, value: any): (() -> string)?
-    for key: any, innerValue: any in value do
+    for key: any, innerValue: any in next, value do
         const valueSchema = schema.props[key]
         if not valueSchema then
             -- 모르는 필드의 허용 여부는 타입 검사에서 이미 판단했다. 대응하는 스키마가 없으므로 제약 검사 대상도 아니다
