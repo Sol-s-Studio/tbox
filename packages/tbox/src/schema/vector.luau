@@ -2,15 +2,20 @@
 
 const Base = require("../base")
 const Types = require("../types")
+-- 네이티브 vector 성분도 float32 로 저장되므로(vector.create(0.1, 0, 0).x == 0.10000000149011612) magnitude 경계를
+-- Roblox Vector 처럼 Util.toFloat32 로 맞춰 비교한다
 const Util = require("../util")
 
-export type TVector =
-    { minMagnitude: number?, maxMagnitude: number?, min: vector?, max: vector? }
-    & Base.TSchema
-    & Types.InnerType<vector>
-    & Types.NamedType<"Vector">
+export type TVector = {
+    minMagnitude: number?,
+    maxMagnitude: number?,
+    min: vector?,
+    max: vector?,
+    notNan: boolean?,
+    notInf: boolean?,
+} & Base.TSchema & Types.InnerType<vector> & Types.NamedType<"Vector">
 export type TVectorOptions = Types.Merge<
-    { minMagnitude: number?, maxMagnitude: number?, min: vector?, max: vector? },
+    { minMagnitude: number?, maxMagnitude: number?, min: vector?, max: vector?, notNan: boolean?, notInf: boolean? },
     Base.TSchemaOptions
 >
 
@@ -28,6 +33,8 @@ const function Vector(options: TVectorOptions?): TVector
         maxMagnitude = options.maxMagnitude,
         min = options.min,
         max = options.max,
+        notNan = options.notNan,
+        notInf = options.notInf,
     })
 end
 
@@ -55,7 +62,7 @@ end
 const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> string)?
     -- 성분에 NaN 이 있으면 magnitude 비교와 성분 비교가 모두 거짓이 되어 아래 검사를 전부 통과해버린다.
     -- 범위를 지정했다면 NaN 은 그 범위 안에 있다고 할 수 없으므로 거부한다 (number.luau 와 같은 정책).
-    if schema.maxMagnitude or schema.minMagnitude or schema.max or schema.min then
+    if schema.notNan or schema.maxMagnitude or schema.minMagnitude or schema.max or schema.min then
         if value.x ~= value.x then
             return function()
                 return "x component must not be nan"
@@ -71,13 +78,31 @@ const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> 
         end
     end
 
+    -- 무한대 성분은 비교가 정상 동작해 범위에는 걸리지만, 범위 없이 유한한 값만 받고 싶을 때를 위한 옵션이다
+    -- (TNumber.notInf, Roblox Vector2/Vector3 와 같은 이름)
+    if schema.notInf then
+        if math.abs(value.x) == math.huge then
+            return function()
+                return "x component must not be inf"
+            end
+        elseif math.abs(value.y) == math.huge then
+            return function()
+                return "y component must not be inf"
+            end
+        elseif math.abs(value.z) == math.huge then
+            return function()
+                return "z component must not be inf"
+            end
+        end
+    end
+
     local magnitude: number?
 
     if schema.maxMagnitude then
         if magnitude == nil then
             magnitude = vector.magnitude(value)
         end
-        if (magnitude :: number) > schema.maxMagnitude then
+        if (magnitude :: number) > Util.toFloat32(schema.maxMagnitude) then
             return function()
                 return `vector too long. maximum allowed magnitude is {schema.maxMagnitude}`
             end
@@ -87,7 +112,7 @@ const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> 
         if magnitude == nil then
             magnitude = vector.magnitude(value)
         end
-        if (magnitude :: number) < schema.minMagnitude then
+        if (magnitude :: number) < Util.toFloat32(schema.minMagnitude) then
             return function()
                 return `vector too short. minimum allowed magnitude is {schema.minMagnitude}`
             end

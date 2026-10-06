@@ -52,4 +52,21 @@ Helper.expectError(function()
     Type.Vector({ min = vector.create(0, 5, 0), max = vector.create(1, 1, 1) })
 end, "min.y must not be greater than max.y, but got min.y = 5 and max.y = 1")
 
+-- 성분은 float32 로 저장되므로, 경계값 그 자체로 만든 벡터의 magnitude 는 toFloat32(경계) 와 같아 통과해야 한다
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Vector({ maxMagnitude = 0.1 }), vector.create(0.1, 0, 0)))
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Vector({ maxMagnitude = 0.1 }), vector.create(0.1001, 0, 0)),
+    "vector too long. maximum allowed magnitude is 0.1"
+)
+-- notNan / notInf 는 범위 없이도 그 성분을 거부한다
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Vector({ notNan = true }), vector.create(0, 0 / 0, 0)),
+    "y component must not be nan"
+)
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Vector({ notInf = true }), vector.create(0, 0, -math.huge)),
+    "z component must not be inf"
+)
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Vector({ notInf = true }), vector.create(1, 2, 3)))
+
 return true
