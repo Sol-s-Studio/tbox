@@ -2,6 +2,7 @@
 
 const Base = require("../base")
 const Types = require("../types")
+const Util = require("../util")
 
 export type TString =
     { maxLength: number?, minLength: number?, validUtf8Only: boolean? }
@@ -15,6 +16,9 @@ export type TStringOptions = Types.Merge<
 
 const function String(options: TStringOptions?): TString
     options = options or ({} :: TStringOptions)
+    Util.checkCount("minLength", options.minLength)
+    Util.checkCount("maxLength", options.maxLength)
+    Util.checkOrder("minLength", options.minLength, "maxLength", options.maxLength)
     return Base.SchemaFactory<<TString>>("String", options, {
         maxLength = options.maxLength,
         minLength = options.minLength,

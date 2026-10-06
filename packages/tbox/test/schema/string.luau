@@ -23,4 +23,15 @@ Helper.expectFail(Type:runtimeConstraintCheck(utf8Only, string.char(0xFF)), "inv
 Helper.expectEqual(Type:luauBuild(Type.String()), "string")
 Helper.expectEqual(Type:format(Type.String()), "TString")
 
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+Helper.expectError(function()
+    Type.String({ maxLength = -1 })
+end, "maxLength must be a non-negative integer, but got -1")
+Helper.expectError(function()
+    Type.String({ minLength = 1.5 })
+end, "minLength must be a non-negative integer, but got 1.5")
+Helper.expectError(function()
+    Type.String({ minLength = 5, maxLength = 2 })
+end, "minLength must not be greater than maxLength, but got minLength = 5 and maxLength = 2")
+
 return true

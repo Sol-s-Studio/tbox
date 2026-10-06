@@ -80,4 +80,18 @@ Helper.expectFail(
 Helper.expectEqual(Type:luauBuild(schema), "{boolean}")
 Helper.expectEqual(Type:format(schema), "TArray<TBoolean>")
 
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+Helper.expectError(function()
+    Type.Array(Type.Number(), { maxItems = -1 })
+end, "maxItems must be a non-negative integer, but got -1")
+Helper.expectError(function()
+    Type.Array(Type.Number(), { minItems = 3, maxItems = 1 })
+end, "minItems must not be greater than maxItems, but got minItems = 3 and maxItems = 1")
+Helper.expectError(function()
+    Type.Array(Type.Number(), { fixedLength = 2, minItems = 3 })
+end, "minItems must not be greater than fixedLength, but got minItems = 3 and fixedLength = 2")
+Helper.expectError(function()
+    Type.Array(Type.Number(), { fixedLength = 5, maxItems = 3 })
+end, "fixedLength must not be greater than maxItems, but got fixedLength = 5 and maxItems = 3")
+
 return true

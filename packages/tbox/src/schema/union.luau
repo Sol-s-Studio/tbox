@@ -21,8 +21,19 @@ export type TUnionOptions = Types.Merge<{}, Base.TSchemaOptions>
 const function Union<Tuple>(tup: Tuple, options: TUnionOptions?): TUnion<Tuple>
     -- 멤버가 없는 union 은 어떤 값도 받지 않는 never 에 해당한다. Luau 타입으로는 빈 문자열이 되어 파싱되지
     -- 않고, Never 는 의도적으로 두지 않은 개념이므로(README 참고) 만드는 시점에 거부한다.
-    if (tup :: any).n == 0 then
+    -- 튜플이 아닌 값(평범한 테이블 등)이나 nil 멤버를 받으면 나중에 luauBuild/검사에서 내부 에러로 터지므로 여기서 거부한다
+    const count = (tup :: any).n
+    if typeof(tup) ~= "table" or typeof(count) ~= "number" then
+        error("union members must be passed as Type.Tuple(...)", 2)
+    end
+    if count == 0 then
         error("union requires at least one member", 2)
+    end
+    for index = 1, count do
+        const member = (tup :: any)[index]
+        if typeof(member) ~= "table" or typeof(member.tag) ~= "string" then
+            error(`union member {index} is not a schema`, 2)
+        end
     end
     options = options or ({} :: TUnionOptions)
     return Base.SchemaFactory<<TUnion<Tuple>>>("Union", options, {

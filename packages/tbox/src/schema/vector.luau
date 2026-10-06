@@ -2,6 +2,7 @@
 
 const Base = require("../base")
 const Types = require("../types")
+const Util = require("../util")
 
 export type TVector =
     { minMagnitude: number?, maxMagnitude: number?, min: vector?, max: vector? }
@@ -15,6 +16,13 @@ export type TVectorOptions = Types.Merge<
 
 const function Vector(options: TVectorOptions?): TVector
     options = options or ({} :: TVectorOptions)
+    Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
+    const min, max = options.min, options.max
+    if min and max then
+        Util.checkOrder("min.x", min.x, "max.x", max.x)
+        Util.checkOrder("min.y", min.y, "max.y", max.y)
+        Util.checkOrder("min.z", min.z, "max.z", max.z)
+    end
     return Base.SchemaFactory<<TVector>>("Vector", options, {
         minMagnitude = options.minMagnitude,
         maxMagnitude = options.maxMagnitude,

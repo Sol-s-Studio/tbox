@@ -128,4 +128,9 @@ end, "multipleOfOffset requires multipleOf")
 Helper.expectEqual(Type:luauBuild(Type.Number()), "number")
 Helper.expectEqual(Type:format(Type.Number()), "TNumber")
 
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+Helper.expectError(function()
+    Type.Number({ min = 10, max = 0 })
+end, "min must not be greater than max, but got min = 10 and max = 0")
+
 return true

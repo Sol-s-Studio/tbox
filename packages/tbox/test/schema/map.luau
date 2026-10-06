@@ -49,4 +49,12 @@ Helper.expectFail(
     "map value type check failed at index a.\n  number expected, but got string"
 )
 
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+Helper.expectError(function()
+    Type.Map(Type.Optional(Type.String()), Type.Number())
+end, "map key schema must not accept nil, because table keys cannot be nil. got TOptional<TString>")
+Helper.expectError(function()
+    Type.Map(Type.String(), Type.Number(), { minItems = 2, maxItems = 1 })
+end, "minItems must not be greater than maxItems, but got minItems = 2 and maxItems = 1")
+
 return true

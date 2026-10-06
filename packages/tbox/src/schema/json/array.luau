@@ -26,6 +26,13 @@ const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?):
         error(`array element schema must not accept nil, because arrays cannot have holes. got {shown}`, 2)
     end
 
+    Util.checkCount("minItems", options.minItems)
+    Util.checkCount("maxItems", options.maxItems)
+    Util.checkCount("fixedLength", options.fixedLength)
+    Util.checkOrder("minItems", options.minItems, "maxItems", options.maxItems)
+    Util.checkOrder("minItems", options.minItems, "fixedLength", options.fixedLength)
+    Util.checkOrder("fixedLength", options.fixedLength, "maxItems", options.maxItems)
+
     return Base.SchemaFactory<<TArray<InnerSchema>>>("Array", options, {
         inner = target,
         maxItems = options.maxItems,

@@ -41,4 +41,12 @@ const permissive = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() })), { 
 Helper.expectOk(Type:runtimeTypeCheck(permissive, { a = 1, extra = true }))
 Helper.expectOk(Type:runtimeConstraintCheck(permissive, { a = 1, extra = true }))
 
+-- 튜플이 아닌 입력이나 Object/Merge 가 아닌 멤버는 거부한다 (리뷰 A1-13)
+Helper.expectError(function()
+    (Type.Merge :: any)({ Type.Object({}) })
+end, "merge members must be passed as Type.Tuple(...)")
+Helper.expectError(function()
+    (Type.Merge :: any)(Type.Tuple(Type.Object({}), Type.String()))
+end, "merge member 2 must be an Object or Merge schema")
+
 return true

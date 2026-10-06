@@ -2,6 +2,7 @@
 
 const Base = require("../base")
 const Types = require("../types")
+const Util = require("../util")
 
 export type TNumberFormat = "i8" | "u8" | "i16le" | "u16le" | "i32le" | "u32le" | "f32le" | "f64le"
 
@@ -36,6 +37,7 @@ const function Number(options: TNumberOptions?): TNumber
     if options.multipleOfOffset ~= nil and multipleOf == nil then
         error("multipleOfOffset requires multipleOf", 2)
     end
+    Util.checkOrder("min", options.min, "max", options.max)
     return Base.SchemaFactory<<TNumber>>("Number", options, {
         min = options.min,
         max = options.max,

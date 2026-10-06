@@ -39,4 +39,12 @@ Helper.expectError(function()
     Type.Union(Type.Tuple())
 end, "union requires at least one member")
 
+-- 튜플이 아닌 입력이나 스키마가 아닌 멤버는 나중에 내부 에러로 터지기 전에 거부한다 (리뷰 A1-13)
+Helper.expectError(function()
+    (Type.Union :: any)({ Type.String(), Type.Number() })
+end, "union members must be passed as Type.Tuple(...)")
+Helper.expectError(function()
+    (Type.Union :: any)(Type.Tuple(Type.String(), 1))
+end, "union member 2 is not a schema")
+
 return true

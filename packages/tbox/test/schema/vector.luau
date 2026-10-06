@@ -44,4 +44,12 @@ Helper.expectOk(Type:runtimeConstraintCheck(Type.Vector(), vector.create(nan, na
 Helper.expectEqual(Type:luauBuild(Type.Vector()), "vector")
 Helper.expectEqual(Type:format(Type.Vector()), "TVector")
 
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+Helper.expectError(function()
+    Type.Vector({ minMagnitude = 2, maxMagnitude = 1 })
+end, "minMagnitude must not be greater than maxMagnitude, but got minMagnitude = 2 and maxMagnitude = 1")
+Helper.expectError(function()
+    Type.Vector({ min = vector.create(0, 5, 0), max = vector.create(1, 1, 1) })
+end, "min.y must not be greater than max.y, but got min.y = 5 and max.y = 1")
+
 return true

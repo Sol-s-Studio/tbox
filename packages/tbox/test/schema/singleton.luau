@@ -16,4 +16,12 @@ Helper.expectOk(Type:runtimeTypeCheck(boolSchema, true))
 Helper.expectFail(Type:runtimeTypeCheck(boolSchema, false), "true expected for Singleton<true>, but got boolean")
 Helper.expectEqual(Type:luauBuild(boolSchema), "true")
 
+-- 의미 있는 스키마가 될 수 없는 싱글톤 값은 만드는 시점에 거부한다 (리뷰 A1-12, A3-06)
+Helper.expectError(function()
+    (Type.Singleton :: any)(nil)
+end, "singleton value must not be nil. use Type.Nil() instead")
+Helper.expectError(function()
+    (Type.Singleton :: any)(0 / 0)
+end, "singleton value must not be nan, because nan never equals anything")
+
 return true

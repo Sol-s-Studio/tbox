@@ -47,6 +47,18 @@ end
 
 const function Merge<Tuple>(tuple: Tuple, options: TMergeOptions?): TMerge<Tuple>
     options = options or ({} :: TMergeOptions)
+    -- 튜플이 아니거나 Object/Merge 가 아닌 멤버는 아래에서 props 를 순회하다 내부 에러로 터지므로 여기서 거부한다
+    -- (정적으로는 CheckMergeable 이 막지만, 타입이 없는 코드에서도 같은 보장을 준다)
+    const count = (tuple :: any).n
+    if typeof(tuple) ~= "table" or typeof(count) ~= "number" then
+        error("merge members must be passed as Type.Tuple(...)", 2)
+    end
+    for index = 1, count do
+        const member = (tuple :: any)[index]
+        if typeof(member) ~= "table" or (member.tag ~= "Object" and member.tag ~= "Merge") then
+            error(`merge member {index} must be an Object or Merge schema`, 2)
+        end
+    end
     const props: { [string]: Base.TSchema } = {}
 
     for idx = 1, (tuple :: Types.Tuple<Base.TSchema>).n do
