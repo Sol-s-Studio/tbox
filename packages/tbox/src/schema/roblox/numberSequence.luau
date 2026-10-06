@@ -129,7 +129,7 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
             end
             if time < keypoints[index - 1].Time then
                 return function()
-                    return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1} ({keypoints[index].Time} < {keypoints[index - 1].Time})`
+                    return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1} ({time} < {keypoints[index - 1].Time})`
                 end
             end
         end
