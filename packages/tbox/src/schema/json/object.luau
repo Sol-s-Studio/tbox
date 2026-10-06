@@ -107,7 +107,7 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
     for key: any in next, value do
         if typeof(key) ~= "string" then
             return function()
-                return "objects cannot have non-string keys"
+                return `object keys must be strings, but got key {Util.describeKey(key)}`
             end
         end
         -- 모르는 필드를 허용하느냐는 "필드가 더 많은 객체도 이 타입으로 볼 것인가"(공변성)의 문제라서 제약이

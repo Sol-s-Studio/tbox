@@ -12,7 +12,7 @@ Helper.expectFail(
 )
 Helper.expectFail(
     Type:runtimeTypeCheck(schema, { [1] = true, x = false }),
-    'array keys must be positive integers, but got key "x" (string)'
+    'array keys must be positive integers, but got key "x"'
 )
 -- 숫자 키라도 1 이상의 정수가 아니면 배열이 아니다
 Helper.expectFail(

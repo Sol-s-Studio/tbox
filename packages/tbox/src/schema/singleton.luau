@@ -47,16 +47,27 @@ const function luauBuilder(schema: TSingleton<any>): string
     return "unknown"
 end
 
+-- 사람이 읽는 값 표현. 문자열은 이스케이프한 리터럴, 숫자/불리언은 값 그대로, 그 밖에는 타입 이름을 쓴다.
+-- (luauBuild 는 Luau 타입이어야 해서 숫자 싱글톤을 unknown 으로 낼 수밖에 없지만, 메시지와 format 에는 값을 보여준다)
+const function describe(value: any): string
+    const ty = typeof(value)
+    if ty == "string" then
+        return `"{Util.escapeLuauString(value)}"`
+    elseif ty == "number" or ty == "boolean" then
+        return tostring(value)
+    end
+    return ty
+end
+
 const function formatter(schema: TSingleton<any>): string
-    return `TSingleton<{luauBuilder(schema)}>`
+    return `TSingleton<{describe(schema.value)}>`
 end
 
 const function runtimeTypeChecker(schema: TSingleton<any>, value: any): (() -> string)?
     if schema.value ~= value then
-        const ty = typeof(value)
+        -- 받은 값의 타입만 보여주면 "string 을 기대했는데 string 을 받음" 처럼 무엇이 틀렸는지 알 수 없다 (리뷰 A1-11)
         return function()
-            const luau = luauBuilder(schema)
-            return `{luau} expected for Singleton<{luau}>, but got {ty}`
+            return `{describe(schema.value)} expected, but got {describe(value)}`
         end
     end
 

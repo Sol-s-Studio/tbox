@@ -66,8 +66,7 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
     for key: any, innerValue: any in next, value do
         if typeof(key) ~= "number" or key < 1 or key % 1 ~= 0 then
             return function()
-                const shown = if typeof(key) == "string" then `"{Util.escapeLuauString(key)}"` else tostring(key)
-                return `array keys must be positive integers, but got key {shown} ({typeof(key)})`
+                return `array keys must be positive integers, but got key {Util.describeKey(key)}`
             end
         end
         count += 1

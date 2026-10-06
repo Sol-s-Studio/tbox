@@ -61,7 +61,7 @@ const function runtimeTypeChecker(schema: TMap<any, any>, value: any): (() -> st
         const keyCheck = defaultUntypedNamespace:runtimeTypeCheck(schema.key, key)
         if keyCheck then
             return function()
-                return `map key type check failed.\n{Util.indent(keyCheck())}`
+                return `map key {Util.describeKey(key)} type check failed.\n{Util.indent(keyCheck())}`
             end
         end
 
@@ -82,7 +82,7 @@ const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: 
         const keyCheck = defaultUntypedNamespace:runtimeConstraintCheck(schema.key, key)
         if keyCheck then
             return function()
-                return `map key constraint check failed.\n{Util.indent(keyCheck())}`
+                return `map key {Util.describeKey(key)} constraint check failed.\n{Util.indent(keyCheck())}`
             end
         end
 

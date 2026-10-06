@@ -22,7 +22,7 @@ Helper.expectFail(
 )
 Helper.expectOk(Type:runtimeTypeCheck(box, { hello = "", world = 1, ["1aaa"] = 2 }))
 Helper.expectFail(Type:runtimeTypeCheck(box, 123), `table expected for {Type:format(box)}, but got number`)
-Helper.expectFail(Type:runtimeTypeCheck(box, { [1] = "x" }), "objects cannot have non-string keys")
+Helper.expectFail(Type:runtimeTypeCheck(box, { [1] = "x" }), "object keys must be strings, but got key 1 (number)")
 
 -- 모르는 프로퍼티는 타입 검사에서 거부한다. 필드가 더 많은 객체를 이 타입으로 볼지(공변성)는 타입의 문제이기
 -- 때문이다 (Union 이 타입 검사로만 분기를 고르므로, 제약에서 거르면 뒤쪽의 맞는 분기에 닿지 못한다)

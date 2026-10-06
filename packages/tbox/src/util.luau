@@ -68,6 +68,15 @@ function module.toFloat32(value: number): number
     return buffer.readf32(float32Buffer, 0)
 end
 
+-- 에러 메시지에 테이블 키를 보여주는 형식. 문자열은 이스케이프한 리터럴로(개행 등이 메시지 줄을 깨지 않도록),
+-- 그 밖에는 값과 타입을 함께 쓴다. 키 자체가 틀린 경우에도 어떤 키인지 알 수 있어야 한다 (리뷰 A5-02).
+function module.describeKey(key: any): string
+    if typeof(key) == "string" then
+        return `"{module.escapeLuauString(key)}"`
+    end
+    return `{tostring(key)} ({typeof(key)})`
+end
+
 -- 팩토리 옵션 검증. 모순되거나 표현할 수 없는 옵션은 검사 시점이 아니라 만드는 시점에 거부한다 — 그렇지 않으면
 -- 모든 값을 거부하거나 아무것도 막지 못하는 스키마가 조용히 만들어진다 (리뷰 A1-05). error level 3 은 이 함수를
 -- 부른 팩토리가 아니라, 그 팩토리를 부른 사용자 코드를 가리킨다.

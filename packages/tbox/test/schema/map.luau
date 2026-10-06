@@ -9,7 +9,7 @@ Helper.expectOk(Type:runtimeTypeCheck(schema, { a = 1, b = 2 }))
 Helper.expectFail(Type:runtimeTypeCheck(schema, 123), "table expected for TMap<TString, TNumber>, but got number")
 Helper.expectFail(
     Type:runtimeTypeCheck(schema, { [1] = 1 }),
-    "map key type check failed.\n  string expected, but got number"
+    "map key 1 (number) type check failed.\n  string expected, but got number"
 )
 Helper.expectFail(
     Type:runtimeTypeCheck(schema, { a = "not a number" }),
@@ -56,5 +56,13 @@ end, "map key schema must not accept nil, because table keys cannot be nil. got 
 Helper.expectError(function()
     Type.Map(Type.String(), Type.Number(), { minItems = 2, maxItems = 1 })
 end, "minItems must not be greater than maxItems, but got minItems = 2 and maxItems = 1")
+
+-- 키 자체가 틀리면 어떤 키인지 메시지에 나온다 (예전에는 "map key type check failed." 뿐이라 찾을 수 없었다)
+const sideMap =
+    Type.Map(Type.Union(Type.Tuple(Type.Singleton("buy" :: "buy"), (Type.Singleton("sell" :: "sell")))), Type.Number())
+Helper.expectFail(
+    Type:runtimeTypeCheck(sideMap, { other = 1 }),
+    'map key "other" type check failed.\n  union value check failed. value did not match any of the union members.\n    branch 1: "buy" expected, but got "other"\n    branch 2: "sell" expected, but got "other"'
+)
 
 return true
