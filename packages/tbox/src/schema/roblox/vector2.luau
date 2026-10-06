@@ -14,6 +14,7 @@ export type TVector2 = {
     maxMagnitude: number?,
     integerOnly: boolean?,
     notNan: boolean?,
+    notInf: boolean?,
 } & Base.TSchema & Types.InnerType<Vector2> & Types.NamedType<"Vector2">
 export type TVector2Options = Types.Merge<{
     min: Vector2?,
@@ -22,6 +23,7 @@ export type TVector2Options = Types.Merge<{
     maxMagnitude: number?,
     integerOnly: boolean?,
     notNan: boolean?,
+    notInf: boolean?,
 }, Base.TSchemaOptions>
 
 const function Vector2(options: TVector2Options?): TVector2
@@ -33,6 +35,7 @@ const function Vector2(options: TVector2Options?): TVector2
         maxMagnitude = options.maxMagnitude,
         integerOnly = options.integerOnly,
         notNan = options.notNan,
+        notInf = options.notInf,
     })
 end
 
@@ -66,6 +69,20 @@ const function runtimeConstraintChecker(schema: TVector2, value: Vector2): (() -
         elseif value.Y ~= value.Y then
             return function()
                 return `y component must not be nan`
+            end
+        end
+    end
+
+    -- 무한대 성분은 비교가 정상 동작해서 범위가 있으면 걸리지만, 범위 없이 유한한 값만 받고 싶을 때를 위한 옵션이다
+    -- (TNumber.notInf 와 같은 이름)
+    if schema.notInf then
+        if math.abs(value.X) == math.huge then
+            return function()
+                return `x component must not be inf`
+            end
+        elseif math.abs(value.Y) == math.huge then
+            return function()
+                return `y component must not be inf`
             end
         end
     end

@@ -65,4 +65,16 @@ Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2(), mockVector2(nan, na
 Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2({ maxMagnitude = 0.1 }), mockVector2(Util.toFloat32(0.1), 0)))
 Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2({ minMagnitude = 2.3 }), mockVector2(0, Util.toFloat32(2.3))))
 
+-- notInf 는 범위 없이도 무한대 성분을 거부한다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Vector2({ notInf = true }), mockVector2(math.huge, 0)),
+    "x component must not be inf"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Vector2({ notInf = true }), mockVector2(0, -math.huge)),
+    "y component must not be inf"
+)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2({ notInf = true }), mockVector2(1, 2)))
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2(), mockVector2(math.huge, 0)))
+
 return true

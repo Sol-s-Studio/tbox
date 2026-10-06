@@ -127,4 +127,16 @@ Helper.expectOk(
     )
 )
 
+-- notInf 는 위치와 회전 성분의 무한대를 거부한다
+const notInf = Type.CFrame({ notInf = true })
+Helper.expectFail(
+    Def.runtimeConstraintChecker(notInf, mockCFrame(mockVector3(math.huge, 0, 0), true)),
+    "inf is not allowed in cframe position"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(notInf, mockCFrame(mockVector3(0, 0, 0), true, { math.huge, 1, 1 })),
+    "inf is not allowed in cframe rotation"
+)
+Helper.expectOk(Def.runtimeConstraintChecker(notInf, mockCFrame(mockVector3(1, 2, 3), true)))
+
 return true

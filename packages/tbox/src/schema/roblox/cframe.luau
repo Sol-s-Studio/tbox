@@ -16,6 +16,7 @@ export type TCFrame = {
     minPositionMagnitude: number?,
     maxPositionMagnitude: number?,
     notNan: boolean?,
+    notInf: boolean?,
     orthonormalOnly: boolean?,
     orthonormalEpsilon: number?,
     rightHandedOnly: boolean?,
@@ -26,6 +27,7 @@ export type TCFrameOptions = Types.Merge<{
     minPositionMagnitude: number?,
     maxPositionMagnitude: number?,
     notNan: boolean?,
+    notInf: boolean?,
     orthonormalOnly: boolean?,
     orthonormalEpsilon: number?,
     rightHandedOnly: boolean?,
@@ -39,6 +41,7 @@ const function CFrameType(options: TCFrameOptions?): TCFrame
         minPositionMagnitude = options.minPositionMagnitude,
         maxPositionMagnitude = options.maxPositionMagnitude,
         notNan = options.notNan,
+        notInf = options.notInf,
         orthonormalOnly = options.orthonormalOnly,
         orthonormalEpsilon = options.orthonormalEpsilon,
         rightHandedOnly = options.rightHandedOnly,
@@ -67,6 +70,10 @@ const function hasNan(vector: Vector3): boolean
     return vector.X ~= vector.X or vector.Y ~= vector.Y or vector.Z ~= vector.Z
 end
 
+const function hasInf(vector: Vector3): boolean
+    return math.abs(vector.X) == math.huge or math.abs(vector.Y) == math.huge or math.abs(vector.Z) == math.huge
+end
+
 const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> string)?
     -- CFrame 은 성분이 12개(위치 3 + 회전 9)라 에러 메시지에 전부 노출하면 가독성이 떨어진다.
     -- 위치(Position) 관련 실패만 사람이 읽기 좋은 형태로 노출하고, 회전 실패는 별도 문구로 알린다.
@@ -87,6 +94,20 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
     if schema.notNan and (hasNan(value.XVector) or hasNan(value.YVector) or hasNan(value.ZVector)) then
         return function()
             return `nan is not allowed in cframe rotation`
+        end
+    end
+
+    -- 무한대는 비교가 정상 동작해 위치 범위에는 걸리지만, 회전 성분이나 범위 없는 위치는 막을 방법이 없었다
+    -- (TNumber.notInf 와 같은 이름). 12성분 생성자는 값을 검증하지 않으므로 회전 기저도 본다
+    if schema.notInf then
+        if hasInf(position) then
+            return function()
+                return `inf is not allowed in cframe position`
+            end
+        elseif hasInf(value.XVector) or hasInf(value.YVector) or hasInf(value.ZVector) then
+            return function()
+                return `inf is not allowed in cframe rotation`
+            end
         end
     end
 

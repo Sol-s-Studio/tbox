@@ -67,4 +67,12 @@ Helper.expectOk(
     Def.runtimeConstraintChecker(Type.Vector3({ minMagnitude = 2.3 }), mockVector3(0, 0, Util.toFloat32(2.3)))
 )
 
+-- notInf 는 범위 없이도 무한대 성분을 거부한다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Vector3({ notInf = true }), mockVector3(0, 0, math.huge)),
+    "z component must not be inf"
+)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector3({ notInf = true }), mockVector3(1, 2, 3)))
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector3(), mockVector3(math.huge, 0, 0)))
+
 return true
