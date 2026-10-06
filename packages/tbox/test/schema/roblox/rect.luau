@@ -55,4 +55,29 @@ Helper.expectFail(
     "min.x too small. minimum allowed min.x value is 0"
 )
 
+-- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 필드를 비교하는 옵션이 있으면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(Def.runtimeConstraintChecker(bounded, mockRect(nan, 0, 5, 5)), "min.x must not be nan")
+Helper.expectFail(Def.runtimeConstraintChecker(bounded, mockRect(0, 0, 5, nan)), "max.y must not be nan")
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Rect({ normalizedOnly = true }), mockRect(0, nan, 5, 5)),
+    "min.y must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Rect({ maxWidth = 10 }), mockRect(0, 0, nan, 5)),
+    "width must not be nan"
+)
+-- 모서리가 유한하지 않아도 inf - inf 로 폭이 NaN 이 될 수 있다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Rect({ minWidth = 1 }), mockRect(math.huge, 0, math.huge, 5)),
+    "width must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Rect({ minHeight = 1 }), mockRect(0, nan, 5, 5)),
+    "height must not be nan"
+)
+-- 경계가 없는 필드의 NaN 은 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Rect({ maxWidth = 10 }), mockRect(0, nan, 5, 5)))
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Rect(), mockRect(nan, nan, nan, nan)))
+
 return true

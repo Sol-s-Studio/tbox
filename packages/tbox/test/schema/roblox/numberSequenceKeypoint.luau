@@ -48,4 +48,35 @@ Helper.expectFail(
     "NumberSequenceKeypoint.Envelope must be zero, but got 0.2"
 )
 
+-- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 필드에 경계가 있으면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequenceKeypoint({ maxTime = 0.8 }),
+        { Time = nan, Value = 0, Envelope = 0 }
+    ),
+    "NumberSequenceKeypoint.Time must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.NumberSequenceKeypoint({ minValue = 0 }), { Time = 0, Value = nan, Envelope = 0 }),
+    "NumberSequenceKeypoint.Value must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequenceKeypoint({ maxEnvelope = 0.1 }),
+        { Time = 0, Value = 0, Envelope = nan }
+    ),
+    "NumberSequenceKeypoint.Envelope must not be nan"
+)
+-- 경계가 없는 필드의 NaN 은 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequenceKeypoint({ maxTime = 0.8 }),
+        { Time = 0, Value = nan, Envelope = nan }
+    )
+)
+Helper.expectOk(
+    Def.runtimeConstraintChecker(Type.NumberSequenceKeypoint(), { Time = nan, Value = nan, Envelope = nan })
+)
+
 return true

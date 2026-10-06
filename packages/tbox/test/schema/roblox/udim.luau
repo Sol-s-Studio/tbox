@@ -47,4 +47,17 @@ Helper.expectFail(
     "offset too small. minimum allowed offset is 0"
 )
 
+-- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 필드에 경계가 있으면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(Def.runtimeConstraintChecker(bounded, mockUDim(nan, 0)), "scale must not be nan")
+Helper.expectFail(Def.runtimeConstraintChecker(Type.UDim({ maxScale = 1 }), mockUDim(nan, 0)), "scale must not be nan")
+Helper.expectFail(Def.runtimeConstraintChecker(bounded, mockUDim(0, nan)), "offset must not be nan")
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.UDim({ minOffset = 0 }), mockUDim(0, nan)),
+    "offset must not be nan"
+)
+-- 경계가 없는 필드의 NaN 은 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.UDim({ maxScale = 1 }), mockUDim(0, nan)))
+Helper.expectOk(Def.runtimeConstraintChecker(Type.UDim(), mockUDim(nan, nan)))
+
 return true

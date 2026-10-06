@@ -100,6 +100,20 @@ const function checkAxis(
         end
     end
 
+    -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 이 축에 경계를 지정했다면 NaN 은
+    -- 그 범위 안이라고 할 수 없으므로 거부한다 (number.luau, udim.luau 와 같은 정책).
+    if (minScale or maxScale) and value.Scale ~= value.Scale then
+        return function()
+            return `{prefix} scale must not be nan`
+        end
+    end
+
+    if (minOffset or maxOffset) and value.Offset ~= value.Offset then
+        return function()
+            return `{prefix} offset must not be nan`
+        end
+    end
+
     if maxScale and value.Scale > Util.toFloat32(maxScale) then
         return function()
             return `{prefix} scale too big. maximum allowed {prefix} scale is {maxScale}`

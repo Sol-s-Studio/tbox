@@ -48,6 +48,26 @@ const function runtimeConstraintChecker(schema: TRegion3, value: Region3): (() -
     const sizeX = math.abs(value.Size.X)
     const sizeY = math.abs(value.Size.Y)
     const sizeZ = math.abs(value.Size.Z)
+
+    -- NaN 과의 비교는 항상 거짓이라 아래 크기/부피 검사를 그대로 통과해버린다. 경계를 하나라도 지정했다면
+    -- NaN 크기는 그 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). 부피는 세 축의 곱이라
+    -- maxVolume 만 지정해도 세 축을 모두 본다.
+    if schema.minSize or schema.maxSize or schema.maxVolume then
+        if sizeX ~= sizeX then
+            return function()
+                return `size.x must not be nan`
+            end
+        elseif sizeY ~= sizeY then
+            return function()
+                return `size.y must not be nan`
+            end
+        elseif sizeZ ~= sizeZ then
+            return function()
+                return `size.z must not be nan`
+            end
+        end
+    end
+
     const max = schema.maxSize
     if max then
         if sizeX > max.X then

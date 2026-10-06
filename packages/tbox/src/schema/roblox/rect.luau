@@ -54,6 +54,43 @@ const function runtimeTypeChecker(_schema: TRect, value: any): (() -> string)?
 end
 
 const function runtimeConstraintChecker(schema: TRect, value: Rect): (() -> string)?
+    -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 어떤 필드를 비교하는 옵션을 지정했다면
+    -- 그 필드의 NaN 은 범위 안에 있다고 할 수 없으므로 notNan 없이도 거부한다 (number.luau 와 같은 정책).
+    -- normalizedOnly 는 Min 과 Max 를 서로 비교하므로 양쪽 모서리를 모두 본다.
+    if schema.min or schema.normalizedOnly then
+        if value.Min.X ~= value.Min.X then
+            return function()
+                return `min.x must not be nan`
+            end
+        elseif value.Min.Y ~= value.Min.Y then
+            return function()
+                return `min.y must not be nan`
+            end
+        end
+    end
+    if schema.max or schema.normalizedOnly then
+        if value.Max.X ~= value.Max.X then
+            return function()
+                return `max.x must not be nan`
+            end
+        elseif value.Max.Y ~= value.Max.Y then
+            return function()
+                return `max.y must not be nan`
+            end
+        end
+    end
+    -- Width/Height 는 Max - Min 이라 모서리의 NaN 은 물론 inf - inf 로도 NaN 이 될 수 있으므로 값 자체를 본다
+    if (schema.minWidth or schema.maxWidth) and value.Width ~= value.Width then
+        return function()
+            return `width must not be nan`
+        end
+    end
+    if (schema.minHeight or schema.maxHeight) and value.Height ~= value.Height then
+        return function()
+            return `height must not be nan`
+        end
+    end
+
     -- Rect.new 는 Min <= Max 를 강제하지 않으므로, 필요하면 여기서 직접 검사한다
     if schema.normalizedOnly then
         if value.Min.X > value.Max.X or value.Min.Y > value.Max.Y then

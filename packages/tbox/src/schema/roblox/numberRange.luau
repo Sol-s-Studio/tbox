@@ -53,6 +53,22 @@ const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange
         end
     end
 
+    -- NaN 과의 비교는 항상 거짓이라 아래 경계/폭 검사를 그대로 통과해버린다. 그 필드를 비교하는 옵션을
+    -- 지정했다면 NaN 은 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). 폭(Max - Min)은
+    -- 양 끝 모두에 의존하므로 minSpan / maxSpan 은 Min, Max 를 둘 다 본다.
+    const hasSpanBound = schema.minSpan or schema.maxSpan
+    if (schema.min or hasSpanBound) and value.Min ~= value.Min then
+        return function()
+            return `NumberRange.Min must not be nan`
+        end
+    end
+
+    if (schema.max or hasSpanBound) and value.Max ~= value.Max then
+        return function()
+            return `NumberRange.Max must not be nan`
+        end
+    end
+
     if schema.max and value.Max > Util.toFloat32(schema.max) then
         return function()
             return `NumberRange.Max too big. maximum allowed value is {schema.max}`

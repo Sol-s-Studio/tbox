@@ -39,6 +39,14 @@ const function runtimeTypeChecker(_schema: TColorSequenceKeypoint, value: any): 
 end
 
 const function runtimeConstraintChecker(schema: TColorSequenceKeypoint, value: ColorSequenceKeypoint): (() -> string)?
+    -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 경계를 지정했다면 NaN 은 그 범위
+    -- 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책)
+    if (schema.minTime or schema.maxTime) and value.Time ~= value.Time then
+        return function()
+            return `time must not be nan`
+        end
+    end
+
     if schema.maxTime and value.Time > Util.toFloat32(schema.maxTime) then
         return function()
             return `time too big. maximum allowed time is {schema.maxTime}`

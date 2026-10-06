@@ -23,4 +23,14 @@ Helper.expectFail(Def.runtimeConstraintChecker(schema, { Time = 0.1 }), "time to
 Helper.expectOk(Def.runtimeConstraintChecker(schema, { Time = Util.toFloat32(0.8) }))
 Helper.expectOk(Def.runtimeConstraintChecker(schema, { Time = Util.toFloat32(0.2) }))
 
+-- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 경계가 있으면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(Def.runtimeConstraintChecker(schema, { Time = nan }), "time must not be nan")
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.ColorSequenceKeypoint({ maxTime = 0.8 }), { Time = nan }),
+    "time must not be nan"
+)
+-- 경계가 없으면 NaN 도 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.ColorSequenceKeypoint(), { Time = nan }))
+
 return true

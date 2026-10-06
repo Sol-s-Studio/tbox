@@ -44,4 +44,19 @@ Helper.expectFail(
     "x value too small. minimum allowed x value is 0"
 )
 
+-- NaN 성분은 magnitude/성분 비교를 그대로 통과했었다. 범위가 있으면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(Def.runtimeConstraintChecker(bounded, mockVector2(nan, 0)), "x component must not be nan")
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Vector2({ max = mockVector2(10, 10) :: any }), mockVector2(0, nan)),
+    "y component must not be nan"
+)
+Helper.expectFail(Def.runtimeConstraintChecker(schema, mockVector2(0, nan)), "y component must not be nan")
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Vector2({ minMagnitude = 1 }), mockVector2(nan, 0)),
+    "x component must not be nan"
+)
+-- 범위가 없으면 NaN 도 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2(), mockVector2(nan, nan)))
+
 return true

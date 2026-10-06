@@ -42,4 +42,27 @@ Helper.expectFail(
     "NumberRange.Max too big. maximum allowed value is 0.1"
 )
 
+-- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 필드를 비교하는 옵션이 있으면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.NumberRange({ min = 0 }), { Min = nan, Max = 1 }),
+    "NumberRange.Min must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.NumberRange({ max = 10 }), { Min = 0, Max = nan }),
+    "NumberRange.Max must not be nan"
+)
+-- 폭(Max - Min)은 양 끝 모두에 의존하므로 폭 경계만 있어도 Min, Max 를 모두 본다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.NumberRange({ maxSpan = 5 }), { Min = nan, Max = 1 }),
+    "NumberRange.Min must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.NumberRange({ minSpan = 1 }), { Min = 0, Max = nan }),
+    "NumberRange.Max must not be nan"
+)
+-- 경계가 없는 필드의 NaN 은 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.NumberRange({ min = 0 }), { Min = 0, Max = nan }))
+Helper.expectOk(Def.runtimeConstraintChecker(Type.NumberRange(), { Min = nan, Max = nan }))
+
 return true

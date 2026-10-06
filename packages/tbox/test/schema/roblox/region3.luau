@@ -44,4 +44,24 @@ Helper.expectFail(
     "volume too big. maximum allowed volume is 500"
 )
 
+-- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 경계를 하나라도 지정하면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.Region3({ maxSize = mockRegion3(10, 10, 10).Size :: any }),
+        mockRegion3(nan, 5, 5)
+    ),
+    "size.x must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Region3({ minSize = mockRegion3(1, 1, 1).Size :: any }), mockRegion3(5, nan, 5)),
+    "size.y must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Region3({ maxVolume = 500 }), mockRegion3(5, 5, nan)),
+    "size.z must not be nan"
+)
+-- 경계가 없으면 NaN 도 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Region3(), mockRegion3(nan, nan, nan)))
+
 return true

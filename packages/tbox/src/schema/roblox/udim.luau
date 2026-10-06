@@ -75,6 +75,21 @@ const function runtimeConstraintChecker(schema: TUDim, value: UDim): (() -> stri
         end
     end
 
+    -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 경계를 지정했다면 NaN 은 그 범위
+    -- 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). 위의 scaleOnly / offsetOnly /
+    -- integerOffsetOnly 는 NaN 이면 이미 실패하므로(NaN ~= 0) 그 메시지를 바꾸지 않도록 그 뒤에 둔다.
+    if (schema.minScale or schema.maxScale) and value.Scale ~= value.Scale then
+        return function()
+            return `scale must not be nan`
+        end
+    end
+
+    if (schema.minOffset or schema.maxOffset) and value.Offset ~= value.Offset then
+        return function()
+            return `offset must not be nan`
+        end
+    end
+
     if schema.maxScale and value.Scale > Util.toFloat32(schema.maxScale) then
         return function()
             return `scale too big. maximum allowed scale is {schema.maxScale}`

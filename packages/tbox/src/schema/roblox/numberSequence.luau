@@ -101,6 +101,20 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
     for index = 1, count do
         const keypoint = keypoints[index]
 
+        -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 경계를 지정했다면 NaN 은
+        -- 그 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책)
+        if (schema.minValue or schema.maxValue) and keypoint.Value ~= keypoint.Value then
+            return function()
+                return `NumberSequence keypoint {index} Value must not be nan`
+            end
+        end
+
+        if schema.maxEnvelope and keypoint.Envelope ~= keypoint.Envelope then
+            return function()
+                return `NumberSequence keypoint {index} Envelope must not be nan`
+            end
+        end
+
         if schema.maxValue and keypoint.Value > Util.toFloat32(schema.maxValue) then
             return function()
                 return `NumberSequence keypoint {index} Value too big. maximum allowed value is {schema.maxValue}`

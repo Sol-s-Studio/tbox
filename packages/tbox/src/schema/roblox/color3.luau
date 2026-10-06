@@ -42,8 +42,9 @@ const function runtimeTypeChecker(_schema: TColor3, value: any): (() -> string)?
 end
 
 const function runtimeConstraintChecker(schema: TColor3, value: Color3): (() -> string)?
-    if schema.notNan then
-        -- Color3.new 은 nan 성분도 그대로 저장한다
+    -- Color3.new 은 nan 성분도 그대로 저장한다. NaN 과의 비교는 항상 거짓이라 아래 범위 검사를 그대로
+    -- 통과해버리므로, 범위(min / max / clampedOnly)를 지정했다면 notNan 없이도 거부한다 (number.luau 와 같은 정책)
+    if schema.notNan or schema.min or schema.max or schema.clampedOnly then
         if value.R ~= value.R or value.G ~= value.G or value.B ~= value.B then
             return function()
                 return `nan is not allowed`
@@ -52,8 +53,9 @@ const function runtimeConstraintChecker(schema: TColor3, value: Color3): (() -> 
     end
 
     if schema.clampedOnly then
-        -- Color3.new 은 0~1 범위 밖 값도 그대로 저장하므로 별도로 검사해야 한다
-        if value.R < 0 or value.R > 1 or value.G < 0 or value.G > 1 or value.B < 0 or value.B > 1 then
+        -- Color3.new 은 0~1 범위 밖 값도 그대로 저장하므로 별도로 검사해야 한다.
+        -- not (0 <= v <= 1) 형태라 위 검사가 없더라도 NaN 성분은 실패한다
+        if not (value.R >= 0 and value.R <= 1 and value.G >= 0 and value.G <= 1 and value.B >= 0 and value.B <= 1) then
             return function()
                 return `color components must be within 0 and 1`
             end

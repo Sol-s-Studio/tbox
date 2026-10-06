@@ -53,6 +53,27 @@ const function runtimeTypeChecker(_schema: TNumberSequenceKeypoint, value: any):
 end
 
 const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: NumberSequenceKeypoint): (() -> string)?
+    -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 그 필드에 경계를 지정했다면 NaN 은
+    -- 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). envelopeMustBeZero 는 NaN ~= 0 이라
+    -- 이미 NaN 을 거부하므로 조건에 넣지 않는다.
+    if (schema.minTime or schema.maxTime) and value.Time ~= value.Time then
+        return function()
+            return `NumberSequenceKeypoint.Time must not be nan`
+        end
+    end
+
+    if (schema.minValue or schema.maxValue) and value.Value ~= value.Value then
+        return function()
+            return `NumberSequenceKeypoint.Value must not be nan`
+        end
+    end
+
+    if schema.maxEnvelope and value.Envelope ~= value.Envelope then
+        return function()
+            return `NumberSequenceKeypoint.Envelope must not be nan`
+        end
+    end
+
     if schema.maxTime and value.Time > Util.toFloat32(schema.maxTime) then
         return function()
             return `NumberSequenceKeypoint.Time too big. maximum allowed value is {schema.maxTime}`

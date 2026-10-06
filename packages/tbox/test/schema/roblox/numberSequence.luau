@@ -60,4 +60,41 @@ Helper.expectFail(
     "NumberSequence keypoints must have non-decreasing Time, but keypoint 3 has Time 0.3 which is less than keypoint 2's Time 0.6"
 )
 
+-- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 필드에 경계가 있으면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequence({ maxValue = 1 }),
+        { Keypoints = { mockKeypoint(0, 0), mockKeypoint(1, nan) } }
+    ),
+    "NumberSequence keypoint 2 Value must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequence({ minValue = 0 }),
+        { Keypoints = { mockKeypoint(0, nan), mockKeypoint(1, 1) } }
+    ),
+    "NumberSequence keypoint 1 Value must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequence({ maxEnvelope = 0.2 }),
+        { Keypoints = { mockKeypoint(0, 0), mockKeypoint(1, 1, nan) } }
+    ),
+    "NumberSequence keypoint 2 Envelope must not be nan"
+)
+-- 경계가 없는 필드의 NaN 은 그대로 통과한다 (number.luau 와 같은 정책)
+Helper.expectOk(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequence({ maxValue = 1 }),
+        { Keypoints = { mockKeypoint(0, 0, nan), mockKeypoint(1, 1) } }
+    )
+)
+Helper.expectOk(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequence(),
+        { Keypoints = { mockKeypoint(0, nan, nan), mockKeypoint(1, nan, nan) } }
+    )
+)
+
 return true
