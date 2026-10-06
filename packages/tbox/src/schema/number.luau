@@ -28,6 +28,14 @@ export type TNumberOptions = Types.Merge<{
 
 const function Number(options: TNumberOptions?): TNumber
     options = options or ({} :: TNumberOptions)
+    -- 표현할 수 없는 옵션은 검사할 때가 아니라 만드는 시점에 거부한다 (모든 값을 거부하는 스키마가 조용히 생기지 않도록)
+    const multipleOf = options.multipleOf
+    if multipleOf ~= nil and not (multipleOf > 0 and math.isfinite(multipleOf)) then
+        error(`multipleOf must be a positive finite number, but got {multipleOf}`, 2)
+    end
+    if options.multipleOfOffset ~= nil and multipleOf == nil then
+        error("multipleOfOffset requires multipleOf", 2)
+    end
     return Base.SchemaFactory<<TNumber>>("Number", options, {
         min = options.min,
         max = options.max,
@@ -100,8 +108,13 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): (() -> 
 
     if schema.multipleOf ~= nil then
         const offset = schema.multipleOfOffset or 0
-        const result = value % schema.multipleOf
-        if result ~= offset then
+        -- 나머지(%)를 정확히 비교하면 0.1 처럼 2진수로 정확히 표현되지 않는 단위에서 0.3 % 0.1 이
+        -- 0.0999… 가 되어 올바른 값을 거부한다. 대신 몫이 정수에 충분히 가까운지 본다. 허용 오차는 몫의 크기에
+        -- 비례해 늘리되(큰 수일수록 부동소수 오차도 크다) 정수 간격 1 보다 훨씬 작게 유지한다.
+        -- value - offset 을 쓰므로 offset 이 [0, multipleOf) 밖이거나 음수여도 그대로 동작한다.
+        -- NaN/무한대는 q - round(q) 가 NaN 이 되어 비교가 거짓이므로 실패한다.
+        const quotient = (value - offset) / schema.multipleOf
+        if not (math.abs(quotient - math.round(quotient)) <= 1e-9 + 1e-12 * math.abs(quotient)) then
             return function()
                 return `value must be multiple of {schema.multipleOf} with offset {offset}, but got {value}`
             end

@@ -51,10 +51,44 @@ Helper.expectFail(Type:runtimeConstraintCheck(multipleOf, 7), "value must be mul
 
 const multipleOfOffset = Type.Number({ multipleOf = 5, multipleOfOffset = 2 })
 Helper.expectOk(Type:runtimeConstraintCheck(multipleOfOffset, 7))
+Helper.expectOk(Type:runtimeConstraintCheck(multipleOfOffset, -3))
 Helper.expectFail(
     Type:runtimeConstraintCheck(multipleOfOffset, 10),
     "value must be multiple of 5 with offset 2, but got 10"
 )
+
+-- 2진수로 정확히 표현되지 않는 단위도 부동소수 오차 때문에 거부되지 않는다 (0.3 % 0.1 == 0.0999…)
+const tenth = Type.Number({ multipleOf = 0.1 })
+for _, value in { 0, 0.1, 0.3, 0.7, 1.1, -0.3, 1e6 + 0.3 } do
+    Helper.expectOk(Type:runtimeConstraintCheck(tenth, value))
+end
+Helper.expectFail(Type:runtimeConstraintCheck(tenth, 0.35), "value must be multiple of 0.1 with offset 0, but got 0.35")
+Helper.expectFail(Type:runtimeConstraintCheck(tenth, 0 / 0), "value must be multiple of 0.1 with offset 0, but got nan")
+Helper.expectFail(
+    Type:runtimeConstraintCheck(tenth, math.huge),
+    "value must be multiple of 0.1 with offset 0, but got inf"
+)
+
+-- offset 이 [0, multipleOf) 밖이어도 같은 수열을 뜻한다 (5, 8, 2, -1 ... 은 모두 3 간격, 나머지 2)
+const wideOffset = Type.Number({ multipleOf = 3, multipleOfOffset = 5 })
+Helper.expectOk(Type:runtimeConstraintCheck(wideOffset, 5))
+Helper.expectOk(Type:runtimeConstraintCheck(wideOffset, 2))
+Helper.expectFail(Type:runtimeConstraintCheck(wideOffset, 6), "value must be multiple of 3 with offset 5, but got 6")
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ multipleOf = 3, multipleOfOffset = -1 }), 2))
+
+-- 표현할 수 없는 multipleOf 는 만드는 시점에 거부한다
+Helper.expectError(function()
+    Type.Number({ multipleOf = 0 })
+end, "multipleOf must be a positive finite number, but got 0")
+Helper.expectError(function()
+    Type.Number({ multipleOf = -2 })
+end, "multipleOf must be a positive finite number, but got -2")
+Helper.expectError(function()
+    Type.Number({ multipleOf = math.huge })
+end, "multipleOf must be a positive finite number, but got inf")
+Helper.expectError(function()
+    Type.Number({ multipleOfOffset = 1 })
+end, "multipleOfOffset requires multipleOf")
 
 Helper.expectEqual(Type:luauBuild(Type.Number()), "number")
 Helper.expectEqual(Type:format(Type.Number()), "TNumber")
