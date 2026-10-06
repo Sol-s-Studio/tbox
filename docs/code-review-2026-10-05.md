@@ -417,3 +417,20 @@
    이 계열은 리뷰가 소진되지 않았으므로, 기반을 만든 뒤 한 번 더 집중 점검하는 것을 권합니다.
 4. **팩토리 검증과 API 정리** — A1-05, B1-06~08, B2-03, B2-06, B3-02 등. 옵션 이름 변경(B1-11)은 첫 publish 전에.
 5. **문서·스타일** — README 완성, RobloxApi.md 정리, 메시지 문구 통일(테스트 기대값도 함께 갱신).
+
+## Gemini(agy) 리뷰 — 3차 (base `81c45c2`, 2026-10-06)
+
+| ID | 판정 | 처리 |
+| --- | --- | --- |
+| BUG-01 단일 경계의 NaN 성분 | 확인 | `8a1abdc` 성분별 checkOrder 를 무조건 호출 |
+| BUG-02 multipleOf 허용 오차 > 0.5 | 확인 | `e4441ae` 정수는 정확한 나머지, 소수는 오차 상한 0.01 |
+| BUG-03 EnumItem allowedItems 구멍/0 키 | 확인 | `d5050c5` |
+| BUG-04 Region3 NaN 부피 | 확인 | `8bf138c` |
+| BUG-05 형제 타입 함수의 unknown | 확인 | `1caafc9` |
+| RISK-01 음수 상한 | 확인 | `ee6f1f0` `Util.checkNonNegative` |
+| API-01 registerType 새 팩토리 타입 | 확인 (한계) | `a4a6eb7` 문서화 + expect-error 고정. 결정 10 재설계에서 해소 예정 |
+| API-02 컨테이너 비스키마 인자 | 확인 | `7968475` `Util.checkSchema` |
+| RISK-02 DateTime NaN millis | 확인 | `8e2f200` |
+| NIT-01 | 확인 | `f31d5cd` |
+
+3차에서도 새 bug 가 나왔으므로(대부분 이전 수정의 형제 누락) 4차를 돌릴 가치가 있습니다.
