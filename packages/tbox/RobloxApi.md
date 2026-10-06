@@ -63,7 +63,7 @@
 | `enumItem.luau` | `enumType` | `allowedItems` |
 | `instance.luau` | `className` | `exactClassName`, `nameMatch`, `requiredChildren` |
 | `numberRange.luau` | — | `min`, `max`, `minSpan`, `maxSpan`, `disallowEmpty` |
-| `numberSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `minValue`, `maxValue`, `maxEnvelope`, `strictKeypointOrder` |
+| `numberSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `strictKeypointOrder` |
 | `numberSequenceKeypoint.luau` | — | `minTime`, `maxTime`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `envelopeMustBeZero` |
 | `rect.luau` | — | `min`, `max`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `normalizedOnly` |
 | `region3.luau` | — | `minSize`, `maxSize`, `maxVolume` |

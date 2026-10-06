@@ -10,6 +10,7 @@ export type TNumberSequence = {
     maxKeypoints: number?,
     minValue: number?,
     maxValue: number?,
+    minEnvelope: number?,
     maxEnvelope: number?,
     strictKeypointOrder: boolean?,
 } & Base.TSchema & Types.InnerType<NumberSequence> & Types.NamedType<"NumberSequence">
@@ -18,6 +19,7 @@ export type TNumberSequenceOptions = Types.Merge<{
     maxKeypoints: number?,
     minValue: number?,
     maxValue: number?,
+    minEnvelope: number?,
     maxEnvelope: number?,
     strictKeypointOrder: boolean?,
 }, Base.TSchemaOptions>
@@ -46,11 +48,13 @@ const function NumberSequence(options: TNumberSequenceOptions?): TNumberSequence
     checkKeypointLimit("minKeypoints", options.minKeypoints)
     checkKeypointLimit("maxKeypoints", options.maxKeypoints)
     Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
+    Util.checkOrder("minEnvelope", options.minEnvelope, "maxEnvelope", options.maxEnvelope)
     return Base.SchemaFactory<<TNumberSequence>>("NumberSequence", options, {
         minKeypoints = options.minKeypoints,
         maxKeypoints = options.maxKeypoints,
         minValue = options.minValue,
         maxValue = options.maxValue,
+        minEnvelope = options.minEnvelope,
         maxEnvelope = options.maxEnvelope,
         strictKeypointOrder = options.strictKeypointOrder,
     })
@@ -139,7 +143,7 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
             end
         end
 
-        if schema.maxEnvelope and keypoint.Envelope ~= keypoint.Envelope then
+        if (schema.minEnvelope or schema.maxEnvelope) and keypoint.Envelope ~= keypoint.Envelope then
             return function()
                 return `keypoint {index} envelope must not be nan`
             end
@@ -160,6 +164,12 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
         if schema.maxEnvelope and keypoint.Envelope > Util.toFloat32(schema.maxEnvelope) then
             return function()
                 return `keypoint {index} envelope too big. maximum allowed value is {schema.maxEnvelope}`
+            end
+        end
+
+        if schema.minEnvelope and keypoint.Envelope < Util.toFloat32(schema.minEnvelope) then
+            return function()
+                return `keypoint {index} envelope too small. minimum allowed value is {schema.minEnvelope}`
             end
         end
     end

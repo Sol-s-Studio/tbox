@@ -128,6 +128,20 @@ Helper.expectFail(
     "keypoint 2 time must not be nan"
 )
 
+-- minEnvelope: 키포인트마다 envelope 하한을 검사하고, 경계가 있으면 NaN 도 거부한다 (agy regress2 NEW-06)
+const minEnvelope = Type.NumberSequence({ minEnvelope = 0.125 })
+Helper.expectOk(
+    Def.runtimeConstraintChecker(minEnvelope, { Keypoints = { mockKeypoint(0, 0, 0.2), mockKeypoint(1, 1, 0.125) } })
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(minEnvelope, { Keypoints = { mockKeypoint(0, 0, 0.2), mockKeypoint(1, 1, 0.0625) } }),
+    "keypoint 2 envelope too small. minimum allowed value is 0.125"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(minEnvelope, { Keypoints = { mockKeypoint(0, 0, nan), mockKeypoint(1, 1, 0.2) } }),
+    "keypoint 1 envelope must not be nan"
+)
+
 -- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
 Helper.expectError(function()
     Type.NumberSequence({ minValue = 5, maxValue = 1 })
