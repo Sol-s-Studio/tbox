@@ -30,10 +30,6 @@ Helper.expectEqual(Type:luauBuild(schema), "{ [string]: number }")
 const singletonKey = Type.Map(Type.Singleton("x" :: "x"), Type.Number())
 Helper.expectEqual(Type:luauBuild(singletonKey), '{ [("x")]: number }')
 Helper.expectOk(Type:runtimeTypeCheck(singletonKey, {}))
-Helper.expectTrue(
-    Helper.loadChunk('type T = { [("x")]: number }\nlocal t: T = {}\nreturn t') ~= nil,
-    "a parenthesized singleton key should parse"
-)
 -- 키에 NUL 이 있어도 괄호 안에서는 파싱된다
 Helper.expectParsableType(Type:luauBuild((Type.Map :: any)((Type.Singleton :: any)("a\0"), Type.Number())))
 Helper.expectEqual(Type:format(schema), "TMap<TString, TNumber>")

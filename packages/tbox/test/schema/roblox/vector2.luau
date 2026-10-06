@@ -77,4 +77,10 @@ Helper.expectFail(
 Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2({ notInf = true }), mockVector2(1, 2)))
 Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2(), mockVector2(math.huge, 0)))
 
+-- float32 로 한 칸 바깥은 거부한다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.Vector2({ maxMagnitude = 0.1 }), mockVector2(Util.toFloat32(0.1) + 1e-8, 0)),
+    "vector too long. maximum allowed magnitude is 0.1"
+)
+
 return true

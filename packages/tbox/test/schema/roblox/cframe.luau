@@ -156,4 +156,13 @@ Helper.expectFail(
 )
 Helper.expectOk(Def.runtimeConstraintChecker(notInf, mockCFrame(mockVector3(1, 2, 3), true)))
 
+-- float32 로 한 칸 바깥은 거부한다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.CFrame({ maxPositionMagnitude = 0.1 }),
+        mockCFrame(mockVector3(Util.toFloat32(0.1) + 1e-8, 0, 0), true)
+    ),
+    "position too far from origin. maximum allowed magnitude is 0.1"
+)
+
 return true

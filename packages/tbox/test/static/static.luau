@@ -84,6 +84,11 @@ const indexedValue: Type.Static<typeof(indexed)> = { a = 1 }
 const _indexedRead: number = indexedValue.foo
 const _indexedBad: Type.Static<typeof(indexed)> = { a = "x" } --! expect-error
 
+-- 타입이 any 인 스키마도 Merge 에 넣을 수 있다 (Merge 의 정적 검사가 any 를 거부하면 안 된다, agy regress RISK-4)
+const dynamicObject: any = Type.Object({ b = Type.String() })
+const mergedDynamic = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), dynamicObject))
+const _mergedDynamic: Type.Static<typeof(mergedDynamic)> = { a = 1 }
+
 -- Unsafe 는 정적 타입을 <<T>> 로 반드시 받는다. 생략하면 옵션 리터럴에서 타입 에러가 나는데, 생략한 Static 은 어차피
 -- 의미가 없으므로 결함이 아니라 사용 규칙이다 (README/CLAUDE.md 의 Unsafe 설명 참고)
 const unsafe = Type.Unsafe<<number>>({ luauType = "number" })

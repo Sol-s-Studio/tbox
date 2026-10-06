@@ -71,4 +71,10 @@ Helper.expectOk(
     Def.runtimeConstraintChecker(Type.NumberRange({ minSpan = 2.3 }), { Min = 0, Max = Util.toFloat32(2.3) })
 )
 
+-- float32 로 한 칸 바깥(경계보다 큰 값)은 거부한다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.NumberRange({ maxSpan = 0.1 }), { Min = 0, Max = Util.toFloat32(0.1) + 1e-8 }),
+    "range too wide. maximum allowed span (max - min) is 0.1"
+)
+
 return true
