@@ -24,6 +24,18 @@ Helper.expectFail(
 )
 
 Helper.expectEqual(Type:luauBuild(schema), "{ [string]: number }")
+
+-- 문자열 싱글톤 키는 괄호로 감싸 인덱서로 만든다. `{ ["x"]: number }` 는 필수 필드 x 라는 뜻이 되어,
+-- 런타임이 받는 {} 를 거부하는 다른 타입이 된다
+const singletonKey = Type.Map(Type.Singleton("x" :: "x"), Type.Number())
+Helper.expectEqual(Type:luauBuild(singletonKey), '{ [("x")]: number }')
+Helper.expectOk(Type:runtimeTypeCheck(singletonKey, {}))
+Helper.expectTrue(
+    Helper.loadChunk('type T = { [("x")]: number }\nlocal t: T = {}\nreturn t') ~= nil,
+    "a parenthesized singleton key should parse"
+)
+-- 키에 NUL 이 있어도 괄호 안에서는 파싱된다
+Helper.expectParsableType(Type:luauBuild((Type.Map :: any)((Type.Singleton :: any)("a\0"), Type.Number())))
 Helper.expectEqual(Type:format(schema), "TMap<TString, TNumber>")
 
 return true

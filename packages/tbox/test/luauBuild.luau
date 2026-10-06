@@ -31,6 +31,7 @@ const samples: { any } = {
     Type.Union(Type.Tuple(Type.Number())),
     Type.Union(Type.Tuple(Type.Number(), Type.String(), Type.Nil())),
     Type.Map(Type.String(), Type.Number()),
+    Type.Map(Type.Singleton("key" :: "key"), Type.Number()),
     Type.Object({}),
     Type.Object({ a = Type.Number(), ["b c"] = Type.String(), ["and"] = Type.Boolean(), ['"\\\n'] = Type.Nil() }),
     Type.Array(Type.Number()),

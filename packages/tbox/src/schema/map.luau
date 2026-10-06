@@ -26,7 +26,13 @@ const function Map<KeySchema, ValueSchema>(key: KeySchema, value: ValueSchema, o
 end
 
 const function luauBuilder(schema: TMap<any, any>): string
-    return `\{ [{defaultUntypedNamespace:luauBuild(schema.key)}]: {defaultUntypedNamespace:luauBuild(schema.value)} }`
+    local key = defaultUntypedNamespace:luauBuild(schema.key)
+    -- 테이블 타입에서 `["x"]: T` 는 인덱서가 아니라 필드 x 로 읽힌다 (Object 가 식별자가 아닌 키를 쓰는 형태).
+    -- 키 타입이 문자열 싱글톤이면 괄호로 감싸 인덱서로 만든다. 괄호 안에서는 NUL 이 든 싱글톤도 파싱된다.
+    if string.sub(key, 1, 1) == '"' then
+        key = `({key})`
+    end
+    return `\{ [{key}]: {defaultUntypedNamespace:luauBuild(schema.value)} }`
 end
 
 const function formatter(schema: TMap<any, any>): string
