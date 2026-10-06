@@ -75,6 +75,12 @@ Helper.expectFail(
     "value must be multiple of 10 with offset 0, but got 5000000000005"
 )
 Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ multipleOf = 10 }), 5000000000010))
+-- 정수끼리는 정확한 나머지로 판단하므로 2^53 에 가까운 큰 홀수도 2 의 배수로 통과하지 않는다
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Number({ multipleOf = 2 }), 500000000000001),
+    "value must be multiple of 2 with offset 0, but got 500000000000001"
+)
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ multipleOf = 2 }), 2 ^ 52))
 
 -- offset 이 [0, multipleOf) 밖이어도 같은 수열을 뜻한다 (5, 8, 2, -1 ... 은 모두 3 간격, 나머지 2)
 const wideOffset = Type.Number({ multipleOf = 3, multipleOfOffset = 5 })

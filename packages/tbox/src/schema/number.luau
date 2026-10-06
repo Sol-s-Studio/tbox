@@ -142,17 +142,26 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): (() -> 
     end
 
     if schema.multipleOf ~= nil then
+        const multipleOf = schema.multipleOf
         const offset = schema.multipleOfOffset or 0
-        -- 나머지(%)를 정확히 비교하면 0.1 처럼 2진수로 정확히 표현되지 않는 단위에서 0.3 % 0.1 이
-        -- 0.0999… 가 되어 올바른 값을 거부한다. 대신 몫이 정수에 충분히 가까운지 본다. 허용 오차의 비례 항은
-        -- 나눗셈 한 번의 실제 반올림 오차 크기(|q| * 2^-52 의 몇 배)로 잡는다. 예전처럼 1e-12 * |q| 로 크게 잡으면
-        -- 몫이 5천억을 넘는 순간 허용 오차가 0.5 를 넘어 배수가 아닌 값도 모두 통과했다 (agy 리뷰 regress BUG-1).
         -- value - offset 을 쓰므로 offset 이 [0, multipleOf) 밖이거나 음수여도 그대로 동작한다.
-        -- NaN/무한대는 q - round(q) 가 NaN 이 되어 비교가 거짓이므로 실패한다.
-        const quotient = (value - offset) / schema.multipleOf
-        if not (math.abs(quotient - math.round(quotient)) <= 1e-9 + 2e-15 * math.abs(quotient)) then
+        local isMultiple: boolean
+        if multipleOf % 1 == 0 and offset % 1 == 0 and value % 1 == 0 and math.abs(value - offset) <= 2 ^ 53 then
+            -- 정수 단위는 오차 없이 정확한 나머지로 판단한다. 2^53 이하 정수끼리의 뺄셈과 나머지는 정확하다.
+            -- 허용 오차로 판단하면 몫이 아무리 커도 결국 오차가 0.5 를 넘어 홀수가 2 의 배수로 통과했다 (agy regress3 BUG-02)
+            isMultiple = (value - offset) % multipleOf == 0
+        else
+            -- 0.1 처럼 2진수로 정확히 표현되지 않는 단위에서는 나머지를 정확히 비교하면 0.3 % 0.1 이 0.0999… 가 되어
+            -- 올바른 값을 거부한다. 대신 몫이 정수에 충분히 가까운지 본다. 허용 오차는 나눗셈 한 번의 반올림 오차
+            -- 크기(|q| * 2^-52 의 몇 배)로 잡되, 정수 간격보다 훨씬 작게 0.01 을 넘지 않도록 막는다.
+            -- NaN/무한대는 q - round(q) 가 NaN 이 되어 비교가 거짓이므로 실패한다.
+            const quotient = (value - offset) / multipleOf
+            const tolerance = math.min(1e-9 + 2e-15 * math.abs(quotient), 0.01)
+            isMultiple = math.abs(quotient - math.round(quotient)) <= tolerance
+        end
+        if not isMultiple then
             return function()
-                return `value must be multiple of {schema.multipleOf} with offset {offset}, but got {value}`
+                return `value must be multiple of {multipleOf} with offset {offset}, but got {value}`
             end
         end
     end
