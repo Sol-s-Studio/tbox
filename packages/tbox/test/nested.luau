@@ -40,14 +40,14 @@ expectBuild(Type.Optional(Type.Optional(Type.Array(Type.Number()))), "(({number}
 const mapOfObjects = Type.Map(
     Type.String(),
     Type.Object({
-        list = Type.Array(Type.Optional(Type.Number())),
+        list = Type.Optional(Type.Array(Type.Number())),
         nested = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), Type.Object({ b = Type.String() }))),
     })
 )
-expectBuild(mapOfObjects, "{ [string]: { list: {(number)?}, nested: { a: number, b: string } } }")
+expectBuild(mapOfObjects, "{ [string]: { list: ({number})?, nested: { a: number, b: string } } }")
 Helper.expectEqual(
     Type:format(mapOfObjects),
-    "TMap<TString, TObject<{ list: TArray<TOptional<TNumber>>, nested: TMerge<TObject<{ a: TNumber }>, TObject<{ b: TString }>> }>>"
+    "TMap<TString, TObject<{ list: TOptional<TArray<TNumber>>, nested: TMerge<TObject<{ a: TNumber }>, TObject<{ b: TString }>> }>>"
 )
 
 -- 식별자가 아닌 키와 이스케이프가 필요한 문자열 싱글톤이 깊은 곳에 있어도 올바르게 이스케이프된다

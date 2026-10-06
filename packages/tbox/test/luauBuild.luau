@@ -63,7 +63,10 @@ for _, schema in samples do
     Helper.expectParsableType(Type:luauBuild(schema))
     -- 어떤 스키마든 optional/array/union 안에 넣어도 파싱돼야 한다 (괄호 처리 확인)
     Helper.expectParsableType(Type:luauBuild(Untyped.Optional(schema)))
-    Helper.expectParsableType(Type:luauBuild(Untyped.Array(schema)))
+    -- nil 을 허용하는 스키마는 배열 원소가 될 수 없다 (Array 팩토리가 거부한다)
+    if not Type:canBeNil(schema) then
+        Helper.expectParsableType(Type:luauBuild(Untyped.Array(schema)))
+    end
     Helper.expectParsableType(Type:luauBuild(Untyped.Union(Untyped.Tuple(schema, schema))))
     Helper.expectParsableType(Type:luauBuild(Untyped.Map(Type.String(), schema)))
     Helper.expectParsableType(Type:luauBuild(Untyped.Object({ field = schema })))

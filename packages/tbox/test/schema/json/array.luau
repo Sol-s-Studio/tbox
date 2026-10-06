@@ -10,7 +10,33 @@ Helper.expectFail(
     Type:runtimeTypeCheck(schema, { true, false, 1 }),
     "array element type check failed at index 3.\n  boolean expected, but got number"
 )
-Helper.expectFail(Type:runtimeTypeCheck(schema, { [1] = true, x = false }), "arrays cannot have non-numeric keys")
+Helper.expectFail(
+    Type:runtimeTypeCheck(schema, { [1] = true, x = false }),
+    'array keys must be positive integers, but got key "x" (string)'
+)
+-- 숫자 키라도 1 이상의 정수가 아니면 배열이 아니다
+Helper.expectFail(
+    Type:runtimeTypeCheck(schema, { [0] = true }),
+    "array keys must be positive integers, but got key 0 (number)"
+)
+Helper.expectFail(
+    Type:runtimeTypeCheck(schema, { [-1] = true }),
+    "array keys must be positive integers, but got key -1 (number)"
+)
+Helper.expectFail(
+    Type:runtimeTypeCheck(schema, { [1.5] = true }),
+    "array keys must be positive integers, but got key 1.5 (number)"
+)
+Helper.expectFail(
+    Type:runtimeTypeCheck(schema, { [math.huge] = true }),
+    "array keys must be positive integers, but got key inf (number)"
+)
+-- 구멍이 있으면 거부한다. # 는 구멍이 있으면 아무 경계나 돌려줄 수 있어 길이 제약을 우회할 수 있었다
+Helper.expectFail(Type:runtimeTypeCheck(schema, { [2] = true }), "array must not have holes, but index 1 is missing")
+const holed = { true, false }
+holed[4] = true
+Helper.expectFail(Type:runtimeTypeCheck(schema, holed), "array must not have holes, but index 3 is missing")
+Helper.expectOk(Type:runtimeTypeCheck(schema, {}))
 Helper.expectOk(Type:runtimeTypeCheck(schema, { true, false, true }))
 
 Helper.expectFail(
@@ -24,6 +50,14 @@ Helper.expectFail(Type:runtimeConstraintCheck(fixed, { 1, 2, 3 }), "allowed leng
 
 const minItems = Type.Array(Type.Number(), { minItems = 2 })
 Helper.expectFail(Type:runtimeConstraintCheck(minItems, { 1 }), "array too short. minimum allowed length is 2")
+
+-- 원소 스키마가 nil 을 허용하면 nil 원소가 곧 구멍이므로 만드는 시점에 거부한다
+Helper.expectError(function()
+    Type.Array(Type.Optional(Type.Number()))
+end, "array element schema must not accept nil, because arrays cannot have holes. got TOptional<TNumber>")
+Helper.expectError(function()
+    Type.Array(Type.Any())
+end, "array element schema must not accept nil, because arrays cannot have holes. got TAny")
 
 const constrained = Type.Array(Type.Number({ max = 10 }))
 Helper.expectFail(

@@ -1,6 +1,5 @@
 --!strict
 
--- Inner must not be nil
 const Base = require("../../base")
 const Types = require("../../types")
 const Util = require("../../util")
@@ -19,6 +18,13 @@ export type TArrayOptions = Types.Merge<
 
 const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?): TArray<InnerSchema>
     options = options or ({} :: TArrayOptions)
+    -- 배열은 1..n 이 빈틈없이 채워진 시퀀스만 허용한다. 원소 스키마가 nil 을 허용하면 nil 원소가 곧 구멍이 되어
+    -- 길이(#)와 순회가 불안정해지므로 만드는 시점에 거부한다. Luau 에는 null 도 진짜 배열도 없어서 "nil 을 담는
+    -- 배열" 은 표현할 수 없다 (nil 이 필요하면 Object 의 선택 필드나 Map 을 쓴다).
+    if defaultUntypedNamespace:canBeNil(target :: any) then
+        const shown = defaultUntypedNamespace:format(target :: any)
+        error(`array element schema must not accept nil, because arrays cannot have holes. got {shown}`, 2)
+    end
 
     return Base.SchemaFactory<<TArray<InnerSchema>>>("Array", options, {
         inner = target,
@@ -44,11 +50,20 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
         end
     end
 
+    -- 키는 1 이상의 정수여야 하고, 개수와 가장 큰 키가 같아야 1..n 이 빈틈없이 채워진 것이다.
+    -- (# 는 구멍이 있으면 아무 경계나 돌려줄 수 있어서 연속성 판단에 쓸 수 없다)
+    local count = 0
+    local maxKey = 0
     for key: any, innerValue: any in value do
-        if typeof(key) ~= "number" then
+        if typeof(key) ~= "number" or key < 1 or key % 1 ~= 0 then
             return function()
-                return "arrays cannot have non-numeric keys"
+                const shown = if typeof(key) == "string" then `"{Util.escapeLuauString(key)}"` else tostring(key)
+                return `array keys must be positive integers, but got key {shown} ({typeof(key)})`
             end
+        end
+        count += 1
+        if key > maxKey then
+            maxKey = key
         end
         const check = defaultUntypedNamespace:runtimeTypeCheck(schema.inner, innerValue)
         if check then
@@ -57,11 +72,22 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
             end
         end
     end
+    if count ~= maxKey then
+        return function()
+            -- 실패했을 때만 첫 번째 빈 자리를 찾는다
+            local missing = 1
+            while value[missing] ~= nil do
+                missing += 1
+            end
+            return `array must not have holes, but index {missing} is missing`
+        end
+    end
 
     return nil
 end
 
 const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): (() -> string)?
+    -- 타입 검사가 1..n 연속임을 보장하므로 여기서는 # 가 곧 원소 개수다
     const len = #value
     if schema.fixedLength and len ~= schema.fixedLength then
         return function()
