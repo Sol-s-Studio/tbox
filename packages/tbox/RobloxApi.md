@@ -153,7 +153,9 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 
 - 생성자: `NumberSequenceKeypoint.new(time, value)`, `NumberSequenceKeypoint.new(time, value, envelope)`
 - 프로퍼티: `Time` (0~1), `Value` (number), `Envelope` (number, 값의 허용 변동폭)
-- 제약 옵션 후보: `minValue`/`maxValue`, `maxEnvelope`, `envelopeMustBeZero`
+- 제약 옵션 후보: `minValue`/`maxValue`, `minEnvelope`/`maxEnvelope`, `envelopeMustBeZero`.
+  단독 키포인트는 음수 봉투도 저장하지만 `NumberSequence.new` 는 거부하므로(4절), 시퀀스에 넣을 키포인트라면
+  `minEnvelope = 0` 으로 미리 거를 수 있습니다 (구현됨)
 
 ### NumberSequence
 

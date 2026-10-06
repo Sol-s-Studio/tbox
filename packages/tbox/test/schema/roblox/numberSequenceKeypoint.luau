@@ -3,6 +3,7 @@
 const Type = require("../../../src")
 const Helper = require("../../helper")
 const Def = require("../../../src/schema/roblox/numberSequenceKeypoint")
+const Util = require("../../../src/util")
 
 Helper.expectFail(
     Type:runtimeTypeCheck(Type.NumberSequenceKeypoint(), 123),
@@ -41,6 +42,23 @@ Helper.expectFail(
     "NumberSequenceKeypoint.Envelope too big. maximum allowed value is 0.1"
 )
 
+-- 음수 봉투는 단독 키포인트로는 만들어지지만 NumberSequence.new 가 거부한다. minEnvelope = 0 으로 미리 걸러낸다
+const nonNegativeEnvelope = Type.NumberSequenceKeypoint({ minEnvelope = 0 })
+Helper.expectOk(Def.runtimeConstraintChecker(nonNegativeEnvelope, { Time = 0, Value = 0, Envelope = 0 }))
+Helper.expectFail(
+    Def.runtimeConstraintChecker(nonNegativeEnvelope, { Time = 0, Value = 0, Envelope = -0.5 }),
+    "NumberSequenceKeypoint.Envelope too small. minimum allowed value is 0"
+)
+-- 다른 float32 경계처럼 옵션을 float32 로 반올림해 비교한다. 0.7 로 만든 봉투는 float32 로 0.69999998… 로 저장되어
+-- 0.7 보다 작지만, minEnvelope = 0.7 을 통과해야 한다
+Helper.expectTrue(Util.toFloat32(0.7) < 0.7, "toFloat32(0.7) is expected to round down")
+Helper.expectOk(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequenceKeypoint({ minEnvelope = 0.7 }),
+        { Time = 0, Value = 0, Envelope = Util.toFloat32(0.7) }
+    )
+)
+
 const zeroEnvelope = Type.NumberSequenceKeypoint({ envelopeMustBeZero = true })
 Helper.expectOk(Def.runtimeConstraintChecker(zeroEnvelope, { Time = 0, Value = 0, Envelope = 0 }))
 Helper.expectFail(
@@ -64,6 +82,13 @@ Helper.expectFail(
 Helper.expectFail(
     Def.runtimeConstraintChecker(
         Type.NumberSequenceKeypoint({ maxEnvelope = 0.1 }),
+        { Time = 0, Value = 0, Envelope = nan }
+    ),
+    "NumberSequenceKeypoint.Envelope must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.NumberSequenceKeypoint({ minEnvelope = 0 }),
         { Time = 0, Value = 0, Envelope = nan }
     ),
     "NumberSequenceKeypoint.Envelope must not be nan"

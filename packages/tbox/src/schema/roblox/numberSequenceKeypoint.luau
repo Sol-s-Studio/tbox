@@ -10,6 +10,7 @@ export type TNumberSequenceKeypoint = {
     maxTime: number?,
     minValue: number?,
     maxValue: number?,
+    minEnvelope: number?,
     maxEnvelope: number?,
     envelopeMustBeZero: boolean?,
 } & Base.TSchema & Types.InnerType<NumberSequenceKeypoint> & Types.NamedType<"NumberSequenceKeypoint">
@@ -18,6 +19,7 @@ export type TNumberSequenceKeypointOptions = Types.Merge<{
     maxTime: number?,
     minValue: number?,
     maxValue: number?,
+    minEnvelope: number?,
     maxEnvelope: number?,
     envelopeMustBeZero: boolean?,
 }, Base.TSchemaOptions>
@@ -29,6 +31,7 @@ const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?):
         maxTime = options.maxTime,
         minValue = options.minValue,
         maxValue = options.maxValue,
+        minEnvelope = options.minEnvelope,
         maxEnvelope = options.maxEnvelope,
         envelopeMustBeZero = options.envelopeMustBeZero,
     })
@@ -68,7 +71,7 @@ const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: 
         end
     end
 
-    if schema.maxEnvelope and value.Envelope ~= value.Envelope then
+    if (schema.minEnvelope or schema.maxEnvelope) and value.Envelope ~= value.Envelope then
         return function()
             return `NumberSequenceKeypoint.Envelope must not be nan`
         end
@@ -101,6 +104,14 @@ const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: 
     if schema.maxEnvelope and value.Envelope > Util.toFloat32(schema.maxEnvelope) then
         return function()
             return `NumberSequenceKeypoint.Envelope too big. maximum allowed value is {schema.maxEnvelope}`
+        end
+    end
+
+    -- 단독으로 만든 키포인트는 음수 봉투도 그대로 저장하지만 NumberSequence.new 는 이를 거부한다 (RobloxApi.md 4절).
+    -- 시퀀스에 넣을 키포인트를 받는다면 minEnvelope = 0 으로 미리 걸러낼 수 있다
+    if schema.minEnvelope and value.Envelope < Util.toFloat32(schema.minEnvelope) then
+        return function()
+            return `NumberSequenceKeypoint.Envelope too small. minimum allowed value is {schema.minEnvelope}`
         end
     end
 
