@@ -35,12 +35,20 @@ const function EnumItem<ItemType>(enumType: any?, options: TEnumItemOptions?): T
     -- 위 검사를 통과하지만 배열로는 항목이 없어, 모든 값을 조용히 거부하는 스키마가 된다. 배열이 아닌 키도 함께 거부한다
     if options.allowedItems ~= nil then
         const allowedItems: { [any]: any } = options.allowedItems
-        local isArray = rawlen(allowedItems) > 0
-        for key in allowedItems do
-            if typeof(key) ~= "number" or key % 1 ~= 0 then
+        -- 구멍 있는 테이블({ [1] = a, [100] = b })은 ipairs 가 100 번 항목에 닿지 못하므로 키 개수와 최대 키가
+        -- 같은지로 연속성을 확인한다. 0 이하나 정수가 아닌 키도 배열 항목이 아니다
+        local count, maxKey = 0, 0
+        local isArray = true
+        for key in next, allowedItems do
+            if typeof(key) ~= "number" or key % 1 ~= 0 or key < 1 then
                 isArray = false
                 break
             end
+            count += 1
+            maxKey = math.max(maxKey, key)
+        end
+        if count ~= maxKey then
+            isArray = false
         end
         if not isArray then
             error("allowedItems must be an array of enum items", 2)

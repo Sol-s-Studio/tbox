@@ -32,6 +32,13 @@ end, "allowedItems must be an array of enum items")
 Helper.expectError(function()
     Type.EnumItem(nil, { allowedItems = { {}, name = true } :: any })
 end, "allowedItems must be an array of enum items")
+-- 구멍이 있거나 0 키가 있는 테이블은 배열이 아니다 (agy regress3 BUG-03)
+Helper.expectError(function()
+    Type.EnumItem(nil, { allowedItems = { [1] = {}, [100] = {} } :: any })
+end, "allowedItems must be an array of enum items")
+Helper.expectError(function()
+    Type.EnumItem(nil, { allowedItems = { [0] = {}, [1] = {} } :: any })
+end, "allowedItems must be an array of enum items")
 
 const function mockEnumItem(enumType: string, name: string)
     return { EnumType = enumType, Name = name }
