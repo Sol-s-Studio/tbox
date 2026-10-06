@@ -45,6 +45,24 @@ const function runtimeTypeChecker(schema: TVector, value: any): (() -> string)?
 end
 
 const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> string)?
+    -- 성분에 NaN 이 있으면 magnitude 비교와 성분 비교가 모두 거짓이 되어 아래 검사를 전부 통과해버린다.
+    -- 범위를 지정했다면 NaN 은 그 범위 안에 있다고 할 수 없으므로 거부한다 (number.luau 와 같은 정책).
+    if schema.maxMagnitude or schema.minMagnitude or schema.max or schema.min then
+        if value.x ~= value.x then
+            return function()
+                return "x component must not be nan"
+            end
+        elseif value.y ~= value.y then
+            return function()
+                return "y component must not be nan"
+            end
+        elseif value.z ~= value.z then
+            return function()
+                return "z component must not be nan"
+            end
+        end
+    end
+
     local magnitude: number?
 
     if schema.maxMagnitude then

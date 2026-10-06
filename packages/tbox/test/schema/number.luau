@@ -32,6 +32,19 @@ Helper.expectFail(
     "value must be a non-finite number, but a finite value 1 was provided"
 )
 
+-- NaN 은 모든 비교가 거짓이라 경계 검사를 빠져나갈 수 있다. 경계를 하나라도 지정하면 notNan 없이도 거부한다
+const nan = 0 / 0
+Helper.expectFail(Type:runtimeConstraintCheck(Type.Number({ min = 0, max = 10 }), nan), "nan is not allowed")
+Helper.expectFail(Type:runtimeConstraintCheck(Type.Number({ max = 10 }), nan), "nan is not allowed")
+Helper.expectFail(Type:runtimeConstraintCheck(Type.Number({ min = 0 }), nan), "nan is not allowed")
+-- 경계가 없으면 (notNan 도 없으면) 기존처럼 막지 않는다
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number(), nan))
+-- 무한대는 비교가 정상 동작하므로 경계에 그대로 걸린다
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Number({ max = 10 }), math.huge),
+    "number too big. maximum allowed value is 10"
+)
+
 const multipleOf = Type.Number({ multipleOf = 5 })
 Helper.expectOk(Type:runtimeConstraintCheck(multipleOf, 10))
 Helper.expectFail(Type:runtimeConstraintCheck(multipleOf, 7), "value must be multiple of 5 with offset 0, but got 7")

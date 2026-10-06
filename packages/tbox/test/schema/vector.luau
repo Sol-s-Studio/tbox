@@ -31,6 +31,16 @@ Helper.expectFail(
     "x value too small. minimum allowed x value is 0"
 )
 
+-- NaN 성분은 magnitude/성분 비교를 모두 빠져나간다. 경계를 하나라도 지정하면 거부한다
+const nan = 0 / 0
+Helper.expectFail(Type:runtimeConstraintCheck(bounded, vector.create(nan, 0, 0)), "x component must not be nan")
+Helper.expectFail(Type:runtimeConstraintCheck(bounded, vector.create(0, 0, nan)), "z component must not be nan")
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Vector({ maxMagnitude = 1 }), vector.create(0, nan, 0)),
+    "y component must not be nan"
+)
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Vector(), vector.create(nan, nan, nan)))
+
 Helper.expectEqual(Type:luauBuild(Type.Vector()), "vector")
 Helper.expectEqual(Type:format(Type.Vector()), "TVector")
 

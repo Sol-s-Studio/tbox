@@ -65,7 +65,9 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): (() -> 
         end
     end
 
-    if schema.notNan and math.isnan(value) then
+    -- NaN 과의 비교는 항상 거짓이라 아래 min/max 검사를 그대로 통과해버린다. 범위를 지정했다면 NaN 은 그
+    -- 범위 안에 있다고 할 수 없으므로, notNan 을 따로 주지 않아도 거부한다.
+    if (schema.notNan or schema.max ~= nil or schema.min ~= nil) and math.isnan(value) then
         return function()
             return `nan is not allowed`
         end
