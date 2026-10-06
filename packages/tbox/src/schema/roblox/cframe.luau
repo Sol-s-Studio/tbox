@@ -59,16 +59,30 @@ const function runtimeTypeChecker(_schema: TCFrame, value: any): (() -> string)?
     return nil
 end
 
+const function hasNan(vector: Vector3): boolean
+    return vector.X ~= vector.X or vector.Y ~= vector.Y or vector.Z ~= vector.Z
+end
+
 const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> string)?
     -- CFrame 은 성분이 12개(위치 3 + 회전 9)라 에러 메시지에 전부 노출하면 가독성이 떨어진다.
     -- 위치(Position) 관련 실패만 사람이 읽기 좋은 형태로 노출하고, 회전 실패는 별도 문구로 알린다.
     const position = value.Position
 
-    if schema.notNan then
-        if position.X ~= position.X or position.Y ~= position.Y or position.Z ~= position.Z then
-            return function()
-                return `nan is not allowed in cframe position`
-            end
+    -- NaN 과의 비교는 항상 거짓이라 위치 범위 검사를 그대로 통과해버린다. 위치 범위를 하나라도 지정했다면
+    -- NaN 위치는 그 범위 안이라고 할 수 없으므로 notNan 없이도 거부한다 (number.luau 와 같은 정책).
+    const hasPositionBound = schema.positionMin
+        or schema.positionMax
+        or schema.minPositionMagnitude
+        or schema.maxPositionMagnitude
+    if (schema.notNan or hasPositionBound) and hasNan(position) then
+        return function()
+            return `nan is not allowed in cframe position`
+        end
+    end
+    -- 12성분 생성자는 값을 검증하지 않으므로 회전 성분에도 NaN 이 들어올 수 있다 (RobloxApi.md 4절)
+    if schema.notNan and (hasNan(value.XVector) or hasNan(value.YVector) or hasNan(value.ZVector)) then
+        return function()
+            return `nan is not allowed in cframe rotation`
         end
     end
 
@@ -131,10 +145,22 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
         end
     end
 
+    -- 기저 벡터들의 내적(Gram 행렬)이 단위행렬과 eps 이내인지 직접 본다: 각 벡터의 길이 제곱이 1, 서로 수직.
+    -- 예전에는 rotation:FuzzyEq(rotation:Orthonormalize(), eps) 로 판정했는데, FuzzyEq 의 회전 비교는 "각도 차이의
+    -- 빠른 근사" 로 문서화돼 있어 trace 를 보존하는 왜곡(예: 대각 2, 0.5, 0.5)을 놓칠 수 있다. 비교는
+    -- not (d <= eps) 형태라 NaN 성분도 실패한다.
     if schema.orthonormalOnly then
-        const rotation = value.Rotation
         const epsilon = schema.orthonormalEpsilon or DEFAULT_ORTHONORMAL_EPSILON
-        if not rotation:FuzzyEq(rotation:Orthonormalize(), epsilon) then
+        const x = value.XVector
+        const y = value.YVector
+        const z = value.ZVector
+        const isOrthonormal = math.abs(x:Dot(x) - 1) <= epsilon
+            and math.abs(y:Dot(y) - 1) <= epsilon
+            and math.abs(z:Dot(z) - 1) <= epsilon
+            and math.abs(x:Dot(y)) <= epsilon
+            and math.abs(y:Dot(z)) <= epsilon
+            and math.abs(z:Dot(x)) <= epsilon
+        if not isOrthonormal then
             return function()
                 return `cframe rotation must be orthonormal`
             end
@@ -147,7 +173,8 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
     -- 손상된 입력(fromMatrix 4인자 / 12성분 생성자 경로)이다.
     -- 특히 Orthonormalize() 는 그람-슈미트라 손잡이를 보존하므로 이 결함을 고쳐주지 못한다.
     if schema.rightHandedOnly then
-        if value.XVector:Cross(value.YVector):Dot(value.ZVector) <= 0 then
+        -- not (det > 0) 형태라 NaN 이 섞여 행렬식이 NaN 이 되어도 실패한다
+        if not (value.XVector:Cross(value.YVector):Dot(value.ZVector) > 0) then
             return function()
                 return `cframe rotation must be right-handed. mirrored rotation is not allowed`
             end

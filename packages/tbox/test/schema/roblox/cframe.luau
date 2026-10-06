@@ -23,31 +23,19 @@ const function mockVector3(x: number, y: number, z: number)
     return v
 end
 
--- 정규직교 검사는 Rotation:FuzzyEq(Rotation:Orthonormalize(), eps) 하나만 호출하므로,
--- 결과를 그대로 흉내낸다
-const function mockRotation(isOrthonormal: boolean)
-    const rotation = {}
-    function rotation.Orthonormalize(_self)
-        return "orthonormalized"
-    end
-    function rotation.FuzzyEq(_self, _other, _eps)
-        return isOrthonormal
-    end
-    return rotation
-end
-
--- rightHandedOnly 는 XVector:Cross(YVector):Dot(ZVector) 의 부호만 본다
+-- 회전 검사는 기저 벡터(XVector/YVector/ZVector)의 Dot/Cross 만 쓰므로, 대각 성분으로 회전 행렬을 흉내낸다.
+-- 기본은 단위행렬이고, isRightHanded 가 거짓이면 Z 축을 뒤집은 거울상이다.
 const function mockCFrame(
     position: { X: number, Y: number, Z: number, Magnitude: number },
-    isOrthonormal: boolean,
-    isRightHanded: boolean
+    isRightHanded: boolean,
+    diagonal: { number }?
 )
+    const d = diagonal or { 1, 1, 1 }
     return {
         Position = position,
-        Rotation = mockRotation(isOrthonormal),
-        XVector = mockVector3(1, 0, 0),
-        YVector = mockVector3(0, 1, 0),
-        ZVector = if isRightHanded then mockVector3(0, 0, 1) else mockVector3(0, 0, -1),
+        XVector = mockVector3(d[1], 0, 0),
+        YVector = mockVector3(0, d[2], 0),
+        ZVector = mockVector3(0, 0, if isRightHanded then d[3] else -d[3]),
     }
 end
 
@@ -59,35 +47,73 @@ const schema = Type.CFrame({
     notNan = true,
 })
 
-Helper.expectOk(Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(5, 5, 5), true, true)))
+Helper.expectOk(Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(5, 5, 5), true)))
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(0 / 0, 0, 0), true, true)),
+    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(0 / 0, 0, 0), true)),
     "nan is not allowed in cframe position"
 )
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(20, 0, 0), true, true)),
+    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(20, 0, 0), true)),
     "position x value too big. maximum allowed x value is 10"
 )
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(-1, 5, 5), true, true)),
+    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(-1, 5, 5), true)),
     "position x value too small. minimum allowed x value is 0"
 )
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(0.1, 0.1, 0.1), true, true)),
+    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(0.1, 0.1, 0.1), true)),
     "position too close to origin. minimum allowed magnitude is 1"
 )
 
 const orthonormalOnly = Type.CFrame({ orthonormalOnly = true })
-Helper.expectOk(Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true, true)))
+Helper.expectOk(Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true)))
 Helper.expectFail(
-    Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), false, true)),
+    Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true, { 2, 1, 1 })),
     "cframe rotation must be orthonormal"
 )
 
-const rightHandedOnly = Type.CFrame({ rightHandedOnly = true })
-Helper.expectOk(Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), true, true)))
+-- trace 를 보존하는 왜곡(대각 2, 0.5, 0.5)도 Gram 행렬로 직접 검사하므로 걸린다 (FuzzyEq 의 각도 근사는 놓칠 수 있음)
 Helper.expectFail(
-    Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), true, false)),
+    Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true, { 2, 0.5, 0.5 })),
+    "cframe rotation must be orthonormal"
+)
+-- 누적 오차 수준의 드리프트는 기본 허용 오차(1e-5)로 걸리고, 허용 오차를 넓히면 통과한다
+const drifted = mockCFrame(mockVector3(0, 0, 0), true, { 1.001, 1, 1 })
+Helper.expectFail(Def.runtimeConstraintChecker(orthonormalOnly, drifted), "cframe rotation must be orthonormal")
+Helper.expectOk(
+    Def.runtimeConstraintChecker(Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 1e-2 }), drifted)
+)
+-- 거울상은 정규직교이므로 orthonormalOnly 는 통과한다 (rightHandedOnly 가 따로 있는 이유)
+Helper.expectOk(Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), false)))
+-- NaN 회전은 정규직교가 아니다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
+    "cframe rotation must be orthonormal"
+)
+
+-- notNan 은 회전 성분도 본다 (12성분 생성자는 값을 검증하지 않는다)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(
+        Type.CFrame({ notNan = true }),
+        mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })
+    ),
+    "nan is not allowed in cframe rotation"
+)
+-- 위치 범위를 지정했다면 notNan 없이도 NaN 위치는 거부한다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.CFrame({ maxPositionMagnitude = 10 }), mockCFrame(mockVector3(0 / 0, 0, 0), true)),
+    "nan is not allowed in cframe position"
+)
+
+const rightHandedOnly = Type.CFrame({ rightHandedOnly = true })
+Helper.expectOk(Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), true)))
+Helper.expectFail(
+    Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), false)),
+    "cframe rotation must be right-handed. mirrored rotation is not allowed"
+)
+-- NaN 이 섞여 행렬식이 NaN 이 되면 오른손 좌표계라고 할 수 없다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
     "cframe rotation must be right-handed. mirrored rotation is not allowed"
 )
 
