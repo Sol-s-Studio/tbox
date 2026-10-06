@@ -15,7 +15,10 @@ export type TObjectOptions = Types.Merge<{
     allowUnknownProps: boolean?,
 }, Base.TSchemaOptions>
 
-const function Object<Props>(props: { [string]: Base.TSchema } & Props, options: TObjectOptions?): TObject<Props>
+-- props 를 { [string]: TSchema } & Props 로 받으면 new solver 가 옵션 테이블 리터럴의 타입을 TObjectOptions 로
+-- 맞추지 못해 `Type.Object(props, { allowUnknownProps = true })` 가 타입 에러가 됐다 (리뷰 A3-02). 그래서 Props 를
+-- 그대로 받는다. 스키마가 아닌 값을 넣으면 그 필드의 Static 이 never 가 되어 사용하는 쪽에서 드러난다.
+const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Props>
     options = options or ({} :: TObjectOptions)
     return Base.SchemaFactory<<TObject<Props>>>("Object", options, {
         props = props,

@@ -47,6 +47,11 @@ const _objectFull: Type.Static<typeof(object)> = { a = 1, b = "x" }
 const _objectBad: Type.Static<typeof(object)> = { a = "x" } --! expect-error
 const _objectMissing: Type.Static<typeof(object)> = { b = "x" } --! expect-error
 
+-- 옵션을 테이블 리터럴로 넘겨도 타입 에러가 나지 않는다 (예전에는 났다, 리뷰 A3-02)
+const withOptions = Type.Object({ a = Type.Number() }, { allowUnknownProps = true })
+const _withOptionsOk: Type.Static<typeof(withOptions)> = { a = 1 }
+const _withOptionsBad: Type.Static<typeof(withOptions)> = { a = "x" } --! expect-error
+
 -- Union/Merge 의 Tuple 은 마지막 인자를 괄호로 감싸야 Static 이 풀린다 (아래 "알려진 문제" A4-01 참고)
 const union = Type.Union(Type.Tuple(Type.Number(), (Type.String())))
 const _unionNumber: Type.Static<typeof(union)> = 1
@@ -56,6 +61,13 @@ const _unionBad: Type.Static<typeof(union)> = true --! expect-error
 const merge = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), (Type.Object({ b = Type.String() }))))
 const _mergeOk: Type.Static<typeof(merge)> = { a = 1, b = "x" }
 const _mergeBad: Type.Static<typeof(merge)> = { a = 1, b = 2 } --! expect-error
+
+-- Unsafe 는 정적 타입을 <<T>> 로 반드시 받는다. 생략하면 옵션 리터럴에서 타입 에러가 나는데, 생략한 Static 은 어차피
+-- 의미가 없으므로 결함이 아니라 사용 규칙이다 (README/CLAUDE.md 의 Unsafe 설명 참고)
+const unsafe = Type.Unsafe<<number>>({ luauType = "number" })
+const _unsafeOk: Type.Static<typeof(unsafe)> = 1
+const _unsafeBad: Type.Static<typeof(unsafe)> = "x" --! expect-error
+const _unsafeWithoutType = Type.Unsafe({ luauType = "number" }) --! expect-error
 
 -- Roblox 데이터타입 -------------------------------------------------------------------------------
 
@@ -72,8 +84,5 @@ const _instanceBad: Type.Static<typeof(basePart)> = 1 --! expect-error
 -- A4-01: Tuple 의 마지막 인자가 함수 호출이면 Static 이 풀리지 않는다 (맞는 값도 에러)
 const unparenthesized = Type.Union(Type.Tuple(Type.Number(), Type.String())) --! expect-error
 const _unparenthesized: Type.Static<typeof(unparenthesized)> = 1 --! expect-error
-
--- A3-02: Object 에 옵션을 테이블 리터럴로 넘기면 타입 에러가 난다
-const _withOptions = Type.Object({ a = Type.Number() }, { allowUnknownProps = true }) --! expect-error
 
 return nil
