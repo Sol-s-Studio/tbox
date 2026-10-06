@@ -64,4 +64,15 @@ Helper.expectFail(
 -- 경계가 없으면 NaN 도 그대로 통과한다 (number.luau 와 같은 정책)
 Helper.expectOk(Def.runtimeConstraintChecker(Type.Region3(), mockRegion3(nan, nan, nan)))
 
+-- 크기로 비교하므로 경계도 음이 아니어야 한다 (음수 경계는 모든 영역을 거부하거나 아무것도 막지 못한다)
+Helper.expectError(function()
+    Type.Region3({ maxSize = mockRegion3(-10, 10, 10).Size :: any })
+end, "maxSize components must be non-negative, but got (-10, 10, 10)")
+Helper.expectError(function()
+    Type.Region3({ maxVolume = -100 })
+end, "maxVolume must be non-negative, but got -100")
+Helper.expectError(function()
+    Type.Region3({ minSize = mockRegion3(5, 1, 1).Size :: any, maxSize = mockRegion3(1, 1, 1).Size :: any })
+end, "minSize.x must not be greater than maxSize.x, but got minSize.x = 5 and maxSize.x = 1")
+
 return true
