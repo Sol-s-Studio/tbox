@@ -11,8 +11,14 @@ const box = Type.Object({
 
 Helper.expectFail(Type:runtimeTypeCheck(box, { hello = "", world = 1 }), "required object property '1aaa' not exist.")
 Helper.expectFail(
-    Type:runtimeTypeCheck(box, { hello = "", world = "" }),
+    Type:runtimeTypeCheck(box, { hello = "", world = "", ["1aaa"] = 2 }),
     "object property 'world' type check failed.\n  number expected, but got string"
+)
+-- 여러 필드가 틀리면 프로퍼티 이름순(단순한 스키마 먼저)으로 첫 번째를 보고한다 (입력의 해시 순서와 무관)
+Helper.expectFail(Type:runtimeTypeCheck(box, { hello = 1, world = "" }), "required object property '1aaa' not exist.")
+Helper.expectFail(
+    Type:runtimeTypeCheck(box, { hello = 1, world = "", ["1aaa"] = 2 }),
+    "object property 'hello' type check failed.\n  string expected, but got number"
 )
 Helper.expectOk(Type:runtimeTypeCheck(box, { hello = "", world = 1, ["1aaa"] = 2 }))
 Helper.expectFail(Type:runtimeTypeCheck(box, 123), `table expected for {Type:format(box)}, but got number`)

@@ -132,6 +132,38 @@ for index, line in lines do
 end
 Helper.expectEqual(Type:luauBuild(deep), `{string.rep("{", depth)}number{string.rep("}", depth)}`)
 
+-- 태그 필드로 구분되는 Union 을 깊게 중첩해도 비용이 깊이에 비례해야 한다. Object 는 판별용 단순 필드(kind)를
+-- 하위 트리보다 먼저 보므로 맞지 않는 분기는 바로 탈락한다 (예전에는 깊이 12 에서 타입 검사가 24,571 번 호출됐다).
+local tagged: any = Type.Object({ kind = Type.Singleton("leaf" :: "leaf") })
+for _ = 1, 12 do
+    tagged = Type.Union(
+        Type.Tuple(
+            Type.Object({ kind = Type.Singleton("a" :: "a"), next = tagged }),
+            (Type.Object({ kind = Type.Singleton("b" :: "b"), next = tagged }))
+        )
+    )
+end
+local taggedValue: any = { kind = "leaf" }
+for _ = 1, 12 do
+    taggedValue = { kind = "b", next = taggedValue }
+end
+-- 컨테이너는 기본 네임스페이스의 runtimeTypeCheck 를 거쳐 재귀하므로, 그 필드를 잠시 감싸 호출 횟수를 센다.
+-- (괄호로 시작하는 문장은 stylua 가 앞 세미콜론을 지워 앞줄과 붙여버리므로 any 별칭으로 접근한다)
+const namespace: any = Type
+const originalTypeCheck = namespace.runtimeTypeCheck
+local typeCheckCalls = 0
+namespace.runtimeTypeCheck = function(self, schema, value)
+    typeCheckCalls += 1
+    return originalTypeCheck(self, schema, value)
+end
+const taggedResult = Type:runtimeTypeCheck(tagged, taggedValue)
+namespace.runtimeTypeCheck = originalTypeCheck
+Helper.expectOk(taggedResult)
+Helper.expectTrue(
+    typeCheckCalls < 200,
+    `nested tagged union type check should be linear, but took {typeCheckCalls} calls`
+)
+
 ----------------------------------------------------------------------------------------------------
 -- nil 허용 여부와 union 분기 선택
 ----------------------------------------------------------------------------------------------------

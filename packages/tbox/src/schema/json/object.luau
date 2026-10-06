@@ -39,6 +39,29 @@ const function sortedKeys(props: { [string]: Base.TSchema }): { string }
     return keys
 end
 
+-- 타입 검사에서 프로퍼티를 볼 순서. 단순한 스키마(Singleton, 기본형 등)를 먼저, 컨테이너를 나중에 본다.
+-- Union 은 분기마다 타입 검사를 돌려 고르는데, 판별용 필드(예: kind = Singleton("buy"))를 깊은 하위 트리보다 먼저
+-- 보면 맞지 않는 분기가 바로 탈락한다. 예전처럼 입력값의 키 순서(해시 순서)를 따르면 깊은 하위 트리를 먼저 검사할
+-- 수 있어서, 이런 Union 을 중첩하면 비용이 깊이에 대해 지수적으로 늘었다 (리뷰 A1-10). 같은 그룹 안에서는 키
+-- 이름순이라, 여러 필드가 틀렸을 때 어느 것을 보고할지도 결정적이다.
+-- 스키마는 만든 뒤 바꾸지 않는다는 전제로 props 테이블마다 한 번만 계산해 약한 참조 캐시에 둔다.
+const containerTags = { Object = true, Merge = true, Array = true, Map = true, Union = true, Optional = true }
+const checkOrderCache: { [any]: { string } } = setmetatable({}, { __mode = "k" }) :: any
+const function checkOrder(props: { [string]: Base.TSchema }): { string }
+    const cached = checkOrderCache[props]
+    if cached then
+        return cached
+    end
+    const order: { string } = {}
+    const nested: { string } = {}
+    for _, key in sortedKeys(props) do
+        table.insert(if containerTags[props[key].tag] then nested else order, key)
+    end
+    table.move(nested, 1, #nested, #order + 1, order)
+    checkOrderCache[props] = order
+    return order
+end
+
 const function luauBuilder(schema: TObject<any>): string
     const items: { string } = {}
     for _, key in sortedKeys(schema.props) do
@@ -76,41 +99,41 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
 
     -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
     -- 메타테이블이 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다 (리뷰 A2-03).
-    const checkedKeys: { [string]: true | nil } = {}
-    for key: any, innerValue: any in next, value do
+
+    -- 1) 입력의 키만 먼저 훑는다 (재귀 없음, 싸다)
+    for key: any in next, value do
         if typeof(key) ~= "string" then
             return function()
                 return "objects cannot have non-string keys"
             end
         end
-
-        const valueSchema = schema.props[key]
-        if not valueSchema then
-            -- 모르는 필드를 허용하느냐는 "필드가 더 많은 객체도 이 타입으로 볼 것인가"(공변성)의 문제라서 제약이
-            -- 아니라 타입의 일부다. 이것을 제약 단계에서 거부하면, Union 이 타입 검사로만 분기를 고르는 탓에
-            -- 필드가 더 적은 앞쪽 Object 분기가 항상 선택되고 제약에서 실패해 뒤쪽의 맞는 분기에 닿지 못한다.
-            -- 확장된 객체를 이 타입으로 받으려면 allowUnknownProps 를 켠다.
-            if not schema.allowUnknownProps then
-                return function()
-                    return `object property '{key}' is not allowed`
-                end
-            end
-            continue
-        end
-        checkedKeys[key] = true
-
-        const check = defaultUntypedNamespace:runtimeTypeCheck(valueSchema, innerValue)
-        if check then
+        -- 모르는 필드를 허용하느냐는 "필드가 더 많은 객체도 이 타입으로 볼 것인가"(공변성)의 문제라서 제약이
+        -- 아니라 타입의 일부다. 이것을 제약 단계에서 거부하면, Union 이 타입 검사로만 분기를 고르는 탓에
+        -- 필드가 더 적은 앞쪽 Object 분기가 항상 선택되고 제약에서 실패해 뒤쪽의 맞는 분기에 닿지 못한다.
+        -- 확장된 객체를 이 타입으로 받으려면 allowUnknownProps 를 켠다.
+        if schema.props[key] == nil and not schema.allowUnknownProps then
             return function()
-                return `object property '{key}' type check failed.\n{Util.indent(check())}`
+                return `object property '{key}' is not allowed`
             end
         end
     end
 
-    for key, innerSchema in schema.props do
-        if not checkedKeys[key] and not defaultUntypedNamespace:canBeNil(innerSchema) then
-            return function()
-                return `required object property '{key}' not exist.`
+    -- 2) 스키마의 프로퍼티를 정해진 순서(단순한 것 먼저, checkOrder 참고)로 검사한다
+    for _, key in checkOrder(schema.props) do
+        const innerSchema = schema.props[key]
+        const innerValue = rawget(value, key)
+        if innerValue == nil then
+            if not defaultUntypedNamespace:canBeNil(innerSchema) then
+                return function()
+                    return `required object property '{key}' not exist.`
+                end
+            end
+        else
+            const check = defaultUntypedNamespace:runtimeTypeCheck(innerSchema, innerValue)
+            if check then
+                return function()
+                    return `object property '{key}' type check failed.\n{Util.indent(check())}`
+                end
             end
         end
     end
