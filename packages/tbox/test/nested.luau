@@ -175,7 +175,10 @@ for _, union in { Type.Union(Type.Tuple(optionalA, optionalB)), Type.Union(Type.
         Helper.expectOk(Type:runtimeTypeCheck(union, value))
         Helper.expectOk(Type:runtimeConstraintCheck(union, value))
     end
-    Helper.expectTrue(Type:runtimeTypeCheck(union, { a = 1, b = "x" }) ~= nil, "a value with both props matches neither")
+    Helper.expectTrue(
+        Type:runtimeTypeCheck(union, { a = 1, b = "x" }) ~= nil,
+        "a value with both props matches neither"
+    )
 end
 
 -- 기반 객체와 그것을 확장한 Merge 를 한 Union 에 넣으면, 확장 필드가 있는 값은 Merge 분기로 간다
