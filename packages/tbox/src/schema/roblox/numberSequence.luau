@@ -22,8 +22,29 @@ export type TNumberSequenceOptions = Types.Merge<{
     strictKeypointOrder: boolean?,
 }, Base.TSchemaOptions>
 
+-- 엔진이 생성 시점에 강제하는 키포인트 개수 범위 (Studio 에서 확인: 2개 미만이나 21개 이상이면 생성자가 에러를 낸다)
+const ENGINE_MIN_KEYPOINTS = 2
+const ENGINE_MAX_KEYPOINTS = 20
+
+-- 팩토리 옵션 검증. Util.checkCount 와 같이 level 3 으로 이 함수를 부른 팩토리가 아니라 사용자 코드를 가리킨다
+const function checkKeypointLimit(name: string, value: number?)
+    if value ~= nil and (value < ENGINE_MIN_KEYPOINTS or value > ENGINE_MAX_KEYPOINTS) then
+        error(
+            `{name} must be between {ENGINE_MIN_KEYPOINTS} and {ENGINE_MAX_KEYPOINTS} since the engine only allows that many keypoints, but got {value}`,
+            3
+        )
+    end
+end
+
 const function NumberSequence(options: TNumberSequenceOptions?): TNumberSequence
     options = options or ({} :: TNumberSequenceOptions)
+    -- 엔진은 키포인트 2~20개짜리 NumberSequence 만 만들 수 있다 (RobloxApi.md 4절). 이 범위 밖의 개수 경계는 모든 값을
+    -- 거부하거나(min 21 이상, max 1 이하) 엔진이 만들 수 없는 개수를 허용한다고 오해하게 만들므로 만드는 시점에 거부한다
+    Util.checkCount("minKeypoints", options.minKeypoints)
+    Util.checkCount("maxKeypoints", options.maxKeypoints)
+    Util.checkOrder("minKeypoints", options.minKeypoints, "maxKeypoints", options.maxKeypoints)
+    checkKeypointLimit("minKeypoints", options.minKeypoints)
+    checkKeypointLimit("maxKeypoints", options.maxKeypoints)
     return Base.SchemaFactory<<TNumberSequence>>("NumberSequence", options, {
         minKeypoints = options.minKeypoints,
         maxKeypoints = options.maxKeypoints,

@@ -145,7 +145,9 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   - 첫 키포인트 `Time == 0`, 마지막 키포인트 `Time == 1`
   - 최대 키포인트 개수 20 (Studio 에서 확인: 21개부터 `ColorSequence.new(): table is too long.` 에러).
     `NumberSequence` 도 같습니다
-- 제약 옵션 후보: `minKeypoints`/`maxKeypoints`, 키포인트 요소용 하위 스키마
+- 제약 옵션 후보: `minKeypoints`/`maxKeypoints`, 키포인트 요소용 하위 스키마.
+  `minKeypoints`/`maxKeypoints` 는 구현됨 — 엔진 범위(2~20) 밖이거나 음수/소수, min > max 면 팩토리가 에러를 냅니다
+  (`NumberSequence` 도 같음)
 
 ### NumberSequenceKeypoint
 

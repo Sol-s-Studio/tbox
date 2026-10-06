@@ -45,4 +45,26 @@ Helper.expectFail(
     "keypoint times must be in non-decreasing order, but keypoint 3 has a smaller time than keypoint 2"
 )
 
+-- 키포인트 개수 경계는 음수/소수나 min > max 를 거부하고, 엔진이 만들 수 있는 2~20개 밖이어도 만드는 시점에 거부한다
+Helper.expectError(function()
+    Type.ColorSequence({ minKeypoints = -1 })
+end, "minKeypoints must be a non-negative integer, but got -1")
+Helper.expectError(function()
+    Type.ColorSequence({ maxKeypoints = 2.5 })
+end, "maxKeypoints must be a non-negative integer, but got 2.5")
+Helper.expectError(function()
+    Type.ColorSequence({ minKeypoints = 5, maxKeypoints = 3 })
+end, "minKeypoints must not be greater than maxKeypoints, but got minKeypoints = 5 and maxKeypoints = 3")
+Helper.expectError(function()
+    Type.ColorSequence({ minKeypoints = 21 })
+end, "minKeypoints must be between 2 and 20 since the engine only allows that many keypoints, but got 21")
+Helper.expectError(function()
+    Type.ColorSequence({ maxKeypoints = 1 })
+end, "maxKeypoints must be between 2 and 20 since the engine only allows that many keypoints, but got 1")
+Helper.expectError(function()
+    Type.ColorSequence({ minKeypoints = 0 })
+end, "minKeypoints must be between 2 and 20 since the engine only allows that many keypoints, but got 0")
+-- 경계 자체(2, 20)는 허용된다
+Helper.expectEqual(Type:luauBuild(Type.ColorSequence({ minKeypoints = 2, maxKeypoints = 20 })), "ColorSequence")
+
 return true
