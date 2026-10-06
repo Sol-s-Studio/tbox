@@ -9,6 +9,8 @@ const Util = require("../../util")
 -- (예: 가로는 스케일로 꽉 채우고 세로만 오프셋 상한을 두는 UI 가 흔하다)
 -- 반면 scaleOnly / offsetOnly / integerOffsetOnly 는 "이 UDim2 가 어떤 성격의 값인가" 에
 -- 대한 제약이므로 두 축에 공통으로 적용한다.
+-- 옵션에는 UDim 과 같은 이름(minScale/maxScale/minOffset/maxOffset)도 받아 두 축의 기본값으로 쓴다. 예전에는 이 이름을
+-- 주면 타입 에러도 없이 조용히 무시돼 아무것도 막지 못했다. 축별 이름을 함께 주면 축별 이름이 이긴다.
 export type TUDim2 = {
     minXScale: number?,
     maxXScale: number?,
@@ -31,6 +33,10 @@ export type TUDim2Options = Types.Merge<{
     maxYScale: number?,
     minYOffset: number?,
     maxYOffset: number?,
+    minScale: number?,
+    maxScale: number?,
+    minOffset: number?,
+    maxOffset: number?,
     integerOffsetOnly: boolean?,
     scaleOnly: boolean?,
     offsetOnly: boolean?,
@@ -44,14 +50,14 @@ const function UDim2(options: TUDim2Options?): TUDim2
         error("scaleOnly and offsetOnly cannot be used together", 2)
     end
     return Base.SchemaFactory<<TUDim2>>("UDim2", options, {
-        minXScale = options.minXScale,
-        maxXScale = options.maxXScale,
-        minXOffset = options.minXOffset,
-        maxXOffset = options.maxXOffset,
-        minYScale = options.minYScale,
-        maxYScale = options.maxYScale,
-        minYOffset = options.minYOffset,
-        maxYOffset = options.maxYOffset,
+        minXScale = options.minXScale or options.minScale,
+        maxXScale = options.maxXScale or options.maxScale,
+        minXOffset = options.minXOffset or options.minOffset,
+        maxXOffset = options.maxXOffset or options.maxOffset,
+        minYScale = options.minYScale or options.minScale,
+        maxYScale = options.maxYScale or options.maxScale,
+        minYOffset = options.minYOffset or options.minOffset,
+        maxYOffset = options.maxYOffset or options.maxOffset,
         integerOffsetOnly = options.integerOffsetOnly,
         scaleOnly = options.scaleOnly,
         offsetOnly = options.offsetOnly,

@@ -199,6 +199,8 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
     `scaleOnly`/`offsetOnly` (한쪽 성분이 0인지. 둘을 함께 켜면 0 값만 통과하는 모순이라 팩토리 에러, UDim2 도 같음)
   - `UDim2` — X 와 Y 는 서로 독립적인 UDim 이므로 **수치 범위 제약은 축별로 분리**되어 있습니다:
     `minXScale`/`maxXScale`/`minXOffset`/`maxXOffset`, `minYScale`/`maxYScale`/`minYOffset`/`maxYOffset`.
+    UDim 과 같은 이름(`minScale`/`maxScale`/`minOffset`/`maxOffset`)도 받으며 두 축 모두의 기본값이 됩니다
+    (예: `maxScale = 1` 은 `maxXScale = 1, maxYScale = 1` 과 같음). 축별 이름을 함께 주면 그 축은 축별 이름이 이깁니다.
     `integerOffsetOnly`, `scaleOnly`, `offsetOnly` 는 값 전체의 성격에 대한 제약이라 두 축에 공통 적용됩니다.
     에러 메시지에는 어느 축인지가 `x` / `y` 접두사로 붙습니다.
 

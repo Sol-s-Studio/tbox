@@ -34,6 +34,50 @@ Helper.expectFail(
     "x offset must be zero when scaleOnly is set, but got 10"
 )
 
+-- UDim 과 같은 이름(minScale/maxScale/minOffset/maxOffset)은 두 축의 기본값이 된다
+const shared = Type.UDim2({ maxScale = 1, minOffset = 0 })
+Helper.expectOk(Def.runtimeConstraintChecker(shared, mockUDim2(1, 0, 0.5, 10)))
+Helper.expectFail(
+    Def.runtimeConstraintChecker(shared, mockUDim2(1.5, 0, 0, 0)),
+    "x scale too big. maximum allowed x scale is 1"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(shared, mockUDim2(0, 0, 1.5, 0)),
+    "y scale too big. maximum allowed y scale is 1"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(shared, mockUDim2(0, -1, 0, 0)),
+    "x offset too small. minimum allowed x offset is 0"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(shared, mockUDim2(0, 0, 0, -1)),
+    "y offset too small. minimum allowed y offset is 0"
+)
+-- 축별 이름을 함께 주면 그 축은 축별 이름이 이긴다. 나머지 축은 공용 이름을 따른다
+const overridden = Type.UDim2({ maxScale = 1, maxYScale = 2, maxOffset = 100, maxXOffset = 50 })
+Helper.expectOk(Def.runtimeConstraintChecker(overridden, mockUDim2(1, 50, 2, 100)))
+Helper.expectFail(
+    Def.runtimeConstraintChecker(overridden, mockUDim2(1.5, 0, 0, 0)),
+    "x scale too big. maximum allowed x scale is 1"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(overridden, mockUDim2(0, 0, 2.5, 0)),
+    "y scale too big. maximum allowed y scale is 2"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(overridden, mockUDim2(0, 60, 0, 0)),
+    "x offset too big. maximum allowed x offset is 50"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(overridden, mockUDim2(0, 0, 0, 101)),
+    "y offset too big. maximum allowed y offset is 100"
+)
+-- 공용 이름으로 준 경계도 NaN 거부 정책을 따른다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.UDim2({ maxScale = 1 }), mockUDim2(0, 0, 0 / 0, 0)),
+    "y scale must not be nan"
+)
+
 -- 둘을 함께 켜면 UDim2(0, 0, 0, 0) 만 통과하는 모순된 조합이라 만드는 시점에 거부한다
 Helper.expectError(function()
     Type.UDim2({ scaleOnly = true, offsetOnly = true })
