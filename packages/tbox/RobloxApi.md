@@ -36,7 +36,7 @@
 | `rect.luau` | `"Rect"` | `Rect` |
 | `region3.luau` | `"Region3"` | `Region3` |
 | `udim2.luau` | `"UDim2"` | `UDim2` |
-| (미존재, 필요) `udim.luau` | `"UDim"` | `UDim` |
+| `udim.luau` | `"UDim"` | `UDim` |
 | `dateTime.luau` | `"DateTime"` | `DateTime` |
 | `instance.luau` | `"Instance"` | 클래스명 (`Part`, `BasePart`, `Instance` …) |
 | `enum.luau` | `"Enum"` | `Enum` |
@@ -45,6 +45,32 @@
 전역 `Enum` 컨테이너 자체는 `typeof(Enum) == "Enums"` 입니다 (별개 타입).
 
 ## 2. 데이터타입 상세
+
+### 구현된 옵션 (src 기준)
+
+아래 각 타입 절의 "제약 옵션 후보" 는 설계할 때의 후보 목록이라 실제 이름과 다를 수 있습니다 (예: DateTime 은 `min`/`max`
+대신 `minUnixTimestampMillis`/`maxUnixTimestampMillis`). **실제로 있는 옵션은 이 표와 각 스키마의 `T<이름>Options` 타입이
+기준입니다.** 이 표는 `src/schema/roblox/*.luau` 의 옵션 타입에서 뽑은 것이니, 옵션을 바꾸면 함께 갱신하세요.
+
+| 스키마 | 첫 인자 | 옵션 |
+| --- | --- | --- |
+| `cframe.luau` | — | `minPosition`, `maxPosition`, `minPositionMagnitude`, `maxPositionMagnitude`, `notNan`, `notInf`, `orthonormalOnly`, `orthonormalEpsilon`, `rightHandedOnly` |
+| `color3.luau` | — | `min`, `max`, `clampedOnly`, `notNan` |
+| `colorSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `strictKeypointOrder` |
+| `colorSequenceKeypoint.luau` | — | `minTime`, `maxTime` |
+| `dateTime.luau` | — | `minUnixTimestampMillis`, `maxUnixTimestampMillis`, `wholeSecondsOnly`, `withinRobloxRange` |
+| `enum.luau` | — | — |
+| `enumItem.luau` | `enumType` | `allowedItems` |
+| `instance.luau` | `className` | `exactClassName`, `nameMatch`, `requiredChildren` |
+| `numberRange.luau` | — | `min`, `max`, `minSpan`, `maxSpan`, `disallowEmpty` |
+| `numberSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `minValue`, `maxValue`, `maxEnvelope`, `strictKeypointOrder` |
+| `numberSequenceKeypoint.luau` | — | `minTime`, `maxTime`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `envelopeMustBeZero` |
+| `rect.luau` | — | `min`, `max`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `normalizedOnly` |
+| `region3.luau` | — | `minSize`, `maxSize`, `maxVolume` |
+| `udim.luau` | — | `minScale`, `maxScale`, `minOffset`, `maxOffset`, `integerOffsetOnly`, `scaleOnly`, `offsetOnly` |
+| `udim2.luau` | — | `minXScale`, `maxXScale`, `minXOffset`, `maxXOffset`, `minYScale`, `maxYScale`, `minYOffset`, `maxYOffset`, `minScale`, `maxScale`, `minOffset`, `maxOffset`, `integerOffsetOnly`, `scaleOnly`, `offsetOnly` |
+| `vector2.luau` | — | `min`, `max`, `minMagnitude`, `maxMagnitude`, `integerOnly`, `notNan`, `notInf` |
+| `vector3.luau` | — | `min`, `max`, `minMagnitude`, `maxMagnitude`, `integerOnly`, `notNan`, `notInf` |
 
 ### Vector2
 
@@ -163,6 +189,9 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   `NumberSequence.new(keypoints: {NumberSequenceKeypoint})`
 - 프로퍼티: `Keypoints` — 읽기 전용 `{NumberSequenceKeypoint}`
 - 제약: ColorSequence 와 동일 (최소 2개 / 비내림차순 / 0 시작 / 1 종료)
+- `minValue`/`maxValue` 는 키포인트의 `Value` 만 비교하고 `Envelope` 는 보지 않습니다. ParticleEmitter 같은 소비자는
+  `Value ± Envelope` 범위에서 값을 뽑으므로, 실제로 나오는 값의 범위를 제한하려면 `maxEnvelope` 를 함께 쓰거나
+  경계에 여유를 두세요 (리뷰 B2-04)
 
 ### NumberRange
 
@@ -237,7 +266,9 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   - `exactClassName` — `ClassName ==` 기반. 클래스명을 생략하면 추상 클래스 `Instance` 라 모든 값을 거부하게 되므로
     명시적인 className 없이 켜면 팩토리가 에러를 냅니다 (구현됨)
   - `mustBeInDataModel` / `requireParent` — `value:IsDescendantOf(game)` 로 검사
-  - `requiredChildren`, `requiredAttributes`
+  - `requiredChildren` (구현됨) — **이름만** 봅니다 (`FindFirstChild(name)`). 이름이 같으면 클래스가 달라도
+    통과합니다 (예: `Humanoid` 라는 이름의 Folder). 클래스까지 확인하려면 직접 검사하세요 (리뷰 B2-05)
+  - `requiredAttributes`
   - `nameMatch` (구현됨) — `value.Name` 에 대한 **앵커 없는 Lua 패턴**입니다 (`string.match` 그대로). `"Part"` 는
     `"SpawnPartX"` 도 통과시키므로 이름 전체를 맞추려면 `"^Part$"` 처럼 `^`/`$` 를 직접 붙여야 합니다. 잘못된 패턴은
     팩토리가 빈 문자열로 한 번 돌려 보고 에러를 냅니다. 이 확인은 매칭이 멈추는 지점까지만 패턴을 읽으므로
@@ -273,11 +304,13 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 
 ## 3. 아직 파일이 없는, 추가 검토 가치가 있는 Roblox 데이터타입
 
-`UDim`, `Ray`, `Axes`, `Faces`, `BrickColor`, `Font`, `TweenInfo`, `PhysicalProperties`,
+(`UDim` 은 구현되어 이 목록에서 뺐습니다.)
+
+`Ray`, `Axes`, `Faces`, `BrickColor`, `Font`, `TweenInfo`, `PhysicalProperties`,
 `Vector2int16`, `Vector3int16`, `Region3int16`, `RaycastParams`, `RaycastResult`, `OverlapParams`,
 `PathWaypoint`, `Random`, `Content`, `SharedTable`, `CatalogSearchParams`, `Secret`, `buffer`
 
-이 중 실사용 빈도는 `UDim`, `BrickColor`, `Font`, `TweenInfo`, `Ray`, `Vector3int16` 순으로 높습니다.
+이 중 실사용 빈도는 `BrickColor`, `Font`, `TweenInfo`, `Ray`, `Vector3int16` 순으로 높습니다.
 
 ## 4. Studio 에서 확인한 실제 동작 (2026-09-30, Studio Luau 0.740)
 

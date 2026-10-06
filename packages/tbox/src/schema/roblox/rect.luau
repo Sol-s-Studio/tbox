@@ -95,7 +95,8 @@ const function runtimeConstraintChecker(schema: TRect, value: Rect): (() -> stri
         end
     end
 
-    -- Rect.new 는 Min <= Max 를 강제하지 않으므로, 필요하면 여기서 직접 검사한다
+    -- 실제 Rect.new 는 모서리를 정렬해 Min <= Max 로 저장하므로(RobloxApi.md 4절) 이 검사는 손으로 만든 값이나
+    -- 다른 출처(역직렬화 등)의 값을 위한 것이다. NaN 모서리는 위의 NaN 검사에서 먼저 걸린다
     if schema.normalizedOnly then
         if value.Min.X > value.Max.X or value.Min.Y > value.Max.Y then
             return function()
