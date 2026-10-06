@@ -63,6 +63,13 @@ end
 -- 현재 시각과 비교하면 같은 값이 호출 시점에 따라 통과/실패가 뒤바뀌게 된다.
 const function runtimeConstraintChecker(schema: TDateTime, value: DateTime): (() -> string)?
     const millis = value.UnixTimestampMillis
+    -- NaN 은 모든 비교가 거짓이라 시간 경계를 그대로 통과한다. 경계를 하나라도 지정했다면 범위 안이라고 할 수 없으므로
+    -- 거부한다 (number.luau 와 같은 정책)
+    if (schema.minUnixTimestampMillis or schema.maxUnixTimestampMillis) and millis ~= millis then
+        return function()
+            return `unix timestamp millis must not be nan`
+        end
+    end
 
     if schema.maxUnixTimestampMillis and millis > schema.maxUnixTimestampMillis then
         return function()

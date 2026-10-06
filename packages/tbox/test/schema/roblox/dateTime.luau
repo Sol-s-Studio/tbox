@@ -42,4 +42,15 @@ Helper.expectError(
     "minUnixTimestampMillis must not be greater than maxUnixTimestampMillis, but got minUnixTimestampMillis = 1000 and maxUnixTimestampMillis = 0"
 )
 
+-- 경계가 있으면 NaN 은 거부하고, 없으면 통과한다 (agy regress3 RISK-02)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.DateTime({ maxUnixTimestampMillis = 1000 }), { UnixTimestampMillis = 0 / 0 }),
+    "unix timestamp millis must not be nan"
+)
+Helper.expectFail(
+    Def.runtimeConstraintChecker(Type.DateTime({ minUnixTimestampMillis = 0 }), { UnixTimestampMillis = 0 / 0 }),
+    "unix timestamp millis must not be nan"
+)
+Helper.expectOk(Def.runtimeConstraintChecker(Type.DateTime(), { UnixTimestampMillis = 0 / 0 }))
+
 return true
