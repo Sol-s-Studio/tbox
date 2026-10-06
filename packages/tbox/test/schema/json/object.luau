@@ -108,4 +108,12 @@ Helper.expectEqual(
 Helper.expectEqual(Type:luauBuild(Type.Object({})), "{}")
 Helper.expectEqual(Type:format(Type.Object({})), "TObject<{}>")
 
+-- 스키마가 아닌 필드 값은 만드는 시점에 거부한다 (Type.Tuple 은 Union/Merge 의 인자 묶음이지 스키마가 아니다)
+Helper.expectError(function()
+    Type.Object({ pos = Type.Tuple(Type.Number(), Type.Number()) :: any })
+end, 'object property "pos" is not a schema')
+Helper.expectError(function()
+    Type.Object({ count = 1 } :: any)
+end, 'object property "count" is not a schema')
+
 return true

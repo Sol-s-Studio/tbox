@@ -20,6 +20,13 @@ export type TObjectOptions = Types.Merge<{
 -- 그대로 받는다. 스키마가 아닌 값을 넣으면 그 필드의 Static 이 never 가 되어 사용하는 쪽에서 드러난다.
 const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Props>
     options = options or ({} :: TObjectOptions)
+    -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Tuple 을 튜플 스키마로 오해해 넣은 경우) 검사할 때
+    -- "type schema 'nil' does not exist" 같은 내부 에러로 터지므로 만드는 시점에 알린다 (agy adversary B-2)
+    for key, member in props :: any do
+        if typeof(member) ~= "table" or typeof(member.tag) ~= "string" then
+            error(`object property {Util.describeKey(key)} is not a schema`, 2)
+        end
+    end
     return Base.SchemaFactory<<TObject<Props>>>("Object", options, {
         props = props,
         allowUnknownProps = options.allowUnknownProps,
