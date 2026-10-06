@@ -359,6 +359,40 @@
 | NIT-1 Map 테스트가 파싱만 해서 실패할 수 없음 | 확인 | 해당 단언 삭제 (`5f0bc75`) |
 | NIT-2 float32 "한 칸 바깥" 실패 검사 누락 | 확인 | 네 파일에 추가 (`5f0bc75`) |
 
+## Gemini(agy) 리뷰 — 2차 (regress2 · adversary2)
+
+**regress2** — 1차 이후 수정(`f550c88..10d4e36`) 검토
+
+| 주장 | 판정 | 처리 |
+| --- | --- | --- |
+| NEW-01 registerType 반환이 제네릭이 아니라 체이닝 뒤 팩토리 타입 유실 | 확인 | 제네릭으로 (`731ebb5`) |
+| NEW-02 `Static<unknown>` 이 never | 확인 | unknown 반환 (`731ebb5`) |
+| NEW-03/04 Roblox 팩토리 11곳에 min ≤ max 검증 없음 | 확인 | `Util.checkOrder` 적용 (`9b01d32`) |
+| NEW-05 ColorSequence 순서 메시지에 실제 값 없음 | 확인 | NumberSequence 와 같게 (`091b7b9`) |
+| NEW-06 NumberSequence 에 minEnvelope 없음 | 확인 | 추가 (`e45dbe9`) |
+| NEW-07 잘못된 nameMatch 패턴 일부가 팩토리를 빠져나감 | 알고 있음 | 검사 시점에 실패 메시지로 처리·문서화됨. 빈 문자열 탐침의 한계 |
+| NEW-08 allowedItems 집합 형태가 팩토리를 통과 | 확인 | 배열이 아니면 거부 (`2fa1fc1`) |
+| NEW-09 Merge 가 Object/Merge 태그만 받음 | 설계 | 커스텀 객체형 스키마의 Merge 참여는 별도 설계 필요 (정적 검사도 이름으로 판별) |
+| NEW-10 NaN 경계(`max = 0/0`)가 경계를 무력화 | 확인 | `Util.checkOrder` 가 NaN 경계 거부 (`731ebb5`) |
+| NEW-11 모르는 필드가 여럿이면 보고 순서 비결정 | 확인 (경미) | 알려진 이슈에 포함 |
+| NEW-12 `newNamespace` 로 만든 네임스페이스에 Tuple/Base 없음 | 경미 | `newNamespace` 는 공개 API 가 아님 |
+
+**adversary2** — 공격자 시점과 처음 쓰는 사용자 시점
+
+| 주장 | 판정 | 처리 |
+| --- | --- | --- |
+| A-1 공유 참조(DAG) 페이로드로 지수적 순회 | 확인 (원격 불가 추정) | 원격 직렬화는 참조를 펼쳐 보내므로 그 크기면 전송 불가. 프로세스 내부 값 검증에만 해당 — 순회 예산은 기능 제안 |
+| A-2 `Number({ min = 0 })` 가 `math.huge` 를 통과 | 확인 | **결정 필요** (경계가 있으면 유한값만 받을지) |
+| A-3 `-0` 이 `min = 0` 통과 | 확인 (수학적으로 정상) | README 주의 사항 (`2fe80dd`) |
+| A-4 `allowUnknownProps` 로 받은 값에 추가 필드가 남음 | 확인 | README 주의 사항 (`2fe80dd`). 정리 유틸은 기능 제안 |
+| A-5 NUL·바이너리 문자열 통과 | 확인 | README 주의 사항 (`2fe80dd`) |
+| B-1 숫자 Singleton 의 Static 이 never | 확인 | number 로 (`651216d`) |
+| B-2 Tuple 을 Object 필드에 넣으면 내부 에러 | 확인 | Object 팩토리가 비스키마 거부 (`26198ab`) |
+| B-3 README 에 Roblox 타입·`<<T>>` 설명 없음 | 확인 | README 보강 (`2fe80dd`) |
+| B-4 Partial 없음 | 기능 제안 | |
+| B-5 빈 칸 인벤토리 표현 | 확인 | Map 패턴 README 안내 (`2fe80dd`) |
+| B-6 태그 Union 실패 메시지가 모든 분기를 나열 | 확인 | DiscriminatedUnion 기능 제안과 함께 |
+
 ## 제안하는 수정 순서
 
 1. **런타임 정확성** — NaN 계열(A1-01, B1-02, B1-03, B2-02), Array 키 검사(A1-06), Union 분기 재시도(A2-01, squish 포함),
