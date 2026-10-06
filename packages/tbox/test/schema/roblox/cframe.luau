@@ -84,6 +84,23 @@ Helper.expectFail(Def.runtimeConstraintChecker(orthonormalOnly, drifted), "cfram
 Helper.expectOk(
     Def.runtimeConstraintChecker(Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 1e-2 }), drifted)
 )
+-- 음수/NaN 허용 오차는 모든 값을 거부하게 되고, orthonormalOnly 없는 허용 오차는 쓰이지 않으므로 만드는 시점에 거부한다
+Helper.expectError(function()
+    Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = -1 })
+end, "orthonormalEpsilon must be a non-negative number, but got -1")
+Helper.expectError(function()
+    Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 0 / 0 })
+end, "orthonormalEpsilon must be a non-negative number, but got nan")
+Helper.expectError(function()
+    Type.CFrame({ orthonormalEpsilon = 1e-2 })
+end, "orthonormalEpsilon requires orthonormalOnly")
+-- 허용 오차 0 은 정확히 정규직교인 값만 받는다는 뜻이라 허용된다
+Helper.expectOk(
+    Def.runtimeConstraintChecker(
+        Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 0 }),
+        mockCFrame(mockVector3(0, 0, 0), true)
+    )
+)
 -- 거울상은 정규직교이므로 orthonormalOnly 는 통과한다 (rightHandedOnly 가 따로 있는 이유)
 Helper.expectOk(Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), false)))
 -- NaN 회전은 정규직교가 아니다

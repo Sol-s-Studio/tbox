@@ -34,6 +34,11 @@ Helper.expectFail(
     "x offset must be zero when scaleOnly is set, but got 10"
 )
 
+-- 둘을 함께 켜면 UDim2(0, 0, 0, 0) 만 통과하는 모순된 조합이라 만드는 시점에 거부한다
+Helper.expectError(function()
+    Type.UDim2({ scaleOnly = true, offsetOnly = true })
+end, "scaleOnly and offsetOnly cannot be used together")
+
 -- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 축의 그 필드에 경계가 있으면 notNan 없이도 거부한다
 const nan = 0 / 0
 Helper.expectFail(Def.runtimeConstraintChecker(schema, mockUDim2(nan, 0, 0, 0)), "x scale must not be nan")

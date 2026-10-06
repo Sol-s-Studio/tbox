@@ -35,6 +35,17 @@ export type TCFrameOptions = Types.Merge<{
 
 const function CFrameType(options: TCFrameOptions?): TCFrame
     options = options or ({} :: TCFrameOptions)
+    -- 허용 오차가 음수면 모든 값을, NaN 이면(비교가 항상 거짓) 역시 모든 값을 거부하는 스키마가 된다.
+    -- orthonormalOnly 없이 준 허용 오차는 아무 데도 쓰이지 않으므로 (number.luau 의 multipleOfOffset 처럼) 함께 거부한다
+    const orthonormalEpsilon = options.orthonormalEpsilon
+    if orthonormalEpsilon ~= nil then
+        if not (orthonormalEpsilon >= 0) then
+            error(`orthonormalEpsilon must be a non-negative number, but got {orthonormalEpsilon}`, 2)
+        end
+        if not options.orthonormalOnly then
+            error("orthonormalEpsilon requires orthonormalOnly", 2)
+        end
+    end
     return Base.SchemaFactory<<TCFrame>>("CFrame", options, {
         positionMin = options.positionMin,
         positionMax = options.positionMax,

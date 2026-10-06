@@ -84,7 +84,7 @@
   `GetComponents`, `ToEulerAngles(order?)`, `ToEulerAnglesXYZ`, `ToEulerAnglesYXZ`, `ToOrientation`,
   `ToAxisAngle`, `FuzzyEq`, `AngleBetween`
 - 제약 옵션: `positionMin`/`positionMax`, `minPositionMagnitude`/`maxPositionMagnitude`, `notNan`,
-  `orthonormalOnly` (+`orthonormalEpsilon`), `rightHandedOnly`
+  `orthonormalOnly` (+`orthonormalEpsilon`, 0 이상이어야 하고 `orthonormalOnly` 없이 주면 팩토리 에러), `rightHandedOnly`
 - 주의: CFrame 은 성분이 12개라 formatter/에러 메시지는 `cf.Position` 정도만 노출하는 편이 읽기 좋습니다.
 
 #### 회전 성분의 불변식 — `orthonormalOnly` 와 `rightHandedOnly` 를 나눈 이유
@@ -194,7 +194,7 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 - UDim2 메서드: `Lerp(goal, alpha)`
 - 제약 옵션:
   - `UDim` — `minScale`/`maxScale`, `minOffset`/`maxOffset`, `integerOffsetOnly`,
-    `scaleOnly`/`offsetOnly` (한쪽 성분이 0인지)
+    `scaleOnly`/`offsetOnly` (한쪽 성분이 0인지. 둘을 함께 켜면 0 값만 통과하는 모순이라 팩토리 에러, UDim2 도 같음)
   - `UDim2` — X 와 Y 는 서로 독립적인 UDim 이므로 **수치 범위 제약은 축별로 분리**되어 있습니다:
     `minXScale`/`maxXScale`/`minXOffset`/`maxXOffset`, `minYScale`/`maxYScale`/`minYOffset`/`maxYOffset`.
     `integerOffsetOnly`, `scaleOnly`, `offsetOnly` 는 값 전체의 성격에 대한 제약이라 두 축에 공통 적용됩니다.

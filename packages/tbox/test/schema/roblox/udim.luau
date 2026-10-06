@@ -26,6 +26,11 @@ Helper.expectFail(
     "scale must be zero when offsetOnly is set, but got 0.5"
 )
 
+-- 둘을 함께 켜면 UDim(0, 0) 만 통과하는 모순된 조합이라 만드는 시점에 거부한다
+Helper.expectError(function()
+    Type.UDim({ scaleOnly = true, offsetOnly = true })
+end, "scaleOnly and offsetOnly cannot be used together")
+
 const integerOffsetOnly = Type.UDim({ integerOffsetOnly = true })
 Helper.expectFail(
     Def.runtimeConstraintChecker(integerOffsetOnly, mockUDim(0, 1.5)),

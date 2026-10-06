@@ -38,6 +38,11 @@ export type TUDim2Options = Types.Merge<{
 
 const function UDim2(options: TUDim2Options?): TUDim2
     options = options or ({} :: TUDim2Options)
+    -- scaleOnly 와 offsetOnly 를 함께 켜면 두 성분이 모두 0 인 값만 통과하는데, 그런 의도라면 Singleton 등으로
+    -- 표현해야 할 모순된 조합이므로 만드는 시점에 거부한다
+    if options.scaleOnly and options.offsetOnly then
+        error("scaleOnly and offsetOnly cannot be used together", 2)
+    end
     return Base.SchemaFactory<<TUDim2>>("UDim2", options, {
         minXScale = options.minXScale,
         maxXScale = options.maxXScale,
