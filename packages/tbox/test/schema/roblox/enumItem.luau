@@ -3,18 +3,28 @@
 const Type = require("../../../src")
 const Helper = require("../../helper")
 
--- 실사용 예: Type.EnumItem<<Enum.Material>>(Enum.Material). 여기서는 Roblox 전역이 없으므로
--- enumType 자리에 값 자체를 목(mock)으로 대신하고, 문자열 비교(EnumType ~= schema.enumType)만 검증한다.
-const mockEnumType = "MockMaterial"
-const schema = Type.EnumItem(mockEnumType)
-
-Helper.expectFail(Type:runtimeTypeCheck(schema, 123), "EnumItem expected, but got number")
-Helper.expectEqual(Type:luauBuild(schema), "Enum.MockMaterial")
-Helper.expectEqual(Type:format(schema), "TEnumItem<Enum.MockMaterial>")
-
--- enumType 을 생략하면 tostring 을 호출하지 않는다 (전역 Enum 없이도 로드 가능해야 한다)
+-- 실사용 예: Type.EnumItem<<Enum.Material>>(Enum.Material). enumType 은 typeof 가 "Enum" 인 실제 Enum 이어야 하는데
+-- 여기에는 Roblox 전역이 없어서 만들 수 없다. 그래서 CLI 에서는 enumType 을 생략한 EnumItem(nil) 과 팩토리 에러만
+-- 확인하고, 실제 Enum 이 필요한 빌드 결과/EnumType 판별은 test/studio/roblox/enumItem.luau 에서 확인한다.
 const anyEnumItem = Type.EnumItem(nil)
+Helper.expectFail(Type:runtimeTypeCheck(anyEnumItem, 123), "EnumItem expected, but got number")
+-- enumType 을 생략하면 tostring 을 호출하지 않는다 (전역 Enum 없이도 로드 가능해야 한다)
 Helper.expectEqual(Type:luauBuild(anyEnumItem), "EnumItem")
+Helper.expectEqual(Type:format(anyEnumItem), "TEnumItem<EnumItem>")
+
+-- Enum 이 아닌 값을 enumType 으로 주면 만드는 시점에 거부된다. 예전에는 문자열 "Material" 이 Enum.Material 로
+-- 빌드되면서 실제 값은 전부 거부하는 스키마가 조용히 만들어졌다
+Helper.expectError(function()
+    Type.EnumItem("Material" :: any)
+end, "enumType must be an Enum such as Enum.Material, but got string")
+Helper.expectError(function()
+    Type.EnumItem({} :: any)
+end, "enumType must be an Enum such as Enum.Material, but got table")
+
+-- 빈 allowedItems 는 모든 값을 거부하므로 만드는 시점에 거부된다
+Helper.expectError(function()
+    Type.EnumItem(nil, { allowedItems = {} })
+end, "allowedItems must not be empty")
 
 const function mockEnumItem(enumType: string, name: string)
     return { EnumType = enumType, Name = name }
@@ -23,12 +33,12 @@ end
 -- 주의: enumType 일치 여부는 runtimeTypeChecker 안에서 typeof(value) == "EnumItem" 을 먼저
 -- 확인한 뒤에 비교된다. 목(mock) 테이블의 typeof 는 항상 "table" 이라 이 분기는 standalone luau
 -- 에서 재현할 수 없다 (repo CLAUDE.md 참고). allowedItems 는 runtimeConstraintChecker 에 있고
--- typeof 를 보지 않으므로 여기서 직접 확인할 수 있다.
-const plastic = mockEnumItem(mockEnumType, "Plastic")
-const wood = mockEnumItem(mockEnumType, "Wood")
-const restricted = Type.EnumItem(mockEnumType, { allowedItems = { plastic, wood } })
+-- typeof 를 보지 않으며 항목을 == 로만 비교하므로, enumType 을 생략한 스키마로 여기서 직접 확인할 수 있다.
+const plastic = mockEnumItem("MockMaterial", "Plastic")
+const wood = mockEnumItem("MockMaterial", "Wood")
+const restricted = Type.EnumItem(nil, { allowedItems = { plastic, wood } })
 
-const metal = mockEnumItem(mockEnumType, "Metal")
+const metal = mockEnumItem("MockMaterial", "Metal")
 
 Helper.expectOk(Type:runtimeConstraintCheck(restricted, plastic))
 Helper.expectFail(

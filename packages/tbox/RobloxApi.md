@@ -256,7 +256,11 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 - 스키마 설계 힌트:
   - `enum.luau` — 값이 Enum 컨테이너 자체인 경우 (드묾). `typeof == "Enum"` 만 확인.
   - `enumItem.luau` — 실사용 대상. 스키마에 사용자가 넘긴 Enum 객체(`Enum.Material`)를 저장하고
-    `value.EnumType == schema.enumType` 으로 검사. 특정 항목만 허용하려면 `allowedItems` 집합 사용.
+    `value.EnumType == schema.enumType` 으로 검사. `enumType` 은 `typeof(enumType) == "Enum"` 이어야 하며 아니면
+    팩토리가 에러를 냅니다 (문자열이나 EnumItem 을 넘기면 빌드 결과와 실제 판별이 어긋나기 때문, 구현됨).
+    특정 항목만 허용하려면 `allowedItems` **배열**(`{ Enum.Material.Plastic, Enum.Material.Wood }`)을 씁니다.
+    값을 순회해 `==` 로 비교하므로 `{ [Enum.Material.Plastic] = true }` 같은 집합 형태로 주면 모든 값이 거부되고,
+    빈 배열은 팩토리가 거부합니다.
   - `luauBuilder` 는 `Enum.{tostring(schema.enumType)}` 로 만들면 Roblox 타입과 정확히 일치합니다.
   - `TODO.md` 에 "그냥 StrEnum 만들고 `Union<T...>` 하는 게 낫지 않나" 라는 메모가 있으니,
     문자열 기반 열거는 기존 `TSingleton` + `TUnion` 조합으로 충분함을 유의하세요.

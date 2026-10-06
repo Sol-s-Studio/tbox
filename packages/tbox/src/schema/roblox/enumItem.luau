@@ -18,7 +18,18 @@ const function EnumItem<ItemType>(enumType: any?, options: TEnumItemOptions?): T
     -- enumType 이 nil 이면 tostring 을 호출하지 않는다 (전역 Enum 없이도 로드 가능해야 한다)
     local enumName: string? = nil
     if enumType ~= nil then
+        -- enumType 은 tostring 결과가 luauBuild 에 그대로 들어가고 EnumType 과 == 로 비교되므로 실제 Enum 이어야 한다.
+        -- 문자열 "Material" 은 Enum.Material 로 빌드되지만 실제 값은 전부 거부하고, EnumItem 을 넘기면
+        -- Enum.Enum.Material.Plastic 이 된다. 전역 Enum 을 참조하지 않고 typeof 문자열로만 확인한다.
+        const ty = typeof(enumType)
+        if ty ~= "Enum" then
+            error(`enumType must be an Enum such as Enum.Material, but got {ty}`, 2)
+        end
         enumName = tostring(enumType)
+    end
+    -- allowedItems 는 배열로 순회한다. 빈 목록은 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다
+    if options.allowedItems ~= nil and next(options.allowedItems) == nil then
+        error("allowedItems must not be empty", 2)
     end
     return Base.SchemaFactory<<TEnumItem<ItemType>>>("EnumItem", options, {
         enumType = enumType,

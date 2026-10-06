@@ -53,8 +53,8 @@ const samples: { any } = {
     Type.Instance("BasePart"),
     Type.Instance(nil),
     Type.Enum(),
-    -- Roblox 전역이 없으므로 enumType 자리에 목 문자열을 넣는다 (test/schema/roblox/enumItem.luau 참고)
-    Type.EnumItem("Material" :: any),
+    -- enumType 은 실제 Enum 이어야 해서 여기서는 만들 수 없다. Enum.Material 빌드 결과의 파싱은
+    -- test/studio/roblox/enumItem.luau 가 확인한다
     Type.EnumItem(nil),
 }
 

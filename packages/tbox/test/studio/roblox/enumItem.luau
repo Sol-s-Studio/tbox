@@ -1,7 +1,7 @@
 --!strict
 
--- test/schema/roblox/enumItem.luau 는 mock 문자열로 enumType 을 흉내냈고, 타입 검사 안의 EnumType 판별 분기는
--- 도달할 수 없었다. 여기서는 실제 Enum / EnumItem 으로 그 분기와 allowedItems 를 확인한다.
+-- test/schema/roblox/enumItem.luau 는 실제 Enum 을 만들 수 없어 enumType 을 생략한 스키마만 다루고, 타입 검사 안의
+-- EnumType 판별 분기는 도달할 수 없었다. 여기서는 실제 Enum / EnumItem 으로 그 분기와 allowedItems 를 확인한다.
 const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
@@ -18,6 +18,15 @@ Helper.expectOk(Common.check(material, Enum.Material.Wood))
 Helper.expectFail(Type:runtimeTypeCheck(material, 123), "EnumItem expected, but got number")
 Helper.expectFail(Type:runtimeTypeCheck(material, "Plastic"), "EnumItem expected, but got string")
 Helper.expectFail(Type:runtimeTypeCheck(material, Enum.Material), "EnumItem expected, but got Enum")
+
+-- enumType 은 Enum 이어야 한다. EnumItem 이나 전역 Enum 컨테이너(Enums)를 넘기면 만드는 시점에 거부된다
+-- (예전에는 EnumItem 을 넘기면 Enum.Enum.Material.Plastic 으로 빌드됐다)
+Helper.expectError(function()
+    Type.EnumItem(Enum.Material.Plastic :: any)
+end, "enumType must be an Enum such as Enum.Material, but got EnumItem")
+Helper.expectError(function()
+    Type.EnumItem(Enum :: any)
+end, "enumType must be an Enum such as Enum.Material, but got Enums")
 
 -- 다른 Enum 의 항목은 타입 검사 단계에서 거부된다 (EnumType 비교)
 Helper.expectFail(
