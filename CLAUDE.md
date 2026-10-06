@@ -18,12 +18,12 @@ TBox 는 Roblox 엔진 언어인 **Luau** 용 스키마 라이브러리입니다
 pesde.toml              워크스페이스 루트 매니페스트 (private = true, workspace_members = ["packages/*"])
 packages/
   tbox/                 qwreey/tbox         — 핵심 스키마 라이브러리 (구현 완료)
-  tbox_squish/          qwreey/tbox_squish  — buffer 압축 직렬화 (Squash 바인딩, compile() 구현 진행 중)
+  tbox_squish/          qwreey/tbox_squish  — buffer 압축 직렬화 (compile() 구현됨, 테스트·squish 어댑터 없음)
   tbox_remote/          qwreey/tbox_remote  — RemoteEvent/RemoteFunction 페이로드 검증 (스캐폴드만 존재)
 ```
 
-각 패키지는 독립된 `pesde.toml`, `src/`, `test/`, `default.project.json` 을 가지는
-**하나의 pesde 패키지**입니다. `tbox_squish`, `tbox_remote` 는 `tbox` 를 워크스페이스 의존성으로 참조합니다.
+각 패키지는 독립된 `pesde.toml` 과 `src/` 를 가지는 **하나의 pesde 패키지**입니다. `test/` 와 (Rojo 용)
+`default.project.json` 은 현재 `packages/tbox` 에만 있습니다 (나머지 둘은 크로스 패키지 테스트가 막혀 있어 아직 없음). `tbox_squish`, `tbox_remote` 는 `tbox` 를 워크스페이스 의존성으로 참조합니다.
 
 ```toml
 # packages/tbox_squish/pesde.toml 발췌
@@ -53,6 +53,9 @@ pesde install     # 저장소 루트에서. 워크스페이스 전체(모든 pac
 - **scope 는 `qwreey`** 로 통일합니다 (개인 계정 기준, 아직 실제 registry 에 publish 하지 않았습니다).
   회사(Sol-s-Studio) 스코프가 필요해지면 별도 스코프로 동시 배포하는 방식을 고려 중이며, 지금 임의로
   스코프를 바꾸거나 추가하지 마세요.
+- `pesde install` 은 매번 `not having a roblox_sync_config_generator script in the manifest might cause issues with
+  linking` 경고를 냅니다 (tbox_squish, 그 dev 의존성, tbox_remote). Rojo sourcemap 생성 스크립트를 두지 않아서이며,
+  설치와 링크는 정상입니다.
 - `pesde install` 시 "failed to parse file to extract types" 라는 긴 ERROR 로그가 나온다면 pesde 0.7.3
   이하를 쓰고 있는 것입니다. 부가적인 타입 스텁 추출기가 `const` 문법을 못 읽어서였고 0.7.4 에서 고쳐졌습니다
   (`mise.toml` 의 고정 버전). 설치 자체는 그때도 정상이었습니다. `const` 를 `local` 로 바꿔서 없애려 하지

@@ -13,7 +13,7 @@ TBox 는 Roblox 엔진 언어인 Luau 용 스키마 라이브러리입니다. Ty
 | 패키지 | pesde 이름 | 상태 | 설명 |
 | --- | --- | --- | --- |
 | [`packages/tbox`](packages/tbox) | `qwreey/tbox` | 구현 완료 | 핵심 스키마 라이브러리 |
-| [`packages/tbox_squish`](packages/tbox_squish) | `qwreey/tbox_squish` | 스캐폴드 | tbox 스키마 값을 buffer 로 압축 직렬화 (Squash 바인딩) |
+| [`packages/tbox_squish`](packages/tbox_squish) | `qwreey/tbox_squish` | 구현 중 (compile 지원, 테스트·어댑터 없음) | tbox 스키마 값을 buffer 로 압축 직렬화 (Squash 바인딩) |
 | [`packages/tbox_remote`](packages/tbox_remote) | `qwreey/tbox_remote` | 스캐폴드 | tbox 스키마로 RemoteEvent/RemoteFunction 페이로드 검증 |
 
 각 패키지의 자세한 사용법과 설계는 해당 디렉터리의 `README.md` 를 보세요.
@@ -21,7 +21,7 @@ TBox 는 Roblox 엔진 언어인 Luau 용 스키마 라이브러리입니다. Ty
 ## 설치
 
 ```bash
-mise trust && mise install   # 도구 버전 고정 (pesde, luau, stylua, lute, darklua)
+mise trust && mise install   # 도구 버전 고정 (pesde, luau, stylua, lute, darklua, luau-lsp)
 pesde install
 ```
 
@@ -30,6 +30,7 @@ pesde install
 ## 개발
 
 ```bash
+mise run check                 # 커밋 전 전체 검사 (테스트 + 정적 분석 + 포매팅)
 mise run test                  # 테스트 (luau + lute)
 mise run format                # 포매팅 (stylua packages)
 ```

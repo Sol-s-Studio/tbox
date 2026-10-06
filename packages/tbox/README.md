@@ -1,4 +1,50 @@
-tbox 는 시리얼라이징이나 디시리얼라이징에 아무 영향을 미치지 않는
+tbox 는 시리얼라이징이나 디시리얼라이징에 아무 영향을 미치지 않는 Luau 스키마 라이브러리입니다. 스키마 하나로
+정적 타입(`Type.Static`), 런타임 타입 검사, 런타임 제약 검사, 타입 문자열화(`luauBuild`/`format`)를 얻습니다.
+값을 바꾸거나 기본값을 채우지 않으므로 입력과 출력의 타입이 항상 같습니다.
+
+## 빠른 시작
+
+```luau
+local Type = require(path.to.tbox)
+
+local Item = Type.Object({
+    id = Type.Number({ min = 1, multipleOf = 1 }),
+    name = Type.String({ minLength = 1, maxLength = 32 }),
+    tags = Type.Optional(Type.Array(Type.String(), { maxItems = 8 })),
+    -- Union/Merge 는 Type.Tuple 로 멤버를 넘깁니다. 마지막 인자는 괄호로 감싸야 정적 타입이 풀립니다
+    kind = Type.Union(Type.Tuple(Type.Singleton("weapon" :: "weapon"), (Type.Singleton("armor" :: "armor")))),
+})
+
+type Item = Type.Static<typeof(Item)>
+
+-- 타입 검사 → 제약 검사 순서로 돌립니다. 실패하면 메시지를 만드는 함수가 돌아옵니다
+local function validate(value: unknown): Item?
+    local typeError = Type:runtimeTypeCheck(Item, value)
+    if typeError then
+        warn(typeError())
+        return nil
+    end
+    local constraintError = Type:runtimeConstraintCheck(Item, value)
+    if constraintError then
+        warn(constraintError())
+        return nil
+    end
+    return value :: Item
+end
+
+validate({ id = 0, name = "sword", kind = "weapon" })
+-- object property 'id' constraint check failed.
+--   number too small. minimum allowed value is 1
+
+print(Type:luauBuild(Item))
+-- { id: number, kind: ("weapon") | ("armor"), name: string, tags: ({string})? }
+```
+
+- **타입 검사**는 "이 값이 이 타입인가"(Union 이 분기를 고를 때도 이것만 씁니다), **제약 검사**는 min/max/길이처럼
+  타입이 맞은 뒤에 보는 조건입니다. 제약 검사는 타입 검사를 통과한 값에만 돌리세요.
+- `Object` 는 기본적으로 모르는 필드를 거부합니다. 필드가 더 많은 객체도 받으려면 `allowUnknownProps = true` 를 줍니다.
+- 모순된 옵션(`min > max` 등)은 스키마를 만드는 시점에 에러가 납니다.
+- 스키마는 만든 뒤 바꾸지 마세요. 자기 자신을 참조하는 재귀 스키마는 지원하지 않습니다.
 
 
 모든 스키마는 defaultUntypedNamespace 에 기본적으로 등록되어야합니다
@@ -38,6 +84,6 @@ type a = number & string
 
 와 같이 존재 불가 타입을 처리하지만, luau 의 교집합은 처리 불가 타입에 대해 있는 그대로 Intersect 를 반환합니다.
 
-이는 실제로 never 와 같으며 존재할 수 없는 타입이므로 TBox 에선 존재해선 안됩니다. 따라서 해당 문제를 해결하기 위해 오직 `TObject` 에 대해서만 합집합 생성을 가능케 합니다. `TMerge` 를 확인하세요.
+이는 실제로 never 와 같으며 존재할 수 없는 타입이므로 TBox 에선 존재해선 안됩니다. 따라서 해당 문제를 해결하기 위해 오직 `TObject` 에 대해서만 합집합(필드의 합집합 — 값의 타입으로는 교집합) 생성을 가능케 합니다. `TMerge` 를 확인하세요.
 
 <!-- 부분집합 Partial 필요 -->
