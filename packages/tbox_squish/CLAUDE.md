@@ -14,7 +14,7 @@
 `Codec<Cursor, Value>` 를 만들어줍니다. 현재 지원하는 태그: `Number`(format 힌트에 따라 고정폭
 codec 로 대체 가능), `String`, `Boolean`, `Singleton`(버퍼에 아무것도 안 씀 - 값이 스키마에 이미
 고정되어 있으므로), `Optional`, `Array`(가변 길이 + `fixedLength`), `Object`/`Merge`(필수/Optional
-필드 혼합), `Union`(tbox 와 동일하게 첫 일치 분기 우선), `Map`. `Any`/`Nil`/`Unsafe`/`Vector`/Roblox
+필드 혼합), `Union`(tbox 와 동일하게 타입 검사가 통과하는 첫 분기 우선 — Object 는 모르는 필드를 타입 검사에서 거부하므로 필드가 더 많은 값이 앞쪽의 좁은 분기로 인코딩되어 필드를 잃지 않음), `Map`. `Any`/`Nil`/`Unsafe`/`Vector`/Roblox
 데이터타입은 아직 지원하지 않고 compile 시점에 error 를 냅니다 (TODO).
 
 ### 코덱 조합 규약: 컨테이너는 합성 빌더에 위임, Union 만 예외

@@ -166,12 +166,29 @@ Helper.expectFail(
     "array element constraint check failed at index 1.\n  number too big. maximum allowed value is 10"
 )
 
--- Object 는 모르는 필드를 타입 검사에서 허용하고(확장 객체의 공변성) 제약 검사에서 거부한다.
--- 그래서 선택 필드만 가진 Object 가 union 앞쪽에 있으면, 뒤쪽 분기와 정확히 맞는 값도 앞 분기로
--- 선택된 뒤 제약 검사에서 실패한다. union 에 Object 를 넣을 때 순서를 조심해야 하는 이유다.
-const shadowingUnion =
-    Type.Union(Type.Tuple(Type.Object({ a = Type.Optional(Type.Number()) }), Type.Object({ b = Type.Number() })))
-Helper.expectOk(Type:runtimeTypeCheck(shadowingUnion, { b = 1 }))
-Helper.expectFail(Type:runtimeConstraintCheck(shadowingUnion, { b = 1 }), "object property 'b' is not allowed")
+-- Object 는 모르는 필드를 타입 검사에서 거부하므로, 필드가 모두 선택적인 Object 둘도 어느 순서로든 한 Union 에
+-- 넣을 수 있다. (예전에는 모르는 필드를 제약에서 거부해서, 앞쪽 분기가 항상 선택된 뒤 제약에서 실패했다)
+const optionalA = Type.Object({ a = Type.Optional(Type.Number()) })
+const optionalB = Type.Object({ b = Type.Optional(Type.String()) })
+for _, union in { Type.Union(Type.Tuple(optionalA, optionalB)), Type.Union(Type.Tuple(optionalB, optionalA)) } do
+    for _, value in { { a = 1 }, { b = "x" }, {} } do
+        Helper.expectOk(Type:runtimeTypeCheck(union, value))
+        Helper.expectOk(Type:runtimeConstraintCheck(union, value))
+    end
+    Helper.expectTrue(Type:runtimeTypeCheck(union, { a = 1, b = "x" }) ~= nil, "a value with both props matches neither")
+end
+
+-- 기반 객체와 그것을 확장한 Merge 를 한 Union 에 넣으면, 확장 필드가 있는 값은 Merge 분기로 간다
+const base = Type.Object({ kind = Type.String() })
+const extended = Type.Merge(Type.Tuple(base, Type.Object({ extra = Type.Number() })))
+const baseOrExtended = Type.Union(Type.Tuple(base, extended))
+Helper.expectOk(Type:runtimeTypeCheck(baseOrExtended, { kind = "a", extra = 1 }))
+Helper.expectOk(Type:runtimeConstraintCheck(baseOrExtended, { kind = "a", extra = 1 }))
+Helper.expectOk(Type:runtimeConstraintCheck(baseOrExtended, { kind = "a" }))
+
+-- 확장된 객체를 상위 타입으로 받으려면 allowUnknownProps 를 켠다. 그러면 Union 에서는 다시 앞쪽이 이긴다
+const openBase = Type.Object({ kind = Type.String() }, { allowUnknownProps = true })
+const shadowed = Type.Union(Type.Tuple(openBase, extended))
+Helper.expectOk(Type:runtimeTypeCheck(shadowed, { kind = "a", extra = 1 }))
 
 return true

@@ -18,19 +18,21 @@ Helper.expectOk(Type:runtimeTypeCheck(box, { hello = "", world = 1, ["1aaa"] = 2
 Helper.expectFail(Type:runtimeTypeCheck(box, 123), `table expected for {Type:format(box)}, but got number`)
 Helper.expectFail(Type:runtimeTypeCheck(box, { [1] = "x" }), "objects cannot have non-string keys")
 
--- 알 수 없는 프로퍼티는 타입 검사에서는 무시되고, 제약 검사에서 걸러진다
+-- 모르는 프로퍼티는 타입 검사에서 거부한다. 필드가 더 많은 객체를 이 타입으로 볼지(공변성)는 타입의 문제이기
+-- 때문이다 (Union 이 타입 검사로만 분기를 고르므로, 제약에서 거르면 뒤쪽의 맞는 분기에 닿지 못한다)
 const withExtra = { hello = "", world = 1, ["1aaa"] = 2, extra = true }
-Helper.expectOk(Type:runtimeTypeCheck(box, withExtra))
-Helper.expectFail(Type:runtimeConstraintCheck(box, withExtra), "object property 'extra' is not allowed")
+Helper.expectFail(Type:runtimeTypeCheck(box, withExtra), "object property 'extra' is not allowed")
 
+-- allowUnknownProps 를 켜면 확장된 객체도 이 타입으로 받는다 (모르는 필드는 제약 검사 대상도 아니다)
 const permissive = Type.Object({ hello = Type.String() }, { allowUnknownProps = true })
+Helper.expectOk(Type:runtimeTypeCheck(permissive, { hello = "", extra = true }))
 Helper.expectOk(Type:runtimeConstraintCheck(permissive, { hello = "", extra = true }))
 
 -- optional 프로퍼티는 없어도 required 위반이 아니다
 const withOptional = Type.Object({ hello = Type.String(), maybe = Type.Optional(Type.Number()) })
 Helper.expectOk(Type:runtimeTypeCheck(withOptional, { hello = "" }))
 
--- 확장된(더 많은 프로퍼티를 가진) 값도 타입 검사는 통과한다 - 공변 관계이므로 제약 검사에서 처리한다
+-- 알고 있는 프로퍼티의 제약 위반은 제약 검사에서 걸러진다
 const constraintCheckedBox = Type.Object({ hello = Type.String({ maxLength = 3 }) })
 Helper.expectFail(
     Type:runtimeConstraintCheck(constraintCheckedBox, { hello = "toolong" }),

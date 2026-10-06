@@ -103,7 +103,7 @@ scripts/
       `test/base.luau`) 추가. clone/registerType 격리, 조회 실패 에러, "재귀는 항상 기본 네임스페이스"
       한계를 고정했습니다. 조회 실패 에러 메시지를 코드 스타일에 맞게 소문자 시작으로 바꿨습니다.
 - [x] **컨테이너 타입의 더 깊은 중첩 케이스** — `test/nested.luau` 추가. 들여쓰기 누적(12단계까지),
-      union 속 union, canBeNil 전달, union 분기 선택과 Object 공변성의 상호작용을 고정했습니다.
+      union 속 union, canBeNil 전달, union 분기 선택과 Object 의 모르는 필드 처리(타입 검사에서 거부)의 상호작용을 고정했습니다.
       함께 `test/luauBuild.luau` 로 모든 타입의 출력이 파싱되는지 검사합니다.
 - [x] **Roblox 실환경 검증** — `test/studio/` 로 mock 시나리오를 실제 Roblox 값으로 다시 돌립니다 (Studio MCP,
       `mise run studio-bundle -- <part>`). 세 파트 모두 통과했고, 찾은 src 버그는 위 8번처럼 고쳤습니다.

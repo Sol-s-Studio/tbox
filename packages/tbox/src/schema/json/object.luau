@@ -84,6 +84,15 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
 
         const valueSchema = schema.props[key]
         if not valueSchema then
+            -- 모르는 필드를 허용하느냐는 "필드가 더 많은 객체도 이 타입으로 볼 것인가"(공변성)의 문제라서 제약이
+            -- 아니라 타입의 일부다. 이것을 제약 단계에서 거부하면, Union 이 타입 검사로만 분기를 고르는 탓에
+            -- 필드가 더 적은 앞쪽 Object 분기가 항상 선택되고 제약에서 실패해 뒤쪽의 맞는 분기에 닿지 못한다.
+            -- 확장된 객체를 이 타입으로 받으려면 allowUnknownProps 를 켠다.
+            if not schema.allowUnknownProps then
+                return function()
+                    return `object property '{key}' is not allowed`
+                end
+            end
             continue
         end
         checkedKeys[key] = true
@@ -107,19 +116,11 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
     return nil
 end
 
--- 확장된 TObject 의 경우 상위 TObject 와 공변적(Covariance) 관계를 가지기 때문에
--- 이 경우도 적합한 타입으로 선택되어야합니다. 따라서 확장 TObject 에 대한 에러 처리는 제약 조건 확인입니다.
 const function runtimeConstraintChecker(schema: TObject<any>, value: any): (() -> string)?
     for key: any, innerValue: any in value do
         const valueSchema = schema.props[key]
         if not valueSchema then
-            if not schema.allowUnknownProps then
-                return function()
-                    -- Property '{key}' is not allowed
-                    return `object property '{key}' is not allowed`
-                end
-            end
-            -- 허용된 미지의 프로퍼티는 대응하는 스키마가 없으므로 제약 검사 대상이 아닙니다
+            -- 모르는 필드의 허용 여부는 타입 검사에서 이미 판단했다. 대응하는 스키마가 없으므로 제약 검사 대상도 아니다
             continue
         end
 

@@ -33,11 +33,12 @@ Helper.expectFail(
 
 -- Merge 는 Object 와 동일한 훅(runtimeTypeChecker/runtimeConstraintChecker/...)을 그대로 재사용한다
 Helper.expectFail(
-    Type:runtimeConstraintCheck(mergedObjectTest, { a = 1, b = 1, extra = true }),
+    Type:runtimeTypeCheck(mergedObjectTest, { a = 1, b = 1, extra = true }),
     "object property 'extra' is not allowed"
 )
 
 const permissive = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() })), { allowUnknownProps = true })
+Helper.expectOk(Type:runtimeTypeCheck(permissive, { a = 1, extra = true }))
 Helper.expectOk(Type:runtimeConstraintCheck(permissive, { a = 1, extra = true }))
 
 return true
