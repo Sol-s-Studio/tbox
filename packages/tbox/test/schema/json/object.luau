@@ -59,7 +59,7 @@ Helper.expectOk(Type:runtimeTypeCheck(withOptional, { hello = "" }))
 const constraintCheckedBox = Type.Object({ hello = Type.String({ maxLength = 3 }) })
 Helper.expectFail(
     Type:runtimeConstraintCheck(constraintCheckedBox, { hello = "toolong" }),
-    "object property 'hello' constraint check failed.\n  string too long. maximum allowed length is 3 characters"
+    "object property 'hello' constraint check failed.\n  string too long. maximum allowed length is 3 bytes"
 )
 
 -- 정적 luau 타입으로도 추출된다

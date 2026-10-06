@@ -46,14 +46,16 @@ end
 
 const function runtimeConstraintChecker(schema: TString, value: string): (() -> string)?
     const len = #value
+    -- 길이는 바이트 단위(#)다. Roblox 의 문자열 제한(DataStore, 원격 등)도 바이트 기준이라 그대로 두고, 메시지에
+    -- "characters" 라고 쓰던 것을 바로잡는다 — 한글 한 글자는 3바이트라 글자 수와 다르다 (리뷰 A1-07)
     if schema.maxLength and len > schema.maxLength then
         return function()
-            return `string too long. maximum allowed length is {schema.maxLength} characters`
+            return `string too long. maximum allowed length is {schema.maxLength} bytes`
         end
     end
     if schema.minLength and len < schema.minLength then
         return function()
-            return `string too short. minimum allowed length is {schema.minLength} characters`
+            return `string too short. minimum allowed length is {schema.minLength} bytes`
         end
     end
     if schema.validUtf8Only then
