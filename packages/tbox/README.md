@@ -67,7 +67,8 @@ local Material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = 
 
 ### 원격(RemoteEvent) 페이로드를 검증할 때
 
-- `Type.Number({ min = 0 })` 는 `-0` 을 받습니다 (`-0 == 0`). 나눗셈의 부호가 중요하면 직접 확인하세요.
+- 숫자의 `min`/`max` 는 수학적 정의역이라 `Type.Number({ min = 0 })` 는 `math.huge` 도 받습니다. 유한한 수만 받으려면
+  `notInf = true`(또는 `isFinite = true`)를 함께 주세요. `-0` 도 받습니다 (`-0 == 0`).
 - `allowUnknownProps = true` 인 Object 는 정의하지 않은 필드가 **값에 그대로 남은 채** 통과합니다 (정적 타입에는 없음).
   검증한 값을 그대로 다른 테이블에 병합하지 말고 필요한 필드만 꺼내 쓰세요.
 - `Type.String()` 은 NUL 등 임의의 바이트를 받습니다. 사용자 텍스트라면 `validUtf8Only` 와 길이 제한을 함께 두세요.
