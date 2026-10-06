@@ -95,6 +95,12 @@ const _unsafeWithoutType = Type.Unsafe({ luauType = "number" }) --! expect-error
 const _schemaAsBase: Type.TSchema = Type.Number()
 const _notASchema: Type.TSchema = 1 --! expect-error
 
+-- 복제한 네임스페이스도 팩토리의 타입을 유지한다 (리뷰 A2-06)
+const cloned = Type:clone("Cloned")
+const clonedNumber = cloned.Number()
+const _clonedOk: Type.Static<typeof(clonedNumber)> = 1
+const _clonedBad: Type.Static<typeof(clonedNumber)> = "x" --! expect-error
+
 -- Roblox 데이터타입 -------------------------------------------------------------------------------
 
 const vector3 = Type.Vector3()

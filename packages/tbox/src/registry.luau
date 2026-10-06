@@ -16,7 +16,8 @@ export type TypeNamespace = {
     canBeNil: (self: TypeNamespace, schema: Base.TSchema) -> boolean,
     inspectInner: (self: TypeNamespace, schema: Base.TSchema) -> { Base.TSchema }?,
     registerType: <FactoryFunction>(ns: TypeNamespace, typeDef: Base.TypeDef<FactoryFunction>) -> TypeNamespace,
-    clone: (self: TypeNamespace, newName: string) -> TypeNamespace,
+    -- 제네릭으로 받아 그대로 돌려줘야 Type:clone(...) 의 결과에서도 Type.String 같은 팩토리의 타입이 유지된다 (리뷰 A2-06)
+    clone: <Namespace>(self: Namespace, newName: string) -> Namespace,
     namespaceName: string,
 }
 
@@ -69,17 +70,21 @@ end
 
 const function registerType<FactoryFunction>(self: TypeNamespace, typeDef: Base.TypeDef<FactoryFunction>): TypeNamespace
     const nsInternal = self :: TypeNamespaceInternal
+    -- 팩토리는 네임스페이스에 타입 이름으로 노출되므로, format/clone/Tuple 같은 멤버와 이름이 같으면 그 멤버를 조용히
+    -- 덮어써 네임스페이스가 망가진다 (리뷰 A1-16). 이미 등록된 타입을 같은 이름으로 다시 등록하는 것은 허용한다.
+    if (self :: any)[typeDef.typeName] ~= nil and nsInternal._types[typeDef.typeName] == nil then
+        error(`type name '{typeDef.typeName}' collides with a member of type namespace '{self.namespaceName}'`, 2)
+    end
     (self :: any)[typeDef.typeName] = typeDef.factoryFunc
     nsInternal._types[typeDef.typeName] = typeDef
     return self
 end
 
-const function clone(self: TypeNamespace, newName: string): TypeNamespace
-    const cloned = table.clone(self)
-    const nsInternal = cloned :: TypeNamespaceInternal
-    nsInternal._types = table.clone(nsInternal._types)
+const function clone<Namespace>(self: Namespace, newName: string): Namespace
+    const cloned = table.clone(self :: any)
+    cloned._types = table.clone(cloned._types)
     cloned.namespaceName = newName
-    return cloned
+    return cloned :: Namespace
 end
 
 const function newNamespace(namespaceName: string): TypeNamespace

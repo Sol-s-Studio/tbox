@@ -142,6 +142,23 @@ overridden:registerType(Base.TypeDefFactory("Number", Type.Number, {
 Helper.expectEqual(overridden:luauBuild(Type.Number()), "OverriddenNumber")
 Helper.expectEqual(Type:luauBuild(Type.Number()), "number")
 
+-- 네임스페이스 멤버와 같은 이름으로는 등록할 수 없다 (덮어쓰면 그 멤버가 망가진다)
+for _, memberName in { "format", "clone", "registerType", "namespaceName", "_types", "Tuple", "Base" } do
+    Helper.expectError(function()
+        Type:clone("Collision"):registerType(Base.TypeDefFactory(memberName, Foo, {
+            runtimeTypeChecker = function(_schema: any, _value: any): (() -> string)?
+                return nil
+            end,
+            luauBuilder = function(_schema: any): string
+                return ""
+            end,
+            formatter = function(_schema: any): string
+                return ""
+            end,
+        }))
+    end, `type name '{memberName}' collides with a member of type namespace 'Collision'`)
+end
+
 ----------------------------------------------------------------------------------------------------
 -- 공개 API 로 커스텀 타입 만들기
 ----------------------------------------------------------------------------------------------------
