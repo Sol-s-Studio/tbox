@@ -79,13 +79,13 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
 
     if schema.maxKeypoints and count > schema.maxKeypoints then
         return function()
-            return `NumberSequence has too many keypoints. maximum allowed count is {schema.maxKeypoints}`
+            return `too many keypoints. maximum allowed keypoint count is {schema.maxKeypoints}`
         end
     end
 
     if schema.minKeypoints and count < schema.minKeypoints then
         return function()
-            return `NumberSequence has too few keypoints. minimum allowed count is {schema.minKeypoints}`
+            return `too few keypoints. minimum allowed keypoint count is {schema.minKeypoints}`
         end
     end
 
@@ -94,26 +94,26 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
     if schema.strictKeypointOrder then
         if count < 2 then
             return function()
-                return `NumberSequence must have at least 2 keypoints, but got {count}`
+                return `number sequence must have at least 2 keypoints, but got {count}`
             end
         end
 
         if keypoints[1].Time ~= 0 then
             return function()
-                return `NumberSequence first keypoint Time must be 0, but got {keypoints[1].Time}`
+                return `first keypoint time must be 0, but got {keypoints[1].Time}`
             end
         end
 
         if keypoints[count].Time ~= 1 then
             return function()
-                return `NumberSequence last keypoint Time must be 1, but got {keypoints[count].Time}`
+                return `last keypoint time must be 1, but got {keypoints[count].Time}`
             end
         end
 
         for index = 2, count do
             if keypoints[index].Time < keypoints[index - 1].Time then
                 return function()
-                    return `NumberSequence keypoints must have non-decreasing Time, but keypoint {index} has Time {keypoints[index].Time} which is less than keypoint {index - 1}'s Time {keypoints[index - 1].Time}`
+                    return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1} ({keypoints[index].Time} < {keypoints[index - 1].Time})`
                 end
             end
         end
@@ -126,31 +126,31 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
         -- 그 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책)
         if (schema.minValue or schema.maxValue) and keypoint.Value ~= keypoint.Value then
             return function()
-                return `NumberSequence keypoint {index} Value must not be nan`
+                return `keypoint {index} value must not be nan`
             end
         end
 
         if schema.maxEnvelope and keypoint.Envelope ~= keypoint.Envelope then
             return function()
-                return `NumberSequence keypoint {index} Envelope must not be nan`
+                return `keypoint {index} envelope must not be nan`
             end
         end
 
         if schema.maxValue and keypoint.Value > Util.toFloat32(schema.maxValue) then
             return function()
-                return `NumberSequence keypoint {index} Value too big. maximum allowed value is {schema.maxValue}`
+                return `keypoint {index} value too big. maximum allowed value is {schema.maxValue}`
             end
         end
 
         if schema.minValue and keypoint.Value < Util.toFloat32(schema.minValue) then
             return function()
-                return `NumberSequence keypoint {index} Value too small. minimum allowed value is {schema.minValue}`
+                return `keypoint {index} value too small. minimum allowed value is {schema.minValue}`
             end
         end
 
         if schema.maxEnvelope and keypoint.Envelope > Util.toFloat32(schema.maxEnvelope) then
             return function()
-                return `NumberSequence keypoint {index} Envelope too big. maximum allowed value is {schema.maxEnvelope}`
+                return `keypoint {index} envelope too big. maximum allowed value is {schema.maxEnvelope}`
             end
         end
     end

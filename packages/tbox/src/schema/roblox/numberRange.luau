@@ -49,7 +49,7 @@ const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange
     -- 엔진이 Min <= Max 를 이미 보장하므로 순서 검사는 하지 않는다
     if schema.disallowEmpty and value.Min == value.Max then
         return function()
-            return `NumberRange must not be empty. Min and Max must not be equal`
+            return `range must not be empty. min and max must not be equal`
         end
     end
 
@@ -59,38 +59,38 @@ const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange
     const hasSpanBound = schema.minSpan or schema.maxSpan
     if (schema.min or hasSpanBound) and value.Min ~= value.Min then
         return function()
-            return `NumberRange.Min must not be nan`
+            return `min must not be nan`
         end
     end
 
     if (schema.max or hasSpanBound) and value.Max ~= value.Max then
         return function()
-            return `NumberRange.Max must not be nan`
+            return `max must not be nan`
         end
     end
 
     if schema.max and value.Max > Util.toFloat32(schema.max) then
         return function()
-            return `NumberRange.Max too big. maximum allowed value is {schema.max}`
+            return `max too big. maximum allowed max is {schema.max}`
         end
     end
 
     if schema.min and value.Min < Util.toFloat32(schema.min) then
         return function()
-            return `NumberRange.Min too small. minimum allowed value is {schema.min}`
+            return `min too small. minimum allowed min is {schema.min}`
         end
     end
 
     const span = value.Max - value.Min
     if schema.maxSpan and span > Util.toFloat32(schema.maxSpan) then
         return function()
-            return `NumberRange too wide. maximum allowed span (Max - Min) is {schema.maxSpan}`
+            return `range too wide. maximum allowed span (max - min) is {schema.maxSpan}`
         end
     end
 
     if schema.minSpan and span < Util.toFloat32(schema.minSpan) then
         return function()
-            return `NumberRange too narrow. minimum allowed span (Max - Min) is {schema.minSpan}`
+            return `range too narrow. minimum allowed span (max - min) is {schema.minSpan}`
         end
     end
 

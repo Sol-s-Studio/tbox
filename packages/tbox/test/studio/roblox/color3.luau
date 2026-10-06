@@ -21,7 +21,7 @@ Helper.expectOk(Common.check(schema, Color3.fromHSV(0.9, 1, 1)))
 -- Color3.new 는 0~1 범위 밖 값과 nan 을 그대로 저장한다 (Studio 에서 확인: Color3.new(1.5, 0, 0).R == 1.5)
 Helper.expectFail(Common.check(schema, Color3.new(1.5, 0, 0)), "color components must be within 0 and 1")
 Helper.expectFail(Common.check(schema, Color3.new(0, 0, -0.5)), "color components must be within 0 and 1")
-Helper.expectFail(Common.check(schema, Color3.new(0 / 0, 0, 0)), "nan is not allowed")
+Helper.expectFail(Common.check(schema, Color3.new(0 / 0, 0, 0)), "r component must not be nan")
 
 -- min/max 도 실제 Color3 로 준다. 성분이 32비트 float 로 저장되는 점은 옵션 쪽도 똑같이 적용되므로 비교가 어긋나지 않는다
 const bounded = Type.Color3({ min = Color3.new(0, 0, 0), max = Color3.new(0.5, 0.5, 0.5) })

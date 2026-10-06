@@ -15,24 +15,15 @@ Helper.expectFail(
 const schema = Type.NumberRange({ min = 0, max = 10, minSpan = 1, maxSpan = 5, disallowEmpty = true })
 
 Helper.expectOk(Common.check(schema, NumberRange.new(1, 4)))
-Helper.expectFail(
-    Common.check(schema, NumberRange.new(5, 5)),
-    "NumberRange must not be empty. Min and Max must not be equal"
-)
+Helper.expectFail(Common.check(schema, NumberRange.new(5, 5)), "range must not be empty. min and max must not be equal")
 -- 인자 하나짜리 생성자는 Min == Max 인 빈 범위다
-Helper.expectFail(
-    Common.check(schema, NumberRange.new(5)),
-    "NumberRange must not be empty. Min and Max must not be equal"
-)
-Helper.expectFail(Common.check(schema, NumberRange.new(1, 11)), "NumberRange.Max too big. maximum allowed value is 10")
-Helper.expectFail(Common.check(schema, NumberRange.new(-1, 1)), "NumberRange.Min too small. minimum allowed value is 0")
-Helper.expectFail(
-    Common.check(schema, NumberRange.new(1, 7)),
-    "NumberRange too wide. maximum allowed span (Max - Min) is 5"
-)
+Helper.expectFail(Common.check(schema, NumberRange.new(5)), "range must not be empty. min and max must not be equal")
+Helper.expectFail(Common.check(schema, NumberRange.new(1, 11)), "max too big. maximum allowed max is 10")
+Helper.expectFail(Common.check(schema, NumberRange.new(-1, 1)), "min too small. minimum allowed min is 0")
+Helper.expectFail(Common.check(schema, NumberRange.new(1, 7)), "range too wide. maximum allowed span (max - min) is 5")
 Helper.expectFail(
     Common.check(schema, NumberRange.new(1, 1.5)),
-    "NumberRange too narrow. minimum allowed span (Max - Min) is 1"
+    "range too narrow. minimum allowed span (max - min) is 1"
 )
 
 -- Min > Max 는 엔진이 생성 시점에 거부한다 (src 가 순서 검사를 하지 않는 근거)

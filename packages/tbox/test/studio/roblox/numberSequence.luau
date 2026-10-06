@@ -32,20 +32,20 @@ Helper.expectOk(Common.check(schema, sequence({ { 0, 0 }, { 1, 1 } })))
 Helper.expectOk(Common.check(schema, NumberSequence.new(0, 1)))
 Helper.expectFail(
     Common.check(schema, sequence({ { 0, 0 }, { 0.25, 0 }, { 0.5, 0 }, { 1, 0 } })),
-    "NumberSequence has too many keypoints. maximum allowed count is 3"
+    "too many keypoints. maximum allowed keypoint count is 3"
 )
 Helper.expectFail(
     Common.check(schema, sequence({ { 0, 0 }, { 1, 2 } })),
-    "NumberSequence keypoint 2 Value too big. maximum allowed value is 1"
+    "keypoint 2 value too big. maximum allowed value is 1"
 )
 Helper.expectFail(
     Common.check(schema, sequence({ { 0, -1 }, { 1, 1 } })),
-    "NumberSequence keypoint 1 Value too small. minimum allowed value is 0"
+    "keypoint 1 value too small. minimum allowed value is 0"
 )
 -- 첫 키포인트의 봉투도 시퀀스 안에서 그대로 보존된다 (Studio 에서 확인)
 Helper.expectFail(
     Common.check(schema, sequence({ { 0, 0, 0.5 }, { 1, 1 } })),
-    "NumberSequence keypoint 1 Envelope too big. maximum allowed value is 0.2"
+    "keypoint 1 envelope too big. maximum allowed value is 0.2"
 )
 
 -- mock 의 "키포인트 1개" 시나리오는 엔진이 생성 시점에 거부한다. minKeypoints 를 올려 같은 분기를 태운다.
@@ -54,7 +54,7 @@ Helper.expectError(function()
 end, "NumberSequence: requires at least 2 keypoints")
 Helper.expectFail(
     Common.check(Type.NumberSequence({ minKeypoints = 3 }), NumberSequence.new(0, 1)),
-    "NumberSequence has too few keypoints. minimum allowed count is 3"
+    "too few keypoints. minimum allowed keypoint count is 3"
 )
 
 -- 시퀀스 안에서는 음수 봉투를 엔진이 거부한다 (단독 NumberSequenceKeypoint 는 허용)

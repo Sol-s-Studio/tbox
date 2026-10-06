@@ -43,7 +43,7 @@ const metal = mockEnumItem("MockMaterial", "Metal")
 Helper.expectOk(Type:runtimeConstraintCheck(restricted, plastic))
 Helper.expectFail(
     Type:runtimeConstraintCheck(restricted, metal),
-    `EnumItem must be one of [{tostring(plastic)}, {tostring(wood)}], but got {tostring(metal)}`
+    `enum item must be one of [{tostring(plastic)}, {tostring(wood)}], but got {tostring(metal)}`
 )
 
 return true

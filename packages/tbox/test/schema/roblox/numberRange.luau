@@ -14,23 +14,20 @@ const schema = Type.NumberRange({ min = 0, max = 10, minSpan = 1, maxSpan = 5, d
 Helper.expectOk(Def.runtimeConstraintChecker(schema, { Min = 1, Max = 4 }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Min = 5, Max = 5 }),
-    "NumberRange must not be empty. Min and Max must not be equal"
+    "range must not be empty. min and max must not be equal"
 )
-Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, { Min = 1, Max = 11 }),
-    "NumberRange.Max too big. maximum allowed value is 10"
-)
+Helper.expectFail(Def.runtimeConstraintChecker(schema, { Min = 1, Max = 11 }), "max too big. maximum allowed max is 10")
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Min = -1, Max = 1 }),
-    "NumberRange.Min too small. minimum allowed value is 0"
+    "min too small. minimum allowed min is 0"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Min = 1, Max = 7 }),
-    "NumberRange too wide. maximum allowed span (Max - Min) is 5"
+    "range too wide. maximum allowed span (max - min) is 5"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Min = 1, Max = 1.5 }),
-    "NumberRange too narrow. minimum allowed span (Max - Min) is 1"
+    "range too narrow. minimum allowed span (max - min) is 1"
 )
 
 -- 실제 Min/Max 는 float32 로 저장된다 (NumberRange.new(0, 0.1).Max == 0.10000000149011612). 경계를 float32 로
@@ -39,27 +36,27 @@ const tight = Type.NumberRange({ min = 0.1, max = 0.1 })
 Helper.expectOk(Def.runtimeConstraintChecker(tight, { Min = Util.toFloat32(0.1), Max = Util.toFloat32(0.1) }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(tight, { Min = Util.toFloat32(0.1), Max = Util.toFloat32(0.1) + 1e-8 }),
-    "NumberRange.Max too big. maximum allowed value is 0.1"
+    "max too big. maximum allowed max is 0.1"
 )
 
 -- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 필드를 비교하는 옵션이 있으면 notNan 없이도 거부한다
 const nan = 0 / 0
 Helper.expectFail(
     Def.runtimeConstraintChecker(Type.NumberRange({ min = 0 }), { Min = nan, Max = 1 }),
-    "NumberRange.Min must not be nan"
+    "min must not be nan"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(Type.NumberRange({ max = 10 }), { Min = 0, Max = nan }),
-    "NumberRange.Max must not be nan"
+    "max must not be nan"
 )
 -- 폭(Max - Min)은 양 끝 모두에 의존하므로 폭 경계만 있어도 Min, Max 를 모두 본다
 Helper.expectFail(
     Def.runtimeConstraintChecker(Type.NumberRange({ maxSpan = 5 }), { Min = nan, Max = 1 }),
-    "NumberRange.Min must not be nan"
+    "min must not be nan"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(Type.NumberRange({ minSpan = 1 }), { Min = 0, Max = nan }),
-    "NumberRange.Max must not be nan"
+    "max must not be nan"
 )
 -- 경계가 없는 필드의 NaN 은 그대로 통과한다 (number.luau 와 같은 정책)
 Helper.expectOk(Def.runtimeConstraintChecker(Type.NumberRange({ min = 0 }), { Min = 0, Max = nan }))

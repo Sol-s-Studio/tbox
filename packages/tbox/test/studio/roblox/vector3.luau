@@ -20,8 +20,8 @@ Helper.expectOk(Common.check(Type.Vector3(), vector.create(1, 2, 2)))
 const schema = Type.Vector3({ maxMagnitude = 10, minMagnitude = 1 })
 
 Helper.expectOk(Common.check(schema, Vector3.new(1, 2, 2)))
-Helper.expectFail(Common.check(schema, Vector3.new(100, 0, 0)), "Vector3 too long. maximum allowed magnitude is 10")
-Helper.expectFail(Common.check(schema, Vector3.new(0.1, 0, 0)), "Vector3 too short. minimum allowed magnitude is 1")
+Helper.expectFail(Common.check(schema, Vector3.new(100, 0, 0)), "vector too long. maximum allowed magnitude is 10")
+Helper.expectFail(Common.check(schema, Vector3.new(0.1, 0, 0)), "vector too short. minimum allowed magnitude is 1")
 
 const strict = Type.Vector3({ integerOnly = true, notNan = true })
 Helper.expectOk(Common.check(strict, Vector3.new(1, 2, 2)))

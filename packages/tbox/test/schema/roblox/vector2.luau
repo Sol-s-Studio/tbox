@@ -20,11 +20,11 @@ const schema = Type.Vector2({ maxMagnitude = 10, minMagnitude = 1 })
 Helper.expectOk(Def.runtimeConstraintChecker(schema, mockVector2(3, 4)))
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, mockVector2(100, 0)),
-    "Vector2 too long. maximum allowed magnitude is 10"
+    "vector too long. maximum allowed magnitude is 10"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, mockVector2(0.1, 0)),
-    "Vector2 too short. minimum allowed magnitude is 1"
+    "vector too short. minimum allowed magnitude is 1"
 )
 
 const strict = Type.Vector2({ integerOnly = true, notNan = true })

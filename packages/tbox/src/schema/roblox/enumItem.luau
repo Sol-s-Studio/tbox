@@ -82,7 +82,7 @@ const function runtimeConstraintChecker(schema: TEnumItem<any>, value: any): (()
             for _, item in schema.allowedItems do
                 table.insert(names, tostring(item))
             end
-            return `EnumItem must be one of [{table.concat(names, ", ")}], but got {tostring(value)}`
+            return `enum item must be one of [{table.concat(names, ", ")}], but got {tostring(value)}`
         end
     end
     return nil

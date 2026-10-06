@@ -61,7 +61,7 @@ Common.withInstances(function(make)
             .. "  branch 1: Instance of class 'BasePart' (or subclass) expected, but got 'Folder'\n"
             .. "  branch 2: Instance of class 'Model' (or subclass) expected, but got 'Folder'"
     )
-    Helper.expectFail(Common.check(partOrModel, wedge), "Instance name 'Wedge' does not match pattern '^Part%d+$'")
+    Helper.expectFail(Common.check(partOrModel, wedge), "instance name 'Wedge' does not match pattern '^Part%d+$'")
 end)
 
 -- nameMatch / requiredChildren 을 실제 자식 트리로 확인한다
@@ -74,10 +74,10 @@ Common.withInstances(function(make)
 
     const badName = make("Part", "NotAPart")
     make("Highlight", "Highlight", badName)
-    Helper.expectFail(Common.check(constrained, badName), "Instance name 'NotAPart' does not match pattern '^Part%d+$'")
+    Helper.expectFail(Common.check(constrained, badName), "instance name 'NotAPart' does not match pattern '^Part%d+$'")
 
     const noChild = make("Part", "Part2")
-    Helper.expectFail(Common.check(constrained, noChild), "Instance is missing required child 'Highlight'")
+    Helper.expectFail(Common.check(constrained, noChild), "instance is missing required child 'Highlight'")
 
     -- requiredChildren 은 FindFirstChild(name) 만 보므로 이름만 같으면 클래스는 따지지 않고,
     -- 손자(재귀)는 보지 않는다
@@ -88,7 +88,7 @@ Common.withInstances(function(make)
     const grandChild = make("Part", "Part4")
     const middle = make("Folder", "Middle", grandChild)
     make("Highlight", "Highlight", middle)
-    Helper.expectFail(Common.check(constrained, grandChild), "Instance is missing required child 'Highlight'")
+    Helper.expectFail(Common.check(constrained, grandChild), "instance is missing required child 'Highlight'")
 end)
 
 return true

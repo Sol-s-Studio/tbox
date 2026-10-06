@@ -51,7 +51,7 @@ Helper.expectOk(Common.check(restricted, Enum.Material.Plastic))
 Helper.expectOk(Common.check(restricted, Enum.Material.Wood))
 Helper.expectFail(
     Common.check(restricted, Enum.Material.Metal),
-    "EnumItem must be one of [Enum.Material.Plastic, Enum.Material.Wood], but got Enum.Material.Metal"
+    "enum item must be one of [Enum.Material.Plastic, Enum.Material.Wood], but got Enum.Material.Metal"
 )
 -- FromName / FromValue 로 다시 찾은 항목도 같은 값으로 비교된다 (EnumItem 은 == 로 동일성 비교 가능)
 Helper.expectOk(Common.check(restricted, Enum.Material:FromName("Wood")))

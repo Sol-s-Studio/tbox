@@ -108,7 +108,7 @@ const function runtimeConstraintChecker(schema: TVector2, value: Vector2): (() -
         end
         if (magnitude :: number) > Util.toFloat32(schema.maxMagnitude) then
             return function()
-                return `Vector2 too long. maximum allowed magnitude is {schema.maxMagnitude}`
+                return `vector too long. maximum allowed magnitude is {schema.maxMagnitude}`
             end
         end
     end
@@ -118,7 +118,7 @@ const function runtimeConstraintChecker(schema: TVector2, value: Vector2): (() -
         end
         if (magnitude :: number) < Util.toFloat32(schema.minMagnitude) then
             return function()
-                return `Vector2 too short. minimum allowed magnitude is {schema.minMagnitude}`
+                return `vector too short. minimum allowed magnitude is {schema.minMagnitude}`
             end
         end
     end

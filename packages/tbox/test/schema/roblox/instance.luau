@@ -41,11 +41,11 @@ end
 Helper.expectOk(Type:runtimeConstraintCheck(constrained, mockInstance("Part", "Part1", isBasePart, { "Highlight" })))
 Helper.expectFail(
     Type:runtimeConstraintCheck(constrained, mockInstance("Part", "NotAPart", isBasePart, { "Highlight" })),
-    "Instance name 'NotAPart' does not match pattern '^Part%d+$'"
+    "instance name 'NotAPart' does not match pattern '^Part%d+$'"
 )
 Helper.expectFail(
     Type:runtimeConstraintCheck(constrained, mockInstance("Part", "Part1", isBasePart, {})),
-    "Instance is missing required child 'Highlight'"
+    "instance is missing required child 'Highlight'"
 )
 
 -- className 은 luauBuild 에 그대로 들어가므로 평범한 식별자만 받는다

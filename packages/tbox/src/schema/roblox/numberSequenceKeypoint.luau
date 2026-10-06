@@ -61,49 +61,49 @@ const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: 
     -- 이미 NaN 을 거부하므로 조건에 넣지 않는다.
     if (schema.minTime or schema.maxTime) and value.Time ~= value.Time then
         return function()
-            return `NumberSequenceKeypoint.Time must not be nan`
+            return `time must not be nan`
         end
     end
 
     if (schema.minValue or schema.maxValue) and value.Value ~= value.Value then
         return function()
-            return `NumberSequenceKeypoint.Value must not be nan`
+            return `value must not be nan`
         end
     end
 
     if (schema.minEnvelope or schema.maxEnvelope) and value.Envelope ~= value.Envelope then
         return function()
-            return `NumberSequenceKeypoint.Envelope must not be nan`
+            return `envelope must not be nan`
         end
     end
 
     if schema.maxTime and value.Time > Util.toFloat32(schema.maxTime) then
         return function()
-            return `NumberSequenceKeypoint.Time too big. maximum allowed value is {schema.maxTime}`
+            return `time too big. maximum allowed time is {schema.maxTime}`
         end
     end
 
     if schema.minTime and value.Time < Util.toFloat32(schema.minTime) then
         return function()
-            return `NumberSequenceKeypoint.Time too small. minimum allowed value is {schema.minTime}`
+            return `time too small. minimum allowed time is {schema.minTime}`
         end
     end
 
     if schema.maxValue and value.Value > Util.toFloat32(schema.maxValue) then
         return function()
-            return `NumberSequenceKeypoint.Value too big. maximum allowed value is {schema.maxValue}`
+            return `value too big. maximum allowed value is {schema.maxValue}`
         end
     end
 
     if schema.minValue and value.Value < Util.toFloat32(schema.minValue) then
         return function()
-            return `NumberSequenceKeypoint.Value too small. minimum allowed value is {schema.minValue}`
+            return `value too small. minimum allowed value is {schema.minValue}`
         end
     end
 
     if schema.maxEnvelope and value.Envelope > Util.toFloat32(schema.maxEnvelope) then
         return function()
-            return `NumberSequenceKeypoint.Envelope too big. maximum allowed value is {schema.maxEnvelope}`
+            return `envelope too big. maximum allowed envelope is {schema.maxEnvelope}`
         end
     end
 
@@ -111,13 +111,13 @@ const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: 
     -- 시퀀스에 넣을 키포인트를 받는다면 minEnvelope = 0 으로 미리 걸러낼 수 있다
     if schema.minEnvelope and value.Envelope < Util.toFloat32(schema.minEnvelope) then
         return function()
-            return `NumberSequenceKeypoint.Envelope too small. minimum allowed value is {schema.minEnvelope}`
+            return `envelope too small. minimum allowed envelope is {schema.minEnvelope}`
         end
     end
 
     if schema.envelopeMustBeZero and value.Envelope ~= 0 then
         return function()
-            return `NumberSequenceKeypoint.Envelope must be zero, but got {value.Envelope}`
+            return `envelope must be zero, but got {value.Envelope}`
         end
     end
 

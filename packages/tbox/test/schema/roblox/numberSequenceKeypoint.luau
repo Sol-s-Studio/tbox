@@ -23,23 +23,23 @@ const schema = Type.NumberSequenceKeypoint({
 Helper.expectOk(Def.runtimeConstraintChecker(schema, { Time = 0.5, Value = 0.5, Envelope = 0 }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Time = 0.9, Value = 0.5, Envelope = 0 }),
-    "NumberSequenceKeypoint.Time too big. maximum allowed value is 0.8"
+    "time too big. maximum allowed time is 0.8"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Time = 0.1, Value = 0.5, Envelope = 0 }),
-    "NumberSequenceKeypoint.Time too small. minimum allowed value is 0.2"
+    "time too small. minimum allowed time is 0.2"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Time = 0.5, Value = 2, Envelope = 0 }),
-    "NumberSequenceKeypoint.Value too big. maximum allowed value is 1"
+    "value too big. maximum allowed value is 1"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Time = 0.5, Value = -1, Envelope = 0 }),
-    "NumberSequenceKeypoint.Value too small. minimum allowed value is 0"
+    "value too small. minimum allowed value is 0"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(schema, { Time = 0.5, Value = 0.5, Envelope = 0.5 }),
-    "NumberSequenceKeypoint.Envelope too big. maximum allowed value is 0.1"
+    "envelope too big. maximum allowed envelope is 0.1"
 )
 
 -- 음수 봉투는 단독 키포인트로는 만들어지지만 NumberSequence.new 가 거부한다. minEnvelope = 0 으로 미리 걸러낸다
@@ -47,7 +47,7 @@ const nonNegativeEnvelope = Type.NumberSequenceKeypoint({ minEnvelope = 0 })
 Helper.expectOk(Def.runtimeConstraintChecker(nonNegativeEnvelope, { Time = 0, Value = 0, Envelope = 0 }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(nonNegativeEnvelope, { Time = 0, Value = 0, Envelope = -0.5 }),
-    "NumberSequenceKeypoint.Envelope too small. minimum allowed value is 0"
+    "envelope too small. minimum allowed envelope is 0"
 )
 -- 다른 float32 경계처럼 옵션을 float32 로 반올림해 비교한다. 0.7 로 만든 봉투는 float32 로 0.69999998… 로 저장되어
 -- 0.7 보다 작지만, minEnvelope = 0.7 을 통과해야 한다
@@ -63,7 +63,7 @@ const zeroEnvelope = Type.NumberSequenceKeypoint({ envelopeMustBeZero = true })
 Helper.expectOk(Def.runtimeConstraintChecker(zeroEnvelope, { Time = 0, Value = 0, Envelope = 0 }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(zeroEnvelope, { Time = 0, Value = 0, Envelope = 0.2 }),
-    "NumberSequenceKeypoint.Envelope must be zero, but got 0.2"
+    "envelope must be zero, but got 0.2"
 )
 
 -- NaN 과의 비교는 항상 거짓이라 경계를 그대로 통과했었다. 그 필드에 경계가 있으면 notNan 없이도 거부한다
@@ -73,25 +73,25 @@ Helper.expectFail(
         Type.NumberSequenceKeypoint({ maxTime = 0.8 }),
         { Time = nan, Value = 0, Envelope = 0 }
     ),
-    "NumberSequenceKeypoint.Time must not be nan"
+    "time must not be nan"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(Type.NumberSequenceKeypoint({ minValue = 0 }), { Time = 0, Value = nan, Envelope = 0 }),
-    "NumberSequenceKeypoint.Value must not be nan"
+    "value must not be nan"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(
         Type.NumberSequenceKeypoint({ maxEnvelope = 0.1 }),
         { Time = 0, Value = 0, Envelope = nan }
     ),
-    "NumberSequenceKeypoint.Envelope must not be nan"
+    "envelope must not be nan"
 )
 Helper.expectFail(
     Def.runtimeConstraintChecker(
         Type.NumberSequenceKeypoint({ minEnvelope = 0 }),
         { Time = 0, Value = 0, Envelope = nan }
     ),
-    "NumberSequenceKeypoint.Envelope must not be nan"
+    "envelope must not be nan"
 )
 -- 경계가 없는 필드의 NaN 은 그대로 통과한다 (number.luau 와 같은 정책)
 Helper.expectOk(

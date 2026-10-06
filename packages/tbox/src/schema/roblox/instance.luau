@@ -104,7 +104,7 @@ const function runtimeConstraintChecker(schema: TInstance<any>, value: any): (()
         end
         if not matched then
             return function()
-                return `Instance name '{value.Name}' does not match pattern '{nameMatch}'`
+                return `instance name '{value.Name}' does not match pattern '{nameMatch}'`
             end
         end
     end
@@ -113,7 +113,7 @@ const function runtimeConstraintChecker(schema: TInstance<any>, value: any): (()
         for _, name in schema.requiredChildren do
             if not value:FindFirstChild(name) then
                 return function()
-                    return `Instance is missing required child '{name}'`
+                    return `instance is missing required child '{name}'`
                 end
             end
         end
