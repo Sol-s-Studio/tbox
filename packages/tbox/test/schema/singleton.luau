@@ -24,9 +24,9 @@ Helper.expectError(function()
     (Type.Singleton :: any)(0 / 0)
 end, "singleton value must not be nan, because nan never equals anything")
 
--- 숫자 싱글톤은 Luau 타입으로 표현할 수 없어 luauBuild 는 unknown 이지만, 메시지와 format 에는 값을 보여준다
-const five = (Type.Singleton :: any)(5)
-Helper.expectEqual(Type:luauBuild(five), "unknown")
+-- 숫자 싱글톤은 Luau 에 숫자 리터럴 타입이 없어 luauBuild 는 number 로 넓혀지지만, 메시지와 format 에는 값을 보여준다
+const five = Type.Singleton(5)
+Helper.expectEqual(Type:luauBuild(five), "number")
 Helper.expectEqual(Type:format(five), "TSingleton<5>")
 Helper.expectFail(Type:runtimeTypeCheck(five, 6), "5 expected, but got 6")
 Helper.expectFail(Type:runtimeTypeCheck(schema, {}), `"hello" expected, but got table`)

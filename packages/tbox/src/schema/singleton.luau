@@ -12,6 +12,11 @@ export type TSingleton<ConstType> =
 export type TSingletonOptions = Types.Merge<{}, Base.TSchemaOptions>
 
 type function CheckIsSingleton(ty: type): type
+    -- Luau 에는 숫자 리터럴 타입이 없어 `1 :: 1` 같은 캐스트를 쓸 수 없다. 숫자 싱글톤은 정적 타입을 number 로 넓히고
+    -- 정확한 값은 런타임 검사에 맡긴다 (예전에는 never 가 되어 해결할 수 없는 타입 에러가 났다, agy adversary B-1)
+    if ty:is("number") then
+        return types.number
+    end
     if not ty:is("singleton") then
         print(
             'Singleton<T>(T, ...): singleton typebox target \'T\' must be singleton type.\nNote: You must cast runtime value to singleton type. try Singleton("test" :: "test")'
@@ -42,6 +47,9 @@ const function luauBuilder(schema: TSingleton<any>): string
         return `"{Util.escapeLuauString(schema.value :: string)}"`
     elseif schema.valueType == "boolean" then
         return tostring(schema.value)
+    elseif schema.valueType == "number" then
+        -- 숫자 리터럴 타입이 없으므로 가장 가까운 Luau 타입은 number 다 (정확한 값은 런타임 검사가 본다)
+        return "number"
     end
 
     return "unknown"

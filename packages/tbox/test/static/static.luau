@@ -26,6 +26,11 @@ const singleton = Type.Singleton("x" :: "x")
 const _singletonOk: Type.Static<typeof(singleton)> = "x"
 const _singletonBad: Type.Static<typeof(singleton)> = "y" --! expect-error
 
+-- 숫자 싱글톤은 숫자 리터럴 타입이 없어 정적으로는 number 다 (정확한 값은 런타임에서 검사)
+const numberSingleton = Type.Singleton(5)
+const _numberSingletonOk: Type.Static<typeof(numberSingleton)> = 5
+const _numberSingletonBad: Type.Static<typeof(numberSingleton)> = "5" --! expect-error
+
 -- 컨테이너 ----------------------------------------------------------------------------------------
 
 const optional = Type.Optional(Type.Number())
