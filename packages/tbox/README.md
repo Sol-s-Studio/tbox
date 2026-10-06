@@ -48,6 +48,32 @@ print(Type:luauBuild(Item))
 - 모순된 옵션(`min > max` 등)은 스키마를 만드는 시점에 에러가 납니다.
 - 스키마는 만든 뒤 바꾸지 마세요. 자기 자신을 참조하는 재귀 스키마는 지원하지 않습니다.
 
+### Roblox 데이터타입
+
+`Type.Vector3()`, `Type.CFrame()`, `Type.Color3()` 등 17개 Roblox 타입이 있습니다 (옵션 목록은 `RobloxApi.md` 의
+"구현된 옵션"). `Instance` 와 `EnumItem` 은 정적 타입을 **명시적 타입 인자**로 받아야 합니다. 빼면 런타임 검사는
+되지만 `Type.Static` 이 `unknown` 이 됩니다.
+
+```luau
+local Target = Type.Instance<<BasePart>>("BasePart")
+local Material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = { Enum.Material.Plastic, Enum.Material.Wood } })
+```
+
+### 자주 묻는 표현
+
+- **빈 칸이 있는 인벤토리**: 배열은 구멍을 허용하지 않습니다 (`Array(Optional(X))` 는 만들 때 에러). 칸 번호를 키로 하는
+  Map 을 쓰세요: `Type.Map(Type.Number({ min = 1, max = 10, multipleOf = 1 }), Item, { maxItems = 10 })`.
+- **숫자 고정값**: `Type.Singleton(1)` 은 런타임에 정확히 1 만 받지만, Luau 에 숫자 리터럴 타입이 없어 정적 타입은 `number` 입니다.
+
+### 원격(RemoteEvent) 페이로드를 검증할 때
+
+- `Type.Number({ min = 0 })` 는 `-0` 을 받습니다 (`-0 == 0`). 나눗셈의 부호가 중요하면 직접 확인하세요.
+- `allowUnknownProps = true` 인 Object 는 정의하지 않은 필드가 **값에 그대로 남은 채** 통과합니다 (정적 타입에는 없음).
+  검증한 값을 그대로 다른 테이블에 병합하지 말고 필요한 필드만 꺼내 쓰세요.
+- `Type.String()` 은 NUL 등 임의의 바이트를 받습니다. 사용자 텍스트라면 `validUtf8Only` 와 길이 제한을 함께 두세요.
+- 개수 제한(`maxItems`)은 제약 검사라서 타입 검사가 먼저 모든 항목을 봅니다. 아주 큰 테이블이 올 수 있으면 검사 전에
+  크기를 확인하세요.
+
 
 모든 스키마는 defaultUntypedNamespace 에 기본적으로 등록되어야합니다
 
