@@ -79,6 +79,9 @@ const function luauBuilder(schema: TObject<any>): string
         table.insert(items, `{ident}: {defaultUntypedNamespace:luauBuild(schema.props[key])}`)
     end
 
+    if #items == 0 then
+        return "{}"
+    end
     return `\{ {table.concat(items, ", ")} }`
 end
 
@@ -89,6 +92,9 @@ const function formatter(schema: TObject<any>): string
         table.insert(items, `{ident}: {defaultUntypedNamespace:format(schema.props[key])}`)
     end
 
+    if #items == 0 then
+        return "TObject<{}>"
+    end
     return `TObject<\{ {table.concat(items, ", ")} }>`
 end
 
@@ -96,7 +102,8 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
     const ty = typeof(value)
     if ty ~= "table" then
         return function()
-            return `table expected for {formatter(schema)}, but got {ty}`
+            -- Merge 도 이 검사기를 그대로 쓰므로, 이 파일의 formatter(TObject<...>) 대신 스키마 자기 태그의 format 을 쓴다
+            return `table expected for {defaultUntypedNamespace:format(schema)}, but got {ty}`
         end
     end
 

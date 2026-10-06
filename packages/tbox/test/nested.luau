@@ -61,7 +61,7 @@ expectBuild(
 )
 
 -- 빈 Object 도 유효한 타입이다
-expectBuild(Type.Array(Type.Object({})), "{{  }}")
+expectBuild(Type.Array(Type.Object({})), "{{}}")
 
 ----------------------------------------------------------------------------------------------------
 -- 에러 메시지 들여쓰기 누적

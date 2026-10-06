@@ -49,4 +49,10 @@ Helper.expectError(function()
     (Type.Merge :: any)(Type.Tuple(Type.Object({}), Type.String()))
 end, "merge member 2 must be an Object or Merge schema")
 
+-- 타입 에러 메시지는 Merge 자신의 format 으로 스키마를 보여준다 (예전에는 TObject<...> 로 표시됐다)
+Helper.expectFail(
+    Type:runtimeTypeCheck(permissive, 5),
+    "table expected for TMerge<TObject<{ a: TNumber }>>, but got number"
+)
+
 return true

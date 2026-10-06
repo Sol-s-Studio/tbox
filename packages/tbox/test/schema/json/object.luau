@@ -104,4 +104,8 @@ Helper.expectEqual(
     "{ Z: number, _: number, a: number, a1: number, a_: number, alpha: number, b: number, mid: number, zeta: number }"
 )
 
+-- 빈 Object 는 공백 없이 {} 로 표시한다
+Helper.expectEqual(Type:luauBuild(Type.Object({})), "{}")
+Helper.expectEqual(Type:format(Type.Object({})), "TObject<{}>")
+
 return true
