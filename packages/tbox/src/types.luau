@@ -5,12 +5,32 @@ export type NamedType<T> = { __name: T }
 
 -- Schema 의 __inner: T 를 얻습니다
 export type function Static(target: type): type
-    if target:is("intersection") or target:is("union") then
+    -- 타입을 알 수 없는 스키마(any)는 Static 도 any 다. never 를 돌려주면 그것을 담은 컨테이너까지 never 로 번진다
+    if target:is("any") then
+        return types.any
+    end
+    -- 스키마 타입은 InnerType<T> 를 포함한 교집합이므로, __inner 를 가진 구성 요소를 찾는다
+    if target:is("intersection") then
         for _, comp in target:components() do
             const recursive: type = Static(comp)
             if not recursive:is("never") then
                 return recursive
             end
+        end
+    -- 스키마 타입 자체가 union 이면(예: typeof(if c then String() else Number())) 값도 그 중 하나이므로 각 멤버의
+    -- Static 을 합친다. 예전에는 첫 멤버만 돌려줘서 나머지 멤버의 값이 거부됐다 (리뷰 A1-09)
+    elseif target:is("union") then
+        const results: { type } = {}
+        for _, comp in target:components() do
+            const recursive: type = Static(comp)
+            if not recursive:is("never") then
+                table.insert(results, recursive)
+            end
+        end
+        if #results == 1 then
+            return results[1]
+        elseif #results > 1 then
+            return types.unionof(table.unpack(results))
         end
     elseif target:is("table") then
         return target:readproperty(types.singleton("__inner")) or types.never
@@ -38,8 +58,9 @@ end
 -- Object props 부분을 받아 내부 요소에 대해 Static 을 가한
 -- props 를 얻습니다.
 export type function TObjectPropsFlatten(inner: type): type
+    -- props 의 타입을 알 수 없으면 객체 타입도 알 수 없다. 빈 테이블을 돌려주면 모든 필드 접근이 에러가 된다
     if inner:is("any") then
-        return types.newtable()
+        return types.any
     end
 
     const propList: { [type]: { read: type?, write: type? } } = {}
@@ -52,6 +73,16 @@ export type function TObjectPropsFlatten(inner: type): type
             prop.write = Static(value.write)
         end
         propList[key] = prop
+    end
+    -- { [string]: TSchema } 처럼 인덱서로 받은 props 는 인덱서의 값 타입에 Static 을 적용해 보존한다.
+    -- 버리면 봉인된 {} 가 되어 어떤 필드도 읽을 수 없다 (리뷰 A2-02)
+    const indexer = inner:indexer()
+    if indexer then
+        return types.newtable(propList, {
+            index = indexer.index,
+            readresult = Static(indexer.readresult),
+            writeresult = Static(indexer.writeresult),
+        })
     end
     return types.newtable(propList)
 end

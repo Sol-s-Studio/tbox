@@ -62,6 +62,28 @@ const merge = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), (Type.Ob
 const _mergeOk: Type.Static<typeof(merge)> = { a = 1, b = "x" }
 const _mergeBad: Type.Static<typeof(merge)> = { a = 1, b = 2 } --! expect-error
 
+-- 스키마 타입 자체가 union 이면 각 멤버의 Static 을 합친다 (예전에는 첫 멤버만 돌려줬다, 리뷰 A1-09)
+const function pick(flag: boolean)
+    return if flag then Type.String() else Type.Number()
+end
+const picked = pick(true)
+const _pickedString: Type.Static<typeof(picked)> = "x"
+const _pickedNumber: Type.Static<typeof(picked)> = 1
+const _pickedBad: Type.Static<typeof(picked)> = true --! expect-error
+
+-- 타입이 any 인 스키마의 Static 은 any 다 (예전에는 never 가 되어 컨테이너로 번졌다, 리뷰 A2-02)
+const dynamic: any = Type.Number()
+const _dynamicAny: Type.Static<typeof(dynamic)> = "anything"
+const dynamicArray = Type.Array(dynamic)
+const _dynamicArray: Type.Static<typeof(dynamicArray)> = { "anything", 1 }
+
+-- 인덱서만 있는 props 테이블도 인덱서를 보존한다 (예전에는 봉인된 {} 가 됐다, 리뷰 A2-02)
+const indexedProps: { [string]: typeof(Type.Number()) } = {}
+const indexed = Type.Object(indexedProps)
+const indexedValue: Type.Static<typeof(indexed)> = { a = 1 }
+const _indexedRead: number = indexedValue.foo
+const _indexedBad: Type.Static<typeof(indexed)> = { a = "x" } --! expect-error
+
 -- Unsafe 는 정적 타입을 <<T>> 로 반드시 받는다. 생략하면 옵션 리터럴에서 타입 에러가 나는데, 생략한 Static 은 어차피
 -- 의미가 없으므로 결함이 아니라 사용 규칙이다 (README/CLAUDE.md 의 Unsafe 설명 참고)
 const unsafe = Type.Unsafe<<number>>({ luauType = "number" })
