@@ -30,10 +30,10 @@ const function Vector2(options: TVector2Options?): TVector2
     options = options or ({} :: TVector2Options)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
     Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
-    if options.min and options.max then
-        Util.checkOrder("min.x", options.min.X, "max.x", options.max.X)
-        Util.checkOrder("min.y", options.min.Y, "max.y", options.max.Y)
-    end
+    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
+    const min, max = options.min, options.max
+    Util.checkOrder("min.x", min and min.X, "max.x", max and max.X)
+    Util.checkOrder("min.y", min and min.Y, "max.y", max and max.Y)
     return Base.SchemaFactory<<TVector2>>("Vector2", options, {
         min = options.min,
         max = options.max,

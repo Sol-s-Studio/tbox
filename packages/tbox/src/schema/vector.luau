@@ -23,11 +23,10 @@ const function Vector(options: TVectorOptions?): TVector
     options = options or ({} :: TVectorOptions)
     Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
     const min, max = options.min, options.max
-    if min and max then
-        Util.checkOrder("min.x", min.x, "max.x", max.x)
-        Util.checkOrder("min.y", min.y, "max.y", max.y)
-        Util.checkOrder("min.z", min.z, "max.z", max.z)
-    end
+    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
+    Util.checkOrder("min.x", min and min.x, "max.x", max and max.x)
+    Util.checkOrder("min.y", min and min.y, "max.y", max and max.y)
+    Util.checkOrder("min.z", min and min.z, "max.z", max and max.z)
     return Base.SchemaFactory<<TVector>>("Vector", options, {
         minMagnitude = options.minMagnitude,
         maxMagnitude = options.maxMagnitude,
