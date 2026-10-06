@@ -135,6 +135,10 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 - `Types.Tuple<T...>` / `Types.TupleType<T...>` — 가변 스키마 인자를 받는 통로.
   `TUnion`, `TMerge` 는 `Components...` 대신 `Tuple` 을 받습니다. new solver 가 pack 을 추론하면
   뒤따르는 인자(`options`)까지 오염되기 때문입니다. 그래서 사용부가 `Type.Union(Type.Tuple(a, b), opts)` 형태입니다.
+- **알려진 정적 한계**: `Type.Tuple(...)` 의 마지막 인자가 함수 호출이면 Union/Merge 의 Static 이 풀리지 않으니
+  마지막 인자를 괄호로 감싸세요 (`Type.Tuple(a, (Type.String()))`, 리뷰 A4-01). Singleton 필드가 두 단계 이상
+  중첩된 스키마는 타입을 붙인 지역 변수의 리터럴이 넓혀져 에러가 나므로 `"buy" :: "buy"` 처럼 캐스트하세요 (A5-01).
+  둘 다 `test/static/static.luau` 의 "알려진 문제" 에 고정돼 있습니다.
 - `GetTupleType`, `StaticTuple`, `StaticNameTuple`, `UnionInner`, `MergeInner`, `TObjectPropsFlatten`
   은 위 구조를 다루는 보조 타입 함수입니다.
 

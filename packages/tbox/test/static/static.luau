@@ -107,4 +107,12 @@ const _instanceBad: Type.Static<typeof(basePart)> = 1 --! expect-error
 const unparenthesized = Type.Union(Type.Tuple(Type.Number(), Type.String())) --! expect-error
 const _unparenthesized: Type.Static<typeof(unparenthesized)> = 1 --! expect-error
 
+-- A5-01: Singleton 필드가 스키마 안에서 두 단계 이상 중첩되면, 타입을 붙인 지역 변수에 넣는 리터럴의 "buy" 가
+-- string 으로 넓혀져 올바른 값도 에러가 난다. 타입 함수(Static)의 결과가 리터럴의 양방향 추론에 두 단계 이상 전달되지
+-- 않는 solver 의 한계로 보인다. 우회: 리터럴에 캐스트를 붙인다 (`"buy" :: "buy"`).
+const tag = Type.Singleton("buy" :: "buy")
+const tagged = Type.Array(Type.Object({ kind = tag }))
+const _taggedLiteral: Type.Static<typeof(tagged)> = { { kind = "buy" } } --! expect-error
+const _taggedCast: Type.Static<typeof(tagged)> = { { kind = "buy" :: "buy" } }
+
 return nil
