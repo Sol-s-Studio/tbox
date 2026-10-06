@@ -129,6 +129,8 @@ const registered = Type:clone("Registered"):registerType(fooDef)
 const registeredNumber = registered.Number()
 const _registeredOk: Type.Static<typeof(registeredNumber)> = 1
 const _registeredBad: Type.Static<typeof(registeredNumber)> = "x" --! expect-error
+-- 알려진 한계: 새로 등록한 팩토리는 반환 타입에 합성되지 않는다 (agy regress3 API-01). 고쳐지면 이 줄이 실패한다
+const _registeredFoo = registered.StaticFoo() --! expect-error
 
 -- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다, agy regress2 NEW-02)
 const _unknownStatic: Type.Static<unknown> = "anything"

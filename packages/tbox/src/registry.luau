@@ -15,7 +15,9 @@ export type TypeNamespace = {
     format: (self: TypeNamespace, schema: Base.TSchema) -> string,
     canBeNil: (self: TypeNamespace, schema: Base.TSchema) -> boolean,
     inspectInner: (self: TypeNamespace, schema: Base.TSchema) -> { Base.TSchema }?,
-    -- clone 과 같은 이유로 자기 타입을 그대로 돌려준다 (체이닝 뒤에도 팩토리 타입이 남도록, agy regress2 NEW-01)
+    -- clone 과 같은 이유로 자기 타입을 그대로 돌려준다 (체이닝 뒤에도 팩토리 타입이 남도록, agy regress2 NEW-01).
+    -- 새로 등록한 팩토리는 반환 타입에 합성되지 않는다: TypeDef 가 타입 이름을 싱글톤 타입으로 들고 있지 않아서
+    -- 키를 만들 수 없다. 새 팩토리는 TypeDef 의 factory 를 직접 부르거나 캐스트해서 쓴다 (agy regress3 API-01)
     registerType: <Namespace, FactoryFunction>(ns: Namespace, typeDef: Base.TypeDef<FactoryFunction>) -> Namespace,
     -- 제네릭으로 받아 그대로 돌려줘야 Type:clone(...) 의 결과에서도 Type.String 같은 팩토리의 타입이 유지된다 (리뷰 A2-06)
     clone: <Namespace>(self: Namespace, newName: string) -> Namespace,
