@@ -85,4 +85,12 @@ Helper.expectError(function()
     Type.NumberRange({ minSpan = 5, maxSpan = 1 })
 end, "minSpan must not be greater than maxSpan, but got minSpan = 5 and maxSpan = 1")
 
+-- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+Helper.expectError(function()
+    Type.NumberRange({ maxSpan = -1 })
+end, "maxSpan must be non-negative, but got -1")
+Helper.expectError(function()
+    Type.NumberRange({ minSpan = -1 })
+end, "minSpan must be non-negative, but got -1")
+
 return true

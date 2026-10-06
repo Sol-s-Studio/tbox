@@ -69,4 +69,9 @@ Helper.expectFail(
 )
 Helper.expectOk(Type:runtimeConstraintCheck(Type.Vector({ notInf = true }), vector.create(1, 2, 3)))
 
+-- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+Helper.expectError(function()
+    Type.Vector({ maxMagnitude = -1 })
+end, "maxMagnitude must be non-negative, but got -1")
+
 return true

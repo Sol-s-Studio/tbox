@@ -106,4 +106,18 @@ Helper.expectError(function()
     Type.Rect({ min = { X = 0, Y = 4 } :: any, max = { X = 1, Y = 2 } :: any })
 end, "min.y must not be greater than max.y, but got min.y = 4 and max.y = 2")
 
+-- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+Helper.expectError(function()
+    Type.Rect({ minWidth = -1 })
+end, "minWidth must be non-negative, but got -1")
+Helper.expectError(function()
+    Type.Rect({ maxWidth = -1 })
+end, "maxWidth must be non-negative, but got -1")
+Helper.expectError(function()
+    Type.Rect({ minHeight = -1 })
+end, "minHeight must be non-negative, but got -1")
+Helper.expectError(function()
+    Type.Rect({ maxHeight = -1 })
+end, "maxHeight must be non-negative, but got -1")
+
 return true

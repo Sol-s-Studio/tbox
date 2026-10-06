@@ -22,6 +22,8 @@ export type TVectorOptions = Types.Merge<
 const function Vector(options: TVectorOptions?): TVector
     options = options or ({} :: TVectorOptions)
     Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("maxMagnitude", options.maxMagnitude)
     const min, max = options.min, options.max
     -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
     Util.checkOrder("min.x", min and min.x, "max.x", max and max.x)

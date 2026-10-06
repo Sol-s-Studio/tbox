@@ -176,4 +176,9 @@ Helper.expectError(function()
     Type.CFrame({ minPosition = { X = 0, Y = 9, Z = 0 } :: any, maxPosition = { X = 1, Y = 2, Z = 3 } :: any })
 end, "minPosition.y must not be greater than maxPosition.y, but got minPosition.y = 9 and maxPosition.y = 2")
 
+-- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+Helper.expectError(function()
+    Type.CFrame({ maxPositionMagnitude = -1 })
+end, "maxPositionMagnitude must be non-negative, but got -1")
+
 return true

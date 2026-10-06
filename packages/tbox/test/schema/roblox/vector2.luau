@@ -91,4 +91,9 @@ Helper.expectError(function()
     Type.Vector2({ min = { X = 3, Y = 0 } :: any, max = { X = 1, Y = 0 } :: any })
 end, "min.x must not be greater than max.x, but got min.x = 3 and max.x = 1")
 
+-- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+Helper.expectError(function()
+    Type.Vector2({ maxMagnitude = -1 })
+end, "maxMagnitude must be non-negative, but got -1")
+
 return true

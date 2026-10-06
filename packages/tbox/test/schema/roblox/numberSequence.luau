@@ -147,4 +147,12 @@ Helper.expectError(function()
     Type.NumberSequence({ minValue = 5, maxValue = 1 })
 end, "minValue must not be greater than maxValue, but got minValue = 5 and maxValue = 1")
 
+-- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+Helper.expectError(function()
+    Type.NumberSequence({ maxEnvelope = -1 })
+end, "maxEnvelope must be non-negative, but got -1")
+Helper.expectError(function()
+    Type.NumberSequence({ minEnvelope = -1 })
+end, "minEnvelope must be non-negative, but got -1")
+
 return true

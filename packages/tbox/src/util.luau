@@ -86,6 +86,14 @@ function module.checkCount(name: string, value: number?)
     end
 end
 
+-- 크기/길이처럼 본질적으로 0 이상인 값의 경계 검사. 음수 상한은 어떤 값도 통과시키지 못하는 스키마가 되고,
+-- 음수 하한은 아무것도 막지 못하므로 만드는 시점에 거부한다. NaN 도 같은 이유로 함께 거부된다.
+function module.checkNonNegative(name: string, value: number?)
+    if value ~= nil and not (value >= 0) then
+        error(`{name} must be non-negative, but got {value}`, 3)
+    end
+end
+
 function module.checkOrder(minName: string, min: number?, maxName: string, max: number?)
     -- NaN 경계는 어떤 비교도 거짓이라 그 경계를 아무 의미 없게 만든다 (max = nan 이면 모든 값이 통과)
     if min ~= nil and min ~= min then

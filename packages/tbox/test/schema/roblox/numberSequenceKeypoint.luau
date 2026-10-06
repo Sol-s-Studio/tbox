@@ -115,4 +115,12 @@ Helper.expectError(function()
     Type.NumberSequenceKeypoint({ minEnvelope = 5, maxEnvelope = 1 })
 end, "minEnvelope must not be greater than maxEnvelope, but got minEnvelope = 5 and maxEnvelope = 1")
 
+-- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+Helper.expectError(function()
+    Type.NumberSequenceKeypoint({ maxEnvelope = -1 })
+end, "maxEnvelope must be non-negative, but got -1")
+Helper.expectError(function()
+    Type.NumberSequenceKeypoint({ minEnvelope = -1 })
+end, "minEnvelope must be non-negative, but got -1")
+
 return true

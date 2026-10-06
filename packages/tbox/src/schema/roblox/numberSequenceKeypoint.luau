@@ -30,6 +30,9 @@ const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?):
     Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
     Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
     Util.checkOrder("minEnvelope", options.minEnvelope, "maxEnvelope", options.maxEnvelope)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("minEnvelope", options.minEnvelope)
+    Util.checkNonNegative("maxEnvelope", options.maxEnvelope)
     return Base.SchemaFactory<<TNumberSequenceKeypoint>>("NumberSequenceKeypoint", options, {
         minTime = options.minTime,
         maxTime = options.maxTime,

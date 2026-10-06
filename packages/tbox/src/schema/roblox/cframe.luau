@@ -53,6 +53,8 @@ const function CFrameType(options: TCFrameOptions?): TCFrame
         "maxPositionMagnitude",
         options.maxPositionMagnitude
     )
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("maxPositionMagnitude", options.maxPositionMagnitude)
     -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
     const minPos, maxPos = options.minPosition, options.maxPosition
     Util.checkOrder("minPosition.x", minPos and minPos.X, "maxPosition.x", maxPos and maxPos.X)
