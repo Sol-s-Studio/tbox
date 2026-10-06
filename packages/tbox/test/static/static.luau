@@ -132,6 +132,10 @@ const _registeredBad: Type.Static<typeof(registeredNumber)> = "x" --! expect-err
 
 -- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다, agy regress2 NEW-02)
 const _unknownStatic: Type.Static<unknown> = "anything"
+-- 다른 타입 함수들도 unknown 을 분해하려다 죽지 않는다 (agy regress3 BUG-05)
+const unknownProps: unknown = {}
+const unknownObject = Type.Object(unknownProps)
+const _unknownObject: Type.Static<typeof(unknownObject)> = "anything"
 
 -- Roblox 데이터타입 -------------------------------------------------------------------------------
 

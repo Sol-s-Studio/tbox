@@ -66,6 +66,10 @@ export type function TObjectPropsFlatten(inner: type): type
     if inner:is("any") then
         return types.any
     end
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    if inner:is("unknown") then
+        return types.unknown
+    end
 
     const propList: { [type]: { read: type?, write: type? } } = {}
     for key, value in inner:properties() do
@@ -105,6 +109,10 @@ export type function MergeInner(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    if tupty:is("unknown") then
+        return types.unknown
+    end
 
     const head: { type } = tupty:parameters().head or {}
     const tbl = types.newtable()
@@ -138,6 +146,10 @@ export type function UnionInner(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    if tupty:is("unknown") then
+        return types.unknown
+    end
 
     const head: { type } = tupty:parameters().head or {}
     return types.unionof(table.unpack(head))
@@ -156,6 +168,10 @@ export type function GetTupleType(tup: type): type
     if tup:is("any") then
         return types.any
     end
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    if tup:is("unknown") then
+        return types.unknown
+    end
     const inner = tup:readproperty(types.singleton("_tup"))
     if not inner then
         print("GetTupleType: tup is not tuple")
@@ -170,6 +186,10 @@ export type function StaticTuple(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    if tupty:is("unknown") then
+        return types.unknown
+    end
     const head: { type } = tupty:parameters().head or {}
     const staticHead = table.create(#head) :: { type }
     for _, innerType in head do
@@ -183,6 +203,10 @@ end
 export type function StaticNameTuple(tupty: type): type
     if tupty:is("any") then
         return types.any
+    end
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    if tupty:is("unknown") then
+        return types.unknown
     end
     const head: { type } = tupty:parameters().head or {}
     const staticHead = table.create(#head) :: { type }
