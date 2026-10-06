@@ -95,4 +95,15 @@ Helper.expectFail(
     "width too big. maximum allowed width is 0.1"
 )
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(function()
+    Type.Rect({ minWidth = 5, maxWidth = 1 })
+end, "minWidth must not be greater than maxWidth, but got minWidth = 5 and maxWidth = 1")
+Helper.expectError(function()
+    Type.Rect({ minHeight = 5, maxHeight = 1 })
+end, "minHeight must not be greater than maxHeight, but got minHeight = 5 and maxHeight = 1")
+Helper.expectError(function()
+    Type.Rect({ min = { X = 0, Y = 4 } :: any, max = { X = 1, Y = 2 } :: any })
+end, "min.y must not be greater than max.y, but got min.y = 4 and max.y = 2")
+
 return true

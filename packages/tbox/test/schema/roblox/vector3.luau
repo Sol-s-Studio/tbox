@@ -81,4 +81,12 @@ Helper.expectFail(
     "vector too long. maximum allowed magnitude is 0.1"
 )
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(function()
+    Type.Vector3({ minMagnitude = 5, maxMagnitude = 1 })
+end, "minMagnitude must not be greater than maxMagnitude, but got minMagnitude = 5 and maxMagnitude = 1")
+Helper.expectError(function()
+    Type.Vector3({ min = { X = 0, Y = 0, Z = 4 } :: any, max = { X = 1, Y = 1, Z = 2 } :: any })
+end, "min.z must not be greater than max.z, but got min.z = 4 and max.z = 2")
+
 return true

@@ -18,6 +18,9 @@ export type TNumberRangeOptions = Types.Merge<
 
 const function NumberRange(options: TNumberRangeOptions?): TNumberRange
     options = options or ({} :: TNumberRangeOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("min", options.min, "max", options.max)
+    Util.checkOrder("minSpan", options.minSpan, "maxSpan", options.maxSpan)
     return Base.SchemaFactory<<TNumberRange>>("NumberRange", options, {
         min = options.min,
         max = options.max,

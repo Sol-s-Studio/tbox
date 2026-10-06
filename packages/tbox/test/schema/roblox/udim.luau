@@ -65,4 +65,12 @@ Helper.expectFail(
 Helper.expectOk(Def.runtimeConstraintChecker(Type.UDim({ maxScale = 1 }), mockUDim(0, nan)))
 Helper.expectOk(Def.runtimeConstraintChecker(Type.UDim(), mockUDim(nan, nan)))
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(function()
+    Type.UDim({ minScale = 1, maxScale = 0 })
+end, "minScale must not be greater than maxScale, but got minScale = 1 and maxScale = 0")
+Helper.expectError(function()
+    Type.UDim({ minOffset = 10, maxOffset = -10 })
+end, "minOffset must not be greater than maxOffset, but got minOffset = 10 and maxOffset = -10")
+
 return true

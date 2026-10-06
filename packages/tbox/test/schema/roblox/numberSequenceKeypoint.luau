@@ -104,4 +104,15 @@ Helper.expectOk(
     Def.runtimeConstraintChecker(Type.NumberSequenceKeypoint(), { Time = nan, Value = nan, Envelope = nan })
 )
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(function()
+    Type.NumberSequenceKeypoint({ minTime = 0.8, maxTime = 0.2 })
+end, "minTime must not be greater than maxTime, but got minTime = 0.8 and maxTime = 0.2")
+Helper.expectError(function()
+    Type.NumberSequenceKeypoint({ minValue = 5, maxValue = 1 })
+end, "minValue must not be greater than maxValue, but got minValue = 5 and maxValue = 1")
+Helper.expectError(function()
+    Type.NumberSequenceKeypoint({ minEnvelope = 5, maxEnvelope = 1 })
+end, "minEnvelope must not be greater than maxEnvelope, but got minEnvelope = 5 and maxEnvelope = 1")
+
 return true

@@ -14,6 +14,8 @@ export type TColorSequenceKeypointOptions = Types.Merge<{ minTime: number?, maxT
 
 const function ColorSequenceKeypoint(options: TColorSequenceKeypointOptions?): TColorSequenceKeypoint
     options = options or ({} :: TColorSequenceKeypointOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
     return Base.SchemaFactory<<TColorSequenceKeypoint>>("ColorSequenceKeypoint", options, {
         minTime = options.minTime,
         maxTime = options.maxTime,

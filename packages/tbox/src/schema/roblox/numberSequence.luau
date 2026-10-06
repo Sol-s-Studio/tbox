@@ -45,6 +45,7 @@ const function NumberSequence(options: TNumberSequenceOptions?): TNumberSequence
     Util.checkOrder("minKeypoints", options.minKeypoints, "maxKeypoints", options.maxKeypoints)
     checkKeypointLimit("minKeypoints", options.minKeypoints)
     checkKeypointLimit("maxKeypoints", options.maxKeypoints)
+    Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
     return Base.SchemaFactory<<TNumberSequence>>("NumberSequence", options, {
         minKeypoints = options.minKeypoints,
         maxKeypoints = options.maxKeypoints,

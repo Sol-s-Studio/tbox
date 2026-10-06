@@ -28,6 +28,13 @@ export type TRectOptions = Types.Merge<{
 
 const function Rect(options: TRectOptions?): TRect
     options = options or ({} :: TRectOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minWidth", options.minWidth, "maxWidth", options.maxWidth)
+    Util.checkOrder("minHeight", options.minHeight, "maxHeight", options.maxHeight)
+    if options.min and options.max then
+        Util.checkOrder("min.x", options.min.X, "max.x", options.max.X)
+        Util.checkOrder("min.y", options.min.Y, "max.y", options.max.Y)
+    end
     return Base.SchemaFactory<<TRect>>("Rect", options, {
         min = options.min,
         max = options.max,

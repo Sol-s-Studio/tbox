@@ -49,6 +49,22 @@ const function UDim2(options: TUDim2Options?): TUDim2
     if options.scaleOnly and options.offsetOnly then
         error("scaleOnly and offsetOnly cannot be used together", 2)
     end
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 축별 경계가 없으면 공용 경계(minScale 등)로 대체되므로, 대체가 끝난 값끼리 비교한다
+    for _, axis in { "X", "Y" } do
+        Util.checkOrder(
+            `min{axis}Scale`,
+            (options :: any)[`min{axis}Scale`] or options.minScale,
+            `max{axis}Scale`,
+            (options :: any)[`max{axis}Scale`] or options.maxScale
+        )
+        Util.checkOrder(
+            `min{axis}Offset`,
+            (options :: any)[`min{axis}Offset`] or options.minOffset,
+            `max{axis}Offset`,
+            (options :: any)[`max{axis}Offset`] or options.maxOffset
+        )
+    end
     return Base.SchemaFactory<<TUDim2>>("UDim2", options, {
         minXScale = options.minXScale or options.minScale,
         maxXScale = options.maxXScale or options.maxScale,

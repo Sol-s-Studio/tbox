@@ -28,6 +28,13 @@ export type TVector3Options = Types.Merge<{
 
 const function Vector3(options: TVector3Options?): TVector3
     options = options or ({} :: TVector3Options)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
+    if options.min and options.max then
+        Util.checkOrder("min.x", options.min.X, "max.x", options.max.X)
+        Util.checkOrder("min.y", options.min.Y, "max.y", options.max.Y)
+        Util.checkOrder("min.z", options.min.Z, "max.z", options.max.Z)
+    end
     return Base.SchemaFactory<<TVector3>>("Vector3", options, {
         min = options.min,
         max = options.max,

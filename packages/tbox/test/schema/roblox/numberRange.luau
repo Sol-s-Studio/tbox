@@ -77,4 +77,12 @@ Helper.expectFail(
     "range too wide. maximum allowed span (max - min) is 0.1"
 )
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(function()
+    Type.NumberRange({ min = 5, max = 1 })
+end, "min must not be greater than max, but got min = 5 and max = 1")
+Helper.expectError(function()
+    Type.NumberRange({ minSpan = 5, maxSpan = 1 })
+end, "minSpan must not be greater than maxSpan, but got minSpan = 5 and maxSpan = 1")
+
 return true

@@ -26,6 +26,10 @@ export type TNumberSequenceKeypointOptions = Types.Merge<{
 
 const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?): TNumberSequenceKeypoint
     options = options or ({} :: TNumberSequenceKeypointOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
+    Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
+    Util.checkOrder("minEnvelope", options.minEnvelope, "maxEnvelope", options.maxEnvelope)
     return Base.SchemaFactory<<TNumberSequenceKeypoint>>("NumberSequenceKeypoint", options, {
         minTime = options.minTime,
         maxTime = options.maxTime,

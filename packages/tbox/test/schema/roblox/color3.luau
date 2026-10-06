@@ -53,4 +53,9 @@ Helper.expectFail(
 -- 범위가 없으면 NaN 도 그대로 통과한다 (number.luau 와 같은 정책)
 Helper.expectOk(Def.runtimeConstraintChecker(Type.Color3(), mockColor3(nan, nan, nan)))
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(function()
+    Type.Color3({ min = { R = 0, G = 0.9, B = 0 } :: any, max = { R = 1, G = 0.5, B = 1 } :: any })
+end, "min.g must not be greater than max.g, but got min.g = 0.9 and max.g = 0.5")
+
 return true

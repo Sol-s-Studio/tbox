@@ -128,4 +128,9 @@ Helper.expectFail(
     "keypoint 2 time must not be nan"
 )
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(function()
+    Type.NumberSequence({ minValue = 5, maxValue = 1 })
+end, "minValue must not be greater than maxValue, but got minValue = 5 and maxValue = 1")
+
 return true

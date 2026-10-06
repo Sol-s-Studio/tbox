@@ -165,4 +165,15 @@ Helper.expectFail(
     "position too far from origin. maximum allowed magnitude is 0.1"
 )
 
+-- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+Helper.expectError(
+    function()
+        Type.CFrame({ minPositionMagnitude = 5, maxPositionMagnitude = 1 })
+    end,
+    "minPositionMagnitude must not be greater than maxPositionMagnitude, but got minPositionMagnitude = 5 and maxPositionMagnitude = 1"
+)
+Helper.expectError(function()
+    Type.CFrame({ minPosition = { X = 0, Y = 9, Z = 0 } :: any, maxPosition = { X = 1, Y = 2, Z = 3 } :: any })
+end, "minPosition.y must not be greater than maxPosition.y, but got minPosition.y = 9 and maxPosition.y = 2")
+
 return true

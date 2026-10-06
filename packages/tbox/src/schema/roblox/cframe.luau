@@ -46,6 +46,18 @@ const function CFrameType(options: TCFrameOptions?): TCFrame
             error("orthonormalEpsilon requires orthonormalOnly", 2)
         end
     end
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder(
+        "minPositionMagnitude",
+        options.minPositionMagnitude,
+        "maxPositionMagnitude",
+        options.maxPositionMagnitude
+    )
+    if options.minPosition and options.maxPosition then
+        Util.checkOrder("minPosition.x", options.minPosition.X, "maxPosition.x", options.maxPosition.X)
+        Util.checkOrder("minPosition.y", options.minPosition.Y, "maxPosition.y", options.maxPosition.Y)
+        Util.checkOrder("minPosition.z", options.minPosition.Z, "maxPosition.z", options.maxPosition.Z)
+    end
     return Base.SchemaFactory<<TCFrame>>("CFrame", options, {
         minPosition = options.minPosition,
         maxPosition = options.maxPosition,

@@ -2,6 +2,7 @@
 
 const Base = require("../../base")
 const Types = require("../../types")
+const Util = require("../../util")
 
 -- Roblox 가 지원하는 DateTime 범위 (문서 명시, 대략 서기 1400 ~ 9999년)
 const MIN_UNIX_TIMESTAMP = -17987443200
@@ -24,6 +25,13 @@ export type TDateTimeOptions = Types.Merge<{
 
 const function DateTimeType(options: TDateTimeOptions?): TDateTime
     options = options or ({} :: TDateTimeOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder(
+        "minUnixTimestampMillis",
+        options.minUnixTimestampMillis,
+        "maxUnixTimestampMillis",
+        options.maxUnixTimestampMillis
+    )
     return Base.SchemaFactory<<TDateTime>>("DateTime", options, {
         minUnixTimestampMillis = options.minUnixTimestampMillis,
         maxUnixTimestampMillis = options.maxUnixTimestampMillis,
