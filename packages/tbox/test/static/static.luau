@@ -91,6 +91,10 @@ const _unsafeOk: Type.Static<typeof(unsafe)> = 1
 const _unsafeBad: Type.Static<typeof(unsafe)> = "x" --! expect-error
 const _unsafeWithoutType = Type.Unsafe({ luauType = "number" }) --! expect-error
 
+-- 커스텀 타입 작성용 공개 타입 (리뷰 A2-04)
+const _schemaAsBase: Type.TSchema = Type.Number()
+const _notASchema: Type.TSchema = 1 --! expect-error
+
 -- Roblox 데이터타입 -------------------------------------------------------------------------------
 
 const vector3 = Type.Vector3()

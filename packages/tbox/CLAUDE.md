@@ -144,6 +144,10 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 
 ## 새 스키마 타입 추가하기
 
+> 라이브러리 **사용자**가 자기 코드에서 커스텀 타입을 만들 때는 `Type.Base.SchemaFactory`/`Type.Base.TypeDefFactory` 와
+> `Type.TSchema`/`Type.TypeDef<F>` 를 쓰고, `Type:clone("이름")` 으로 만든 네임스페이스에 `registerType` 합니다
+> (기본 네임스페이스는 공용이므로 건드리지 않습니다). 아래는 이 저장소에 **내장** 타입을 추가하는 절차입니다.
+
 `src/schema/<name>.luau` 를 만들고 아래 골격을 따릅니다 (`src/schema/number.luau` 가 가장 좋은 참고 대상,
 컨테이너라면 `src/schema/json/array.luau`).
 

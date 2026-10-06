@@ -143,6 +143,41 @@ Helper.expectEqual(overridden:luauBuild(Type.Number()), "OverriddenNumber")
 Helper.expectEqual(Type:luauBuild(Type.Number()), "number")
 
 ----------------------------------------------------------------------------------------------------
+-- 공개 API 로 커스텀 타입 만들기
+----------------------------------------------------------------------------------------------------
+
+-- 내부 모듈(src/base)을 직접 require 하지 않고도 Type.Base 로 같은 팩토리를 쓸 수 있다 (리뷰 A2-04)
+Helper.expectTrue(Type.Base.SchemaFactory == Base.SchemaFactory, "Type.Base.SchemaFactory should be the base factory")
+Helper.expectTrue(
+    Type.Base.TypeDefFactory == Base.TypeDefFactory,
+    "Type.Base.TypeDefFactory should be the base factory"
+)
+const function PublicFoo(): Type.TSchema
+    return Type.Base.SchemaFactory<<Type.TSchema>>("PublicFoo", nil, {})
+end
+const publicNamespace = Type:clone("Public")
+publicNamespace:registerType(Type.Base.TypeDefFactory("PublicFoo", PublicFoo, {
+    runtimeTypeChecker = function(_schema: any, value: any): (() -> string)?
+        if value == "foo" then
+            return nil
+        end
+        return function()
+            return "foo expected"
+        end
+    end,
+    luauBuilder = function(_schema: any): string
+        return '"foo"'
+    end,
+    formatter = function(_schema: any): string
+        return "TPublicFoo"
+    end,
+}))
+Helper.expectOk(publicNamespace:runtimeTypeCheck(PublicFoo(), "foo"))
+Helper.expectEqual(publicNamespace:format(PublicFoo()), "TPublicFoo")
+-- 복제본도 Base 를 그대로 가진다
+Helper.expectTrue((publicNamespace :: any).Base == Type.Base, "clone should keep Type.Base")
+
+----------------------------------------------------------------------------------------------------
 -- 알려진 한계: 컨테이너의 재귀 호출은 항상 기본 네임스페이스로 간다
 ----------------------------------------------------------------------------------------------------
 

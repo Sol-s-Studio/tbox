@@ -41,6 +41,17 @@ const EnumItem = require("@self/schema/roblox/enumItem")
 export type Static<T> = Types.Static<T>
 export type Tuple<Components...> = Types.Tuple<Components...>
 
+-- 커스텀 스키마 타입을 만들 때 쓰는 기반 (리뷰 A2-04). 만드는 법은 packages/tbox/CLAUDE.md "새 스키마 타입 추가하기",
+-- 만든 타입은 Type:clone(...) 으로 만든 네임스페이스에 registerType 으로 등록한다.
+const Base = require("@self/base")
+export type TSchema = Base.TSchema
+export type TSchemaOptions = Base.TSchemaOptions
+export type TypeDef<FactoryFunction> = Base.TypeDef<FactoryFunction>
+const BaseApi = {
+    SchemaFactory = Base.SchemaFactory,
+    TypeDefFactory = Base.TypeDefFactory,
+}
+
 export type TString = String.TString
 export type TStringOptions = String.TStringOptions
 export type TObject<Props> = Object.TObject<Props>
@@ -110,6 +121,7 @@ export type TEnumItem<ItemType> = EnumItem.TEnumItem<ItemType>
 export type TEnumItemOptions = EnumItem.TEnumItemOptions
 
 const registry = require("@self/registry")
+export type TypeNamespace = registry.TypeNamespace
 
 const defaultNamespace = registry.defaultUntypedNamespace
     :registerType(String)
@@ -175,8 +187,10 @@ const defaultNamespace = registry.defaultUntypedNamespace
     Enum: typeof(Enum.factoryFunc),
     EnumItem: typeof(EnumItem.factoryFunc),
     Tuple: typeof(Types.Tuple),
+    Base: typeof(BaseApi),
 }
 
 defaultNamespace.Tuple = Types.Tuple
+defaultNamespace.Base = BaseApi
 
 return defaultNamespace
