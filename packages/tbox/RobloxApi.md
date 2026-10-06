@@ -277,9 +277,10 @@ mock 테스트(`test/schema/roblox/`)가 가정한 것과 다른 부분 위주�
   Time/Value/Envelope, NumberRange Min/Max, UDim/UDim2 Scale)를 숫자 옵션과 비교할 때 옵션을 `Util.toFloat32` 로
   반올림해서 비교합니다. Studio 에서 이 6개 필드 모두 저장값이 `toFloat32(경계)` 와 정확히 같음을 확인했습니다.
   (옵션을 같은 Roblox 타입으로 주는 `Vector3`/`Color3` 의 min/max 는 양쪽이 모두 float32 라 원래 어긋나지 않습니다.)
-  **남은 한계**: span(`Max - Min`), magnitude, `Rect.Width/Height`, 부피처럼 float32 값들로 계산한 파생값은 계산
-  과정에서 오차가 섞이므로 경계를 반올림해도 정확히 맞는다는 보장이 없습니다. 경계에 딱 맞는 값이 중요하면
-  여유를 두세요.
+  span(`Max - Min`), magnitude(Vector2/Vector3, CFrame 위치), `Rect.Width/Height` 처럼 float32 값으로 계산한 파생값도
+  경계를 `toFloat32` 로 반올림해 비교합니다. 성분 하나로 정해지는 경우(축에 평행한 벡터, 원점에 붙은 Rect, Min 이 0 인
+  범위)는 이것으로 정확해집니다. **남은 한계**: 여러 성분이 섞인 파생값과 부피(곱)는 계산 과정의 오차 때문에 경계에
+  딱 맞는다는 보장이 없습니다. 경계에 딱 맞는 값이 중요하면 여유를 두세요.
 - **nan 은 그대로 저장**: `Vector2/Vector3/Color3/CFrame` 생성자 모두 nan 성분을 거부하지 않습니다. `Color3.new` 는
   0~1 밖 값도 그대로 저장합니다. 즉 `notNan`/`clampedOnly` 는 실제로 의미가 있습니다.
 - **CFrame**: 12성분 `CFrame.new` 와 4인자 `CFrame.fromMatrix` 는 스케일/거울상 회전을 그대로 받습니다.

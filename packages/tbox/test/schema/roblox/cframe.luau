@@ -3,6 +3,7 @@
 const Type = require("../../../src")
 const Helper = require("../../helper")
 const Def = require("../../../src/schema/roblox/cframe")
+const Util = require("../../../src/util")
 
 Helper.expectFail(Type:runtimeTypeCheck(Type.CFrame(), 123), "CFrame expected, but got number")
 Helper.expectEqual(Type:luauBuild(Type.CFrame()), "CFrame")
@@ -115,6 +116,15 @@ Helper.expectFail(
 Helper.expectFail(
     Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
     "cframe rotation must be right-handed. mirrored rotation is not allowed"
+)
+
+-- 실제 값은 float32 로 저장된다. 경계값 그 자체로 만든 값의 크기는 toFloat32(경계) 와 같으므로 통과해야 하고
+-- (예전에는 64비트 경계와 비교해 반대편에 놓였다), float32 로 한 칸 바깥이면 거부해야 한다
+Helper.expectOk(
+    Def.runtimeConstraintChecker(
+        Type.CFrame({ maxPositionMagnitude = 0.1 }),
+        mockCFrame(mockVector3(Util.toFloat32(0.1), 0, 0), true)
+    )
 )
 
 return true

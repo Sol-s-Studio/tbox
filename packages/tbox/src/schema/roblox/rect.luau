@@ -2,6 +2,10 @@
 
 const Base = require("../../base")
 const Types = require("../../types")
+-- 이 타입의 값은 float32 로 저장되므로, 그 값으로 계산한 크기(magnitude/너비/span 등)도 숫자 경계를 Util.toFloat32 로
+-- 맞춰 비교한다. 성분 하나로 정해지는 경우(축에 평행한 벡터, 원점에 붙은 Rect 등)는 이것으로 정확해지고, 일반적인
+-- 경우의 남은 오차는 RobloxApi.md 4절의 한계로 문서화되어 있다 (util.luau 참고)
+const Util = require("../../util")
 
 export type TRect = {
     min: Vector2?,
@@ -126,25 +130,25 @@ const function runtimeConstraintChecker(schema: TRect, value: Rect): (() -> stri
         end
     end
 
-    if schema.maxWidth and value.Width > schema.maxWidth then
+    if schema.maxWidth and value.Width > Util.toFloat32(schema.maxWidth) then
         return function()
             return `width too big. maximum allowed width is {schema.maxWidth}`
         end
     end
 
-    if schema.minWidth and value.Width < schema.minWidth then
+    if schema.minWidth and value.Width < Util.toFloat32(schema.minWidth) then
         return function()
             return `width too small. minimum allowed width is {schema.minWidth}`
         end
     end
 
-    if schema.maxHeight and value.Height > schema.maxHeight then
+    if schema.maxHeight and value.Height > Util.toFloat32(schema.maxHeight) then
         return function()
             return `height too big. maximum allowed height is {schema.maxHeight}`
         end
     end
 
-    if schema.minHeight and value.Height < schema.minHeight then
+    if schema.minHeight and value.Height < Util.toFloat32(schema.minHeight) then
         return function()
             return `height too small. minimum allowed height is {schema.minHeight}`
         end

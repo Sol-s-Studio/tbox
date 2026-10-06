@@ -2,6 +2,10 @@
 
 const Base = require("../../base")
 const Types = require("../../types")
+-- 이 타입의 값은 float32 로 저장되므로, 그 값으로 계산한 크기(magnitude/너비/span 등)도 숫자 경계를 Util.toFloat32 로
+-- 맞춰 비교한다. 성분 하나로 정해지는 경우(축에 평행한 벡터, 원점에 붙은 Rect 등)는 이것으로 정확해지고, 일반적인
+-- 경우의 남은 오차는 RobloxApi.md 4절의 한계로 문서화되어 있다 (util.luau 참고)
+const Util = require("../../util")
 
 export type TVector3 = {
     min: Vector3?,
@@ -93,7 +97,7 @@ const function runtimeConstraintChecker(schema: TVector3, value: Vector3): (() -
         if magnitude == nil then
             magnitude = value.Magnitude
         end
-        if (magnitude :: number) > schema.maxMagnitude then
+        if (magnitude :: number) > Util.toFloat32(schema.maxMagnitude) then
             return function()
                 return `Vector3 too long. maximum allowed magnitude is {schema.maxMagnitude}`
             end
@@ -103,7 +107,7 @@ const function runtimeConstraintChecker(schema: TVector3, value: Vector3): (() -
         if magnitude == nil then
             magnitude = value.Magnitude
         end
-        if (magnitude :: number) < schema.minMagnitude then
+        if (magnitude :: number) < Util.toFloat32(schema.minMagnitude) then
             return function()
                 return `Vector3 too short. minimum allowed magnitude is {schema.minMagnitude}`
             end

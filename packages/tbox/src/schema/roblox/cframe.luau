@@ -2,6 +2,10 @@
 
 const Base = require("../../base")
 const Types = require("../../types")
+-- 이 타입의 값은 float32 로 저장되므로, 그 값으로 계산한 크기(magnitude/너비/span 등)도 숫자 경계를 Util.toFloat32 로
+-- 맞춰 비교한다. 성분 하나로 정해지는 경우(축에 평행한 벡터, 원점에 붙은 Rect 등)는 이것으로 정확해지고, 일반적인
+-- 경우의 남은 오차는 RobloxApi.md 4절의 한계로 문서화되어 있다 (util.luau 참고)
+const Util = require("../../util")
 
 -- 정규직교 여부 판정 시 기본으로 사용하는 허용 오차
 const DEFAULT_ORTHONORMAL_EPSILON = 1e-5
@@ -127,7 +131,7 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
         if positionMagnitude == nil then
             positionMagnitude = position.Magnitude
         end
-        if (positionMagnitude :: number) > schema.maxPositionMagnitude then
+        if (positionMagnitude :: number) > Util.toFloat32(schema.maxPositionMagnitude) then
             return function()
                 return `position too far from origin. maximum allowed magnitude is {schema.maxPositionMagnitude}`
             end
@@ -138,7 +142,7 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
         if positionMagnitude == nil then
             positionMagnitude = position.Magnitude
         end
-        if (positionMagnitude :: number) < schema.minPositionMagnitude then
+        if (positionMagnitude :: number) < Util.toFloat32(schema.minPositionMagnitude) then
             return function()
                 return `position too close to origin. minimum allowed magnitude is {schema.minPositionMagnitude}`
             end

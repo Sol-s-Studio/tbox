@@ -82,13 +82,13 @@ const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange
     end
 
     const span = value.Max - value.Min
-    if schema.maxSpan and span > schema.maxSpan then
+    if schema.maxSpan and span > Util.toFloat32(schema.maxSpan) then
         return function()
             return `NumberRange too wide. maximum allowed span (Max - Min) is {schema.maxSpan}`
         end
     end
 
-    if schema.minSpan and span < schema.minSpan then
+    if schema.minSpan and span < Util.toFloat32(schema.minSpan) then
         return function()
             return `NumberRange too narrow. minimum allowed span (Max - Min) is {schema.minSpan}`
         end

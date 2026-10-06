@@ -4,6 +4,7 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 -- 제약 검사기는 Roblox 전역 없이 직접 확인해야 하므로 모듈을 바로 가져온다 (repo CLAUDE.md 참고)
 const Def = require("../../../src/schema/roblox/vector2")
+const Util = require("../../../src/util")
 
 Helper.expectFail(Type:runtimeTypeCheck(Type.Vector2(), 123), "Vector2 expected, but got number")
 Helper.expectEqual(Type:luauBuild(Type.Vector2()), "Vector2")
@@ -58,5 +59,10 @@ Helper.expectFail(
 )
 -- 범위가 없으면 NaN 도 그대로 통과한다 (number.luau 와 같은 정책)
 Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2(), mockVector2(nan, nan)))
+
+-- 실제 값은 float32 로 저장된다. 경계값 그 자체로 만든 값의 크기는 toFloat32(경계) 와 같으므로 통과해야 하고
+-- (예전에는 64비트 경계와 비교해 반대편에 놓였다), float32 로 한 칸 바깥이면 거부해야 한다
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2({ maxMagnitude = 0.1 }), mockVector2(Util.toFloat32(0.1), 0)))
+Helper.expectOk(Def.runtimeConstraintChecker(Type.Vector2({ minMagnitude = 2.3 }), mockVector2(0, Util.toFloat32(2.3))))
 
 return true
