@@ -67,4 +67,10 @@ end, "minKeypoints must be between 2 and 20 since the engine only allows that ma
 -- 경계 자체(2, 20)는 허용된다
 Helper.expectEqual(Type:luauBuild(Type.ColorSequence({ minKeypoints = 2, maxKeypoints = 20 })), "ColorSequence")
 
+-- 중간 키포인트의 NaN Time 은 어느 쪽과 비교해도 거짓이라 순서 검사를 빠져나갔다
+Helper.expectFail(
+    Def.runtimeConstraintChecker(strict, { Keypoints = { mockKeypoint(0), mockKeypoint(0 / 0), mockKeypoint(1) } }),
+    "keypoint 2 time must not be nan"
+)
+
 return true

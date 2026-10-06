@@ -99,7 +99,15 @@ const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequ
         end
 
         for index = 2, len do
-            if keypoints[index].Time < keypoints[index - 1].Time then
+            -- NaN Time 은 앞뒤 어느 쪽과 비교해도 거짓이라 순서 검사를 빠져나간다. 순서를 요구했다면 NaN 은 어떤
+            -- 순서에도 놓일 수 없으므로 따로 거부한다 (첫 키포인트는 위의 "time must be 0" 검사에서 걸린다)
+            const time = keypoints[index].Time
+            if time ~= time then
+                return function()
+                    return `keypoint {index} time must not be nan`
+                end
+            end
+            if time < keypoints[index - 1].Time then
                 return function()
                     return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1}`
                 end
