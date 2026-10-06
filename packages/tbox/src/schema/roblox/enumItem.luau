@@ -31,6 +31,21 @@ const function EnumItem<ItemType>(enumType: any?, options: TEnumItemOptions?): T
     if options.allowedItems ~= nil and next(options.allowedItems) == nil then
         error("allowedItems must not be empty", 2)
     end
+    -- 검사기는 allowedItems 를 ipairs 로 순회한다. { [Enum.Material.Plastic] = true } 같은 집합 모양은 비어 있지 않아
+    -- 위 검사를 통과하지만 배열로는 항목이 없어, 모든 값을 조용히 거부하는 스키마가 된다. 배열이 아닌 키도 함께 거부한다
+    if options.allowedItems ~= nil then
+        const allowedItems: { [any]: any } = options.allowedItems
+        local isArray = rawlen(allowedItems) > 0
+        for key in allowedItems do
+            if typeof(key) ~= "number" or key % 1 ~= 0 then
+                isArray = false
+                break
+            end
+        end
+        if not isArray then
+            error("allowedItems must be an array of enum items", 2)
+        end
+    end
     return Base.SchemaFactory<<TEnumItem<ItemType>>>("EnumItem", options, {
         enumType = enumType,
         enumName = enumName,

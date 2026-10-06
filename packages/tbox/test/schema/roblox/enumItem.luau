@@ -25,6 +25,13 @@ end, "enumType must be an Enum such as Enum.Material, but got table")
 Helper.expectError(function()
     Type.EnumItem(nil, { allowedItems = {} })
 end, "allowedItems must not be empty")
+-- 집합 모양({ [item] = true })은 비어 있지 않지만 배열이 아니라 모든 값을 거부하게 되므로 같이 거부한다 (agy regress2 NEW-08)
+Helper.expectError(function()
+    Type.EnumItem(nil, { allowedItems = { [{}] = true } :: any })
+end, "allowedItems must be an array of enum items")
+Helper.expectError(function()
+    Type.EnumItem(nil, { allowedItems = { {}, name = true } :: any })
+end, "allowedItems must be an array of enum items")
 
 const function mockEnumItem(enumType: string, name: string)
     return { EnumType = enumType, Name = name }
