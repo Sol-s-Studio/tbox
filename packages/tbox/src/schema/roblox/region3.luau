@@ -42,18 +42,23 @@ const function runtimeTypeChecker(_schema: TRegion3, value: any): (() -> string)
 end
 
 const function runtimeConstraintChecker(schema: TRegion3, value: Region3): (() -> string)?
-    -- Region3 은 Min/Max 프로퍼티가 없으므로 Size 성분으로만 검사한다
+    -- Region3 은 Min/Max 프로퍼티가 없으므로 Size 성분으로만 검사한다. Region3.new 는 뒤집힌 모서리(min > max)를
+    -- 정규화하지 않고 음수 Size 로 저장하므로 (Studio 에서 확인, RobloxApi.md 4절) 축마다 크기(절댓값)로 비교한다.
+    -- 그렇지 않으면 뒤집힌 영역이 maxSize 는 항상 통과하고, 실제로 충분히 큰 영역이 minSize 에서 거부된다.
+    const sizeX = math.abs(value.Size.X)
+    const sizeY = math.abs(value.Size.Y)
+    const sizeZ = math.abs(value.Size.Z)
     const max = schema.maxSize
     if max then
-        if value.Size.X > max.X then
+        if sizeX > max.X then
             return function()
                 return `size.x too big. maximum allowed size.x value is {max.X}`
             end
-        elseif value.Size.Y > max.Y then
+        elseif sizeY > max.Y then
             return function()
                 return `size.y too big. maximum allowed size.y value is {max.Y}`
             end
-        elseif value.Size.Z > max.Z then
+        elseif sizeZ > max.Z then
             return function()
                 return `size.z too big. maximum allowed size.z value is {max.Z}`
             end
@@ -62,15 +67,15 @@ const function runtimeConstraintChecker(schema: TRegion3, value: Region3): (() -
 
     const min = schema.minSize
     if min then
-        if value.Size.X < min.X then
+        if sizeX < min.X then
             return function()
                 return `size.x too small. minimum allowed size.x value is {min.X}`
             end
-        elseif value.Size.Y < min.Y then
+        elseif sizeY < min.Y then
             return function()
                 return `size.y too small. minimum allowed size.y value is {min.Y}`
             end
-        elseif value.Size.Z < min.Z then
+        elseif sizeZ < min.Z then
             return function()
                 return `size.z too small. minimum allowed size.z value is {min.Z}`
             end
