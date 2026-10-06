@@ -145,9 +145,8 @@ const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, an
         }
     end
 
-    error(
-        `tbox_squish.compile: unsupported schema tag '{tag}'. Any/Nil/Unsafe/Vector/Roblox 데이터타입은 아직 지원하지 않습니다.`
-    )
+    -- 아직 지원하지 않는 태그: Any/Nil/Unsafe/Vector 와 Roblox 데이터타입 (README 참고)
+    error(`tbox_squish: unsupported schema tag '{tag}' in compile`)
 end
 
 -- tbox 스키마 하나를 codecs 조합으로 컴파일해 그 스키마 전용 Codec 을 돌려줍니다. Number/String/
