@@ -1,7 +1,7 @@
 --!strict
 
 -- test/schema/roblox/cframe.luau 의 mock 시나리오를 실제 CFrame 값으로 다시 돌린다.
--- mock 은 FuzzyEq/Orthonormalize/Cross 결과를 흉내만 냈으므로, 여기서는 실제 생성 경로별로
+-- mock 은 기저 벡터를 대각 행렬로만 흉내내므로, 여기서는 실제 생성 경로별로
 -- 정규직교성/손잡이 검사가 기대대로 걸리는지(RobloxApi.md 의 CFrame 절 주장)를 확인한다.
 const Type = require("../../../src")
 const Helper = require("../../helper")
@@ -62,6 +62,9 @@ end
 -- 검증 없이 통과하는 12성분 생성자로 스케일이 섞인 회전을 만들면 orthonormalOnly 에 걸린다
 const scaled = CFrame.new(0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1)
 Helper.expectFail(Common.check(orthonormalOnly, scaled), "cframe rotation must be orthonormal")
+-- trace 를 보존하는 왜곡도 걸려야 한다 (FuzzyEq 의 각도 근사로 판정하던 때는 놓칠 수 있었던 경우, 리뷰 B3-01)
+const traceKeeping = CFrame.new(0, 0, 0, 2, 0, 0, 0, 0.5, 0, 0, 0, 0.5)
+Helper.expectFail(Common.check(orthonormalOnly, traceKeeping), "cframe rotation must be orthonormal")
 
 -- 누적 오차 수준의 드리프트는 기본 허용 오차(1e-5)로는 걸리고, orthonormalEpsilon 을 넓히면 통과한다
 const drifted = CFrame.new(0, 0, 0, 1.001, 0, 0, 0, 1, 0, 0, 0, 1)

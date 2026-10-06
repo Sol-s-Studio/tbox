@@ -97,7 +97,7 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 
 | 옵션 | 검사 내용 | 겨냥하는 위협 |
 | --- | --- | --- |
-| `orthonormalOnly` | 기저벡터가 길이 1이고 서로 수직인가 (`rotation:FuzzyEq(rotation:Orthonormalize(), eps)`) | 누적 부동소수 드리프트, 스케일/shear 혼입 |
+| `orthonormalOnly` | 기저벡터가 길이 1이고 서로 수직인가 (`XVector`/`YVector`/`ZVector` 의 내적이 단위행렬과 eps 이내인지 직접 검사. `FuzzyEq` 의 회전 비교는 각도 근사라 trace 를 보존하는 왜곡을 놓칠 수 있어 쓰지 않음) | 누적 부동소수 드리프트, 스케일/shear 혼입 |
 | `rightHandedOnly` | 행렬식이 양수인가 (`XVector:Cross(YVector):Dot(ZVector) > 0`) | 조작·손상된 역직렬화 입력 |
 
 둘을 합치지 않은 이유:
