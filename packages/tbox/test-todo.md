@@ -28,6 +28,7 @@ test/
   registry.luau       src/registry.luau 단위 테스트 (네임스페이스 격리, 조회 실패, 재귀 한계)
   nested.luau         컨테이너 여러 단계 중첩: 출력, 에러 들여쓰기 누적, canBeNil/union 분기 전달
   luauBuild.luau      등록된 모든 타입의 luauBuild 결과가 실제로 파싱되는지 (+ 샘플 커버리지 검사)
+  static/             정적 타입(Static<>) 회귀 테스트. mise run analyze 가 luau-lsp 로 분석만 함
   schema/             src/schema/ 를 1:1로 미러링 (any, boolean, number, string, union, map, ...)
     json/             object, array, merge
     roblox/            vector2, vector3, cframe, color3, ... (17개, RobloxApi.md 목록과 동일)
@@ -84,9 +85,10 @@ scripts/
 - 여러 필드/요소가 동시에 실패할 때 **어느 것이 에러로 보고될지는 순회 순서에 달려 있습니다**
   (Object 의 값 순회, 필수 필드 누락, Array/Map 요소). 런타임 검사는 union 분기 선택에도 쓰이는
   hot path 라 정렬하지 않았습니다. 테스트는 실패 지점이 하나뿐인 값으로 작성하세요.
-- `luau-analyze` 로 테스트 파일을 검사하면 `StaticTuple ... unsupported type pack type` 같은 에러가
-  Union/Merge 를 쓰는 곳마다 나옵니다. 기존 파일에서도 똑같이 나오는 것으로, `luau-analyze` 가
-  `.vscode/settings.json` 의 luau-lsp fflag 를 쓰지 않아서 생기는 노이즈입니다.
+- ~~`StaticTuple ... unsupported type pack type` 은 luau-analyze 의 fflag 노이즈~~ — **틀린 설명이었습니다.**
+  `Type.Tuple(...)` 의 마지막 인자가 함수 호출이면 Union/Merge 의 Static 이 실제로 풀리지 않는 결함입니다
+  (리뷰 A4-01). 정적 타입은 이제 `mise run analyze`(luau-lsp + Roblox 정의)로 검사하며, 이 결함은
+  `test/static/static.luau` 의 "알려진 문제" 에 고정돼 있습니다.
 
 독립 리뷰에서 나왔지만 이번 범위 밖이라 남겨둔 것 (모두 이 작업 이전부터 있던 동작):
 

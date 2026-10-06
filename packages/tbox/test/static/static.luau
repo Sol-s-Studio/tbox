@@ -1,0 +1,79 @@
+--!strict
+
+-- 정적 타입 계층(Type.Static<>)의 회귀 테스트. 실행하지 않고 scripts/analyze.luau 가 luau-lsp 로 분석만 한다.
+-- 각 단락은 "맞는 값은 통과" 와 "틀린 값은 에러" 를 짝으로 쓴다. 에러가 나야 하는 줄은 줄 끝에 `--! expect-error`
+-- 를 붙인다 (표시한 줄에서 에러가 나지 않거나, 표시하지 않은 줄에서 에러가 나면 analyze 가 실패한다).
+-- "알려진 문제" 표시는 아직 고치지 않은 정적 타입 결함을 고정한 것이다 — 고치면 그 줄이 실패하므로 표시를 지운다.
+-- 미사용 지역 변수 경고를 피하려고 이름 앞에 _ 를 붙인다.
+
+const Type = require("../../src")
+
+-- 기본형 ------------------------------------------------------------------------------------------
+
+const number = Type.Number()
+const _numberOk: Type.Static<typeof(number)> = 1
+const _numberBad: Type.Static<typeof(number)> = "x" --! expect-error
+
+const string = Type.String()
+const _stringOk: Type.Static<typeof(string)> = "x"
+const _stringBad: Type.Static<typeof(string)> = 1 --! expect-error
+
+const boolean = Type.Boolean()
+const _booleanOk: Type.Static<typeof(boolean)> = true
+const _booleanBad: Type.Static<typeof(boolean)> = 1 --! expect-error
+
+const singleton = Type.Singleton("x" :: "x")
+const _singletonOk: Type.Static<typeof(singleton)> = "x"
+const _singletonBad: Type.Static<typeof(singleton)> = "y" --! expect-error
+
+-- 컨테이너 ----------------------------------------------------------------------------------------
+
+const optional = Type.Optional(Type.Number())
+const _optionalNil: Type.Static<typeof(optional)> = nil
+const _optionalOk: Type.Static<typeof(optional)> = 1
+const _optionalBad: Type.Static<typeof(optional)> = "x" --! expect-error
+
+const array = Type.Array(Type.Number())
+const _arrayOk: Type.Static<typeof(array)> = { 1, 2 }
+const _arrayBad: Type.Static<typeof(array)> = { "x" } --! expect-error
+
+const map = Type.Map(Type.String(), Type.Number())
+const _mapOk: Type.Static<typeof(map)> = { a = 1 }
+const _mapBad: Type.Static<typeof(map)> = { a = "x" } --! expect-error
+
+const object = Type.Object({ a = Type.Number(), b = Type.Optional(Type.String()) })
+const _objectOk: Type.Static<typeof(object)> = { a = 1 }
+const _objectFull: Type.Static<typeof(object)> = { a = 1, b = "x" }
+const _objectBad: Type.Static<typeof(object)> = { a = "x" } --! expect-error
+const _objectMissing: Type.Static<typeof(object)> = { b = "x" } --! expect-error
+
+-- Union/Merge 의 Tuple 은 마지막 인자를 괄호로 감싸야 Static 이 풀린다 (아래 "알려진 문제" A4-01 참고)
+const union = Type.Union(Type.Tuple(Type.Number(), (Type.String())))
+const _unionNumber: Type.Static<typeof(union)> = 1
+const _unionString: Type.Static<typeof(union)> = "x"
+const _unionBad: Type.Static<typeof(union)> = true --! expect-error
+
+const merge = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), (Type.Object({ b = Type.String() }))))
+const _mergeOk: Type.Static<typeof(merge)> = { a = 1, b = "x" }
+const _mergeBad: Type.Static<typeof(merge)> = { a = 1, b = 2 } --! expect-error
+
+-- Roblox 데이터타입 -------------------------------------------------------------------------------
+
+const vector3 = Type.Vector3()
+const _vector3Ok: Type.Static<typeof(vector3)> = Vector3.new(1, 2, 3)
+const _vector3Bad: Type.Static<typeof(vector3)> = 1 --! expect-error
+
+const basePart = Type.Instance<<BasePart>>("BasePart")
+const _instanceBad: Type.Static<typeof(basePart)> = 1 --! expect-error
+
+-- 알려진 문제 -------------------------------------------------------------------------------------
+-- 아래는 아직 고치지 않은 정적 타입 결함이다 (docs/code-review-2026-10-05.md). 고치면 해당 줄이 실패한다.
+
+-- A4-01: Tuple 의 마지막 인자가 함수 호출이면 Static 이 풀리지 않는다 (맞는 값도 에러)
+const unparenthesized = Type.Union(Type.Tuple(Type.Number(), Type.String())) --! expect-error
+const _unparenthesized: Type.Static<typeof(unparenthesized)> = 1 --! expect-error
+
+-- A3-02: Object 에 옵션을 테이블 리터럴로 넘기면 타입 에러가 난다
+const _withOptions = Type.Object({ a = Type.Number() }, { allowUnknownProps = true }) --! expect-error
+
+return nil

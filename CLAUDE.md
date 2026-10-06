@@ -42,7 +42,7 @@ pesde 규칙상 **소문자, 숫자, `_` 만 허용**됩니다 (하이픈 불가
 pesde install     # 저장소 루트에서. 워크스페이스 전체(모든 packages/*)의 의존성을 한 번에 해석/링크
 ```
 
-- 도구 버전(pesde, luau, stylua, lute, darklua)은 루트 `mise.toml` 로 고정합니다. 처음 한 번
+- 도구 버전(pesde, luau, stylua, lute, darklua, luau-lsp)은 루트 `mise.toml` 로 고정합니다. 처음 한 번
   `mise trust && mise install` 을 실행하세요. pesde 는 mise 레지스트리에 없어 `github:pesde-pkg/pesde` 로
   고정하며, **mise 로 고정한 pesde 에 `pesde self-upgrade` 를 쓰지 마세요** (`~/.pesde/bin/pesde` 를 새로
   만들어 고정 버전을 가립니다). 버전은 `mise.toml` 에서 올립니다.
@@ -120,7 +120,9 @@ Luau 의 require-by-string 은 `init.luau` 를 **그 파일이 들어있는 디�
 실패하면 어서션이 그냥 `error()` 로 중단시킵니다 (`packages/tbox/test/helper.luau` 참고) — 별도 테스트 프레임워크를 억지로 두지 않았습니다.
 
 ```bash
+mise run check           # 커밋 전 전체 검사: 아래 test + analyze + format-check
 mise run test            # packages/tbox 스위트를 luau 와 lute 양쪽에서 실행
+mise run analyze         # luau-lsp 정적 분석: src 무에러 + test/static 정적 타입 회귀 테스트
 mise run format-check    # stylua --check packages (고칠 땐 mise run format, 이후 f<<T>> diff 확인)
 luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
 ```

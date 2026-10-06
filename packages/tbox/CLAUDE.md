@@ -37,6 +37,12 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
   `test/luauBuild.luau` 의 `samples` 에도 반영하세요** (samples 에 빠진 등록 타입이 있으면 실패합니다).
 - `test/run.luau` 를 `init.luau` 로 이름 짓지 마세요 — `src/init.luau` 와 이름이 겹쳐 require 가
   `could not reset to requiring context (ambiguous)` 오류를 냅니다 (저장소 루트 CLAUDE.md 참고).
+- **정적 타입**은 `test/static/*.luau` 가 회귀 테스트입니다 (실행하지 않고 `mise run analyze` 가 luau-lsp 로 분석만 함).
+  맞는 값과 틀린 값을 짝으로 쓰고, 타입 에러가 나야 하는 줄은 줄 끝에 `--! expect-error` 를 붙입니다. 표시한 줄에
+  에러가 없거나 표시하지 않은 줄에 에러가 나면 실패합니다. src 는 에러가 하나도 없어야 합니다. 아직 고치지 않은
+  정적 결함은 "알려진 문제" 절에 같은 표시로 고정해 두었습니다 — 고치면 그 줄이 실패하니 표시를 지우세요.
+  analyzer 는 저장소 루트 `typedefs/` 의 Roblox 정의를 씁니다 (없으면 `Type` 전체가 `any` 처럼 무너져 아무것도
+  검사하지 못합니다). `luau-analyze` 는 Roblox 타입을 몰라서 이 용도로 쓸 수 없습니다.
 - 스위트는 luau CLI, Lute, Roblox Studio 세 환경에서 모두 돌아야 합니다. 소스 문자열을 컴파일해야 하면
   전역 `loadstring` 대신 `Helper.loadChunk` 를 쓰세요 (Lute 에는 `loadstring` 이 없습니다).
 - Roblox 데이터타입 제약 검사기처럼 실제 값을 만들 수 없는 타입은 모듈을 직접
