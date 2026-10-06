@@ -9,13 +9,13 @@ const box = Type.Object({
     ["1aaa"] = Type.Number(),
 })
 
-Helper.expectFail(Type:runtimeTypeCheck(box, { hello = "", world = 1 }), "required object property '1aaa' not exist.")
+Helper.expectFail(Type:runtimeTypeCheck(box, { hello = "", world = 1 }), "required object property '1aaa' is missing")
 Helper.expectFail(
     Type:runtimeTypeCheck(box, { hello = "", world = "", ["1aaa"] = 2 }),
     "object property 'world' type check failed.\n  number expected, but got string"
 )
 -- 여러 필드가 틀리면 프로퍼티 이름순(단순한 스키마 먼저)으로 첫 번째를 보고한다 (입력의 해시 순서와 무관)
-Helper.expectFail(Type:runtimeTypeCheck(box, { hello = 1, world = "" }), "required object property '1aaa' not exist.")
+Helper.expectFail(Type:runtimeTypeCheck(box, { hello = 1, world = "" }), "required object property '1aaa' is missing")
 Helper.expectFail(
     Type:runtimeTypeCheck(box, { hello = 1, world = "", ["1aaa"] = 2 }),
     "object property 'hello' type check failed.\n  string expected, but got number"
@@ -48,7 +48,7 @@ Helper.expectFail(
     "object property 'hello' type check failed.\n  string expected, but got number"
 )
 const ghost = setmetatable({ world = 1, ["1aaa"] = 2 }, { __index = { hello = "" } })
-Helper.expectFail(Type:runtimeTypeCheck(box, ghost), "required object property 'hello' not exist.")
+Helper.expectFail(Type:runtimeTypeCheck(box, ghost), "required object property 'hello' is missing")
 Helper.expectEqual(sideEffects.count, 0)
 
 -- optional 프로퍼티는 없어도 required 위반이 아니다

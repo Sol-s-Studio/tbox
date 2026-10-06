@@ -23,8 +23,8 @@ const objectUnionTest = Type.Union(
 Helper.expectFail(
     Type:runtimeTypeCheck(objectUnionTest, { c = 1 }),
     "union value check failed. value did not match any of the union members.\n"
-        .. "  branch 1: required object property 'a' not exist.\n"
-        .. "  branch 2: required object property 'b' not exist."
+        .. "  branch 1: required object property 'a' is missing\n"
+        .. "  branch 2: required object property 'b' is missing"
 )
 Helper.expectOk(Type:runtimeTypeCheck(objectUnionTest, { a = true, c = 1 }))
 

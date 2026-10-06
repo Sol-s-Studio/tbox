@@ -13,14 +13,14 @@ Helper.expectFail(
 )
 Helper.expectFail(
     Type:runtimeTypeCheck(schema, { a = "not a number" }),
-    "map value type check failed at index a.\n  number expected, but got string"
+    'map value type check failed at key "a".\n  number expected, but got string'
 )
 
 Helper.expectOk(Type:runtimeConstraintCheck(schema, { a = 1 }))
-Helper.expectFail(Type:runtimeConstraintCheck(schema, {}), "map too small. minimum allowed length is 1")
+Helper.expectFail(Type:runtimeConstraintCheck(schema, {}), "map has too few items. minimum allowed count is 1")
 Helper.expectFail(
     Type:runtimeConstraintCheck(schema, { a = 1, b = 2, c = 3 }),
-    "map too big. maximum allowed length is 2"
+    "map has too many items. maximum allowed count is 2"
 )
 
 Helper.expectEqual(Type:luauBuild(schema), "{ [string]: number }")
@@ -46,7 +46,7 @@ const mapLiar = setmetatable({ a = "not a number" }, {
 })
 Helper.expectFail(
     Type:runtimeTypeCheck(Type.Map(Type.String(), Type.Number()), mapLiar),
-    "map value type check failed at index a.\n  number expected, but got string"
+    'map value type check failed at key "a".\n  number expected, but got string'
 )
 
 -- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)

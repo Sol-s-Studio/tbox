@@ -103,7 +103,7 @@ Helper.expectFail(
 Helper.expectFail(
     Type:runtimeConstraintCheck(Type.Map(Type.String(), Type.Array(Type.Number({ max = 10 }))), { k = { 1, 50 } }),
     table.concat({
-        "map value constraint check failed at index k.",
+        'map value constraint check failed at key "k".',
         "  array element constraint check failed at index 2.",
         "    number too big. maximum allowed value is 10",
     }, "\n")
@@ -176,7 +176,7 @@ const nilableFields = Type.Object({
     required = Type.Union(Type.Tuple(Type.Number(), Type.String())),
 })
 Helper.expectOk(Type:runtimeTypeCheck(nilableFields, { required = 1 }))
-Helper.expectFail(Type:runtimeTypeCheck(nilableFields, {}), "required object property 'required' not exist.")
+Helper.expectFail(Type:runtimeTypeCheck(nilableFields, {}), "required object property 'required' is missing")
 
 -- Merge 로 합쳐도 필드의 nil 허용 여부는 유지된다
 const merged = Type.Merge(
@@ -186,7 +186,7 @@ const merged = Type.Merge(
     )
 )
 Helper.expectOk(Type:runtimeTypeCheck(merged, { b = 1 }))
-Helper.expectFail(Type:runtimeTypeCheck(merged, { a = 1 }), "required object property 'b' not exist.")
+Helper.expectFail(Type:runtimeTypeCheck(merged, { a = 1 }), "required object property 'b' is missing")
 
 -- union 은 타입 검사만으로 분기를 고르고, 제약 검사는 고른 분기에만 한다.
 -- 첫 분기의 타입 검사가 통과하면, 제약 검사에서 실패하더라도 뒤 분기로 넘어가지 않는다

@@ -123,7 +123,7 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
         -- 확장된 객체를 이 타입으로 받으려면 allowUnknownProps 를 켠다.
         if schema.props[key] == nil and not schema.allowUnknownProps then
             return function()
-                return `object property '{key}' is not allowed`
+                return `object property '{Util.escapeLuauString(key)}' is not allowed`
             end
         end
     end
@@ -135,14 +135,14 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
         if innerValue == nil then
             if not defaultUntypedNamespace:canBeNil(innerSchema) then
                 return function()
-                    return `required object property '{key}' not exist.`
+                    return `required object property '{Util.escapeLuauString(key)}' is missing`
                 end
             end
         else
             const check = defaultUntypedNamespace:runtimeTypeCheck(innerSchema, innerValue)
             if check then
                 return function()
-                    return `object property '{key}' type check failed.\n{Util.indent(check())}`
+                    return `object property '{Util.escapeLuauString(key)}' type check failed.\n{Util.indent(check())}`
                 end
             end
         end
@@ -162,7 +162,7 @@ const function runtimeConstraintChecker(schema: TObject<any>, value: any): (() -
         const check = defaultUntypedNamespace:runtimeConstraintCheck(valueSchema, innerValue)
         if check then
             return function()
-                return `object property '{key}' constraint check failed.\n{Util.indent(check())}`
+                return `object property '{Util.escapeLuauString(key)}' constraint check failed.\n{Util.indent(check())}`
             end
         end
     end

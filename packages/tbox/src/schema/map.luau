@@ -66,7 +66,7 @@ const function runtimeTypeChecker(schema: TMap<any, any>, value: any): (() -> st
         const valueCheck = defaultUntypedNamespace:runtimeTypeCheck(schema.value, innerValue)
         if valueCheck then
             return function()
-                return `map value type check failed at index {tostring(key)}.\n{Util.indent(valueCheck())}`
+                return `map value type check failed at key {Util.describeKey(key)}.\n{Util.indent(valueCheck())}`
             end
         end
     end
@@ -87,7 +87,7 @@ const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: 
         const valueCheck = defaultUntypedNamespace:runtimeConstraintCheck(schema.value, innerValue)
         if valueCheck then
             return function()
-                return `map value constraint check failed at index {tostring(key)}.\n{Util.indent(valueCheck())}`
+                return `map value constraint check failed at key {Util.describeKey(key)}.\n{Util.indent(valueCheck())}`
             end
         end
 
@@ -96,12 +96,12 @@ const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: 
 
     if schema.maxItems and len > schema.maxItems then
         return function()
-            return `map too big. maximum allowed length is {schema.maxItems}`
+            return `map has too many items. maximum allowed count is {schema.maxItems}`
         end
     end
     if schema.minItems and len < schema.minItems then
         return function()
-            return `map too small. minimum allowed length is {schema.minItems}`
+            return `map has too few items. minimum allowed count is {schema.minItems}`
         end
     end
 

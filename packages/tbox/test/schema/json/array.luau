@@ -46,7 +46,7 @@ Helper.expectFail(
 
 const fixed = Type.Array(Type.Number(), { fixedLength = 2 })
 Helper.expectOk(Type:runtimeConstraintCheck(fixed, { 1, 2 }))
-Helper.expectFail(Type:runtimeConstraintCheck(fixed, { 1, 2, 3 }), "allowed length is 2")
+Helper.expectFail(Type:runtimeConstraintCheck(fixed, { 1, 2, 3 }), "array length must be exactly 2, but got 3")
 
 const minItems = Type.Array(Type.Number(), { minItems = 2 })
 Helper.expectFail(Type:runtimeConstraintCheck(minItems, { 1 }), "array too short. minimum allowed length is 2")

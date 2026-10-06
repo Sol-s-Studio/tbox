@@ -99,7 +99,7 @@ const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): ((
     const len = rawlen(value)
     if schema.fixedLength and len ~= schema.fixedLength then
         return function()
-            return `allowed length is {schema.fixedLength}`
+            return `array length must be exactly {schema.fixedLength}, but got {len}`
         end
     end
     if schema.maxItems and len > schema.maxItems then

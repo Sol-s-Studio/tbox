@@ -23,7 +23,7 @@ Helper.expectEqual(
 Helper.expectEqual(Type:luauBuild(mergedObjectTest), "{ a: number, b: number, optional: (number)? }")
 
 -- 필수 필드가 여러 개 빠지면 어느 것이 보고될지는 순회 순서에 달려 있으므로, 하나만 빠뜨려서 확인한다
-Helper.expectFail(Type:runtimeTypeCheck(mergedObjectTest, { b = 2 }), "required object property 'a' not exist.")
+Helper.expectFail(Type:runtimeTypeCheck(mergedObjectTest, { b = 2 }), "required object property 'a' is missing")
 Helper.expectOk(Type:runtimeTypeCheck(mergedObjectTest, { a = 1, b = 2 }))
 
 Helper.expectFail(
