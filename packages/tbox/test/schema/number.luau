@@ -76,6 +76,41 @@ Helper.expectOk(Type:runtimeConstraintCheck(wideOffset, 2))
 Helper.expectFail(Type:runtimeConstraintCheck(wideOffset, 6), "value must be multiple of 3 with offset 5, but got 6")
 Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ multipleOf = 3, multipleOfOffset = -1 }), 2))
 
+-- format 은 직렬화 폭이므로 그 폭에 담기지 않는 값은 거부한다 (직렬화에서 조용히 잘리지 않도록)
+const u8 = Type.Number({ format = "u8" })
+Helper.expectOk(Type:runtimeConstraintCheck(u8, 0))
+Helper.expectOk(Type:runtimeConstraintCheck(u8, 255))
+Helper.expectFail(
+    Type:runtimeConstraintCheck(u8, 300),
+    "number does not fit u8. expected an integer between 0 and 255, but got 300"
+)
+Helper.expectFail(
+    Type:runtimeConstraintCheck(u8, -1),
+    "number does not fit u8. expected an integer between 0 and 255, but got -1"
+)
+Helper.expectFail(
+    Type:runtimeConstraintCheck(u8, 1.5),
+    "number does not fit u8. expected an integer between 0 and 255, but got 1.5"
+)
+Helper.expectFail(
+    Type:runtimeConstraintCheck(u8, 0 / 0),
+    "number does not fit u8. expected an integer between 0 and 255, but got nan"
+)
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ format = "i32le" }), -2147483648))
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Number({ format = "i32le" }), 2 ^ 40),
+    "number does not fit i32le. expected an integer between -2147483648 and 2147483647, but got 1099511627776"
+)
+const f32 = Type.Number({ format = "f32le" })
+Helper.expectOk(Type:runtimeConstraintCheck(f32, 1.5))
+Helper.expectOk(Type:runtimeConstraintCheck(f32, math.huge))
+Helper.expectOk(Type:runtimeConstraintCheck(f32, 0 / 0))
+Helper.expectFail(
+    Type:runtimeConstraintCheck(f32, 1e39),
+    "number does not fit f32le. maximum allowed magnitude is 3.4028234663852886e+38, but got 1e+39"
+)
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ format = "f64le" }), 1e300))
+
 -- 표현할 수 없는 multipleOf 는 만드는 시점에 거부한다
 Helper.expectError(function()
     Type.Number({ multipleOf = 0 })

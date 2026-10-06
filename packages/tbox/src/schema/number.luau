@@ -48,6 +48,20 @@ const function Number(options: TNumberOptions?): TNumber
     })
 end
 
+-- format 은 직렬화(tbox_squish 등)가 고정 폭 인코딩을 고르는 데 쓰는 힌트지만, 그 폭에 담기지 않는 값을 통과시키면
+-- 직렬화 단계에서 조용히 잘린다 (u8 로 300 을 보내면 44 가 도착한다). 그래서 정수 포맷은 정수와 범위를, f32le 는
+-- float32 가 표현할 수 있는 크기를 제약 검사에서 강제한다. NaN/무한대는 float32 로도 표현되므로 f32le 에서 막지 않는다.
+const integerFormatRanges: { [string]: { number } } = {
+    i8 = { -128, 127 },
+    u8 = { 0, 255 },
+    i16le = { -32768, 32767 },
+    u16le = { 0, 65535 },
+    i32le = { -2147483648, 2147483647 },
+    u32le = { 0, 4294967295 },
+}
+-- float32 의 가장 큰 유한값. 이보다 큰 유한값은 float32 로 바꾸면 무한대가 된다
+const FLOAT32_MAX = 3.4028234663852886e38
+
 const function luauBuilder(_schema: TNumber): string
     return "number"
 end
@@ -102,6 +116,22 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): (() -> 
                 else
                     return `value must be a non-finite number, but a finite value {value} was provided`
                 end
+            end
+        end
+    end
+
+    const format = schema.format
+    if format then
+        const range = integerFormatRanges[format]
+        if range then
+            if not (value % 1 == 0 and value >= range[1] and value <= range[2]) then
+                return function()
+                    return `number does not fit {format}. expected an integer between {range[1]} and {range[2]}, but got {value}`
+                end
+            end
+        elseif format == "f32le" and math.isfinite(value) and math.abs(value) > FLOAT32_MAX then
+            return function()
+                return `number does not fit f32le. maximum allowed magnitude is {FLOAT32_MAX}, but got {value}`
             end
         end
     end
