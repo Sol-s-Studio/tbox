@@ -69,6 +69,13 @@ Helper.expectFail(
     "value must be multiple of 0.1 with offset 0, but got inf"
 )
 
+-- 큰 수에서도 허용 오차가 정수 간격을 넘지 않는다 (5조 5 는 10 의 배수가 아니다. 예전 공식은 몫이 5천억을 넘으면 통과시켰다)
+Helper.expectFail(
+    Type:runtimeConstraintCheck(Type.Number({ multipleOf = 10 }), 5000000000005),
+    "value must be multiple of 10 with offset 0, but got 5000000000005"
+)
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ multipleOf = 10 }), 5000000000010))
+
 -- offset 이 [0, multipleOf) 밖이어도 같은 수열을 뜻한다 (5, 8, 2, -1 ... 은 모두 3 간격, 나머지 2)
 const wideOffset = Type.Number({ multipleOf = 3, multipleOfOffset = 5 })
 Helper.expectOk(Type:runtimeConstraintCheck(wideOffset, 5))
@@ -124,6 +131,9 @@ end, "multipleOf must be a positive finite number, but got inf")
 Helper.expectError(function()
     Type.Number({ multipleOfOffset = 1 })
 end, "multipleOfOffset requires multipleOf")
+Helper.expectError(function()
+    Type.Number({ multipleOf = 5, multipleOfOffset = 0 / 0 })
+end, "multipleOfOffset must be a finite number, but got nan")
 
 Helper.expectEqual(Type:luauBuild(Type.Number()), "number")
 Helper.expectEqual(Type:format(Type.Number()), "TNumber")

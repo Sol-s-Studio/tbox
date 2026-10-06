@@ -37,6 +37,9 @@ const function Number(options: TNumberOptions?): TNumber
     if options.multipleOfOffset ~= nil and multipleOf == nil then
         error("multipleOfOffset requires multipleOf", 2)
     end
+    if options.multipleOfOffset ~= nil and not math.isfinite(options.multipleOfOffset) then
+        error(`multipleOfOffset must be a finite number, but got {options.multipleOfOffset}`, 2)
+    end
     Util.checkOrder("min", options.min, "max", options.max)
     return Base.SchemaFactory<<TNumber>>("Number", options, {
         min = options.min,
@@ -141,12 +144,13 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): (() -> 
     if schema.multipleOf ~= nil then
         const offset = schema.multipleOfOffset or 0
         -- 나머지(%)를 정확히 비교하면 0.1 처럼 2진수로 정확히 표현되지 않는 단위에서 0.3 % 0.1 이
-        -- 0.0999… 가 되어 올바른 값을 거부한다. 대신 몫이 정수에 충분히 가까운지 본다. 허용 오차는 몫의 크기에
-        -- 비례해 늘리되(큰 수일수록 부동소수 오차도 크다) 정수 간격 1 보다 훨씬 작게 유지한다.
+        -- 0.0999… 가 되어 올바른 값을 거부한다. 대신 몫이 정수에 충분히 가까운지 본다. 허용 오차의 비례 항은
+        -- 나눗셈 한 번의 실제 반올림 오차 크기(|q| * 2^-52 의 몇 배)로 잡는다. 예전처럼 1e-12 * |q| 로 크게 잡으면
+        -- 몫이 5천억을 넘는 순간 허용 오차가 0.5 를 넘어 배수가 아닌 값도 모두 통과했다 (agy 리뷰 regress BUG-1).
         -- value - offset 을 쓰므로 offset 이 [0, multipleOf) 밖이거나 음수여도 그대로 동작한다.
         -- NaN/무한대는 q - round(q) 가 NaN 이 되어 비교가 거짓이므로 실패한다.
         const quotient = (value - offset) / schema.multipleOf
-        if not (math.abs(quotient - math.round(quotient)) <= 1e-9 + 1e-12 * math.abs(quotient)) then
+        if not (math.abs(quotient - math.round(quotient)) <= 1e-9 + 2e-15 * math.abs(quotient)) then
             return function()
                 return `value must be multiple of {schema.multipleOf} with offset {offset}, but got {value}`
             end
