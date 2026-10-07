@@ -74,6 +74,8 @@
 2. 불리언 문체: `<성질>Only` 로 통일하되 `notNan`/`notInf` 는 예외로 유지. `isFinite` 삭제. 3.2 표의 나머지 이름 변경 적용.
 3. `__tostring` = `format()`.
 4. 옵션 이름 변경은 타입별 이식 커밋에서 함께 합니다.
+5. 이식 중 생긴 이름 (2026-10-07 사용자 확인): 메서드 이름과 겹치는 데이터 필드를 피하려고 Number `format` → `encoding`
+   (`TNumberEncoding`, le/be 가 들어가는 바이너리 표현이라 인코딩), Unsafe `canBeNil` → `nilable`.
 
 ## 4-1. 결정 전 질문 (기록용)
 
