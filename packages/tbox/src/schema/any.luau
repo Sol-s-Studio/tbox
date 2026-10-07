@@ -34,4 +34,4 @@ const function Any(options: TAnyOptions?): TAny
     return Kind.New<<TAny>>(AnyKind, options, {})
 end
 
-return Kind.toTypeDef(AnyKind, Any)
+return table.freeze({ factory = Any, kind = AnyKind })

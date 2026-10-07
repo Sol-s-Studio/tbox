@@ -1,6 +1,5 @@
 --!strict
 
-export type InnerType<T> = { __inner: T }
 export type NamedType<T> = { __name: T }
 
 -- Schema 의 __inner: T 를 얻습니다
@@ -13,7 +12,7 @@ export type function Static(target: type): type
     if target:is("unknown") then
         return types.unknown
     end
-    -- 스키마 타입은 InnerType<T> 를 포함한 교집합이므로, __inner 를 가진 구성 요소를 찾는다
+    -- 스키마 타입은 Kind.Schema<T>(read __inner: T)를 포함한 교집합이므로, __inner 를 가진 구성 요소를 찾는다
     if target:is("intersection") then
         for _, comp in target:components() do
             const recursive: type = Static(comp)

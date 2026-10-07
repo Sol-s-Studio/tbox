@@ -7,10 +7,10 @@ const Helper = require("../../helper")
 -- 여기에는 Roblox 전역이 없어서 만들 수 없다. 그래서 CLI 에서는 enumType 을 생략한 EnumItem(nil) 과 팩토리 에러만
 -- 확인하고, 실제 Enum 이 필요한 빌드 결과/EnumType 판별은 test/studio/roblox/enumItem.luau 에서 확인한다.
 const anyEnumItem = Type.EnumItem(nil)
-Helper.expectFail(Type:runtimeTypeCheck(anyEnumItem, 123), "EnumItem expected, but got number")
+Helper.expectFail(anyEnumItem:checkType(123), "EnumItem expected, but got number")
 -- enumType 을 생략하면 tostring 을 호출하지 않는다 (전역 Enum 없이도 로드 가능해야 한다)
-Helper.expectEqual(Type:luauBuild(anyEnumItem), "EnumItem")
-Helper.expectEqual(Type:format(anyEnumItem), "TEnumItem<EnumItem>")
+Helper.expectEqual(anyEnumItem:luau(), "EnumItem")
+Helper.expectEqual(anyEnumItem:format(), "TEnumItem<EnumItem>")
 
 -- Enum 이 아닌 값을 enumType 으로 주면 만드는 시점에 거부된다. 예전에는 문자열 "Material" 이 Enum.Material 로
 -- 빌드되면서 실제 값은 전부 거부하는 스키마가 조용히 만들어졌다
@@ -54,9 +54,9 @@ const restricted = Type.EnumItem(nil, { allowedItems = { plastic, wood } })
 
 const metal = mockEnumItem("MockMaterial", "Metal")
 
-Helper.expectOk(Type:runtimeConstraintCheck(restricted, plastic))
+Helper.expectOk(restricted:checkConstraints(plastic))
 Helper.expectFail(
-    Type:runtimeConstraintCheck(restricted, metal),
+    restricted:checkConstraints(metal),
     `enum item must be one of [{tostring(plastic)}, {tostring(wood)}], but got {tostring(metal)}`
 )
 

@@ -2,12 +2,11 @@
 
 const Type = require("../../../src")
 const Helper = require("../../helper")
-const Def = require("../../../src/schema/roblox/cframe")
 const Util = require("../../../src/util")
 
-Helper.expectFail(Type:runtimeTypeCheck(Type.CFrame(), 123), "CFrame expected, but got number")
-Helper.expectEqual(Type:luauBuild(Type.CFrame()), "CFrame")
-Helper.expectEqual(Type:format(Type.CFrame()), "TCFrame")
+Helper.expectFail(Type.CFrame():checkType(123), "CFrame expected, but got number")
+Helper.expectEqual(Type.CFrame():luau(), "CFrame")
+Helper.expectEqual(Type.CFrame():format(), "TCFrame")
 
 const function mockVector3(x: number, y: number, z: number)
     const v = { X = x, Y = y, Z = z, Magnitude = math.sqrt(x * x + y * y + z * z) }
@@ -48,42 +47,40 @@ const schema = Type.CFrame({
     notNan = true,
 })
 
-Helper.expectOk(Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(5, 5, 5), true)))
+Helper.expectOk(schema:checkConstraints(mockCFrame(mockVector3(5, 5, 5), true)))
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(0 / 0, 0, 0), true)),
+    schema:checkConstraints(mockCFrame(mockVector3(0 / 0, 0, 0), true)),
     "nan is not allowed in cframe position"
 )
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(20, 0, 0), true)),
+    schema:checkConstraints(mockCFrame(mockVector3(20, 0, 0), true)),
     "position x value too big. maximum allowed x value is 10"
 )
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(-1, 5, 5), true)),
+    schema:checkConstraints(mockCFrame(mockVector3(-1, 5, 5), true)),
     "position x value too small. minimum allowed x value is 0"
 )
 Helper.expectFail(
-    Def.runtimeConstraintChecker(schema, mockCFrame(mockVector3(0.1, 0.1, 0.1), true)),
+    schema:checkConstraints(mockCFrame(mockVector3(0.1, 0.1, 0.1), true)),
     "position too close to origin. minimum allowed magnitude is 1"
 )
 
 const orthonormalOnly = Type.CFrame({ orthonormalOnly = true })
-Helper.expectOk(Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true)))
+Helper.expectOk(orthonormalOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), true)))
 Helper.expectFail(
-    Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true, { 2, 1, 1 })),
+    orthonormalOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), true, { 2, 1, 1 })),
     "cframe rotation must be orthonormal"
 )
 
 -- trace 를 보존하는 왜곡(대각 2, 0.5, 0.5)도 Gram 행렬로 직접 검사하므로 걸린다 (FuzzyEq 의 각도 근사는 놓칠 수 있음)
 Helper.expectFail(
-    Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true, { 2, 0.5, 0.5 })),
+    orthonormalOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), true, { 2, 0.5, 0.5 })),
     "cframe rotation must be orthonormal"
 )
 -- 누적 오차 수준의 드리프트는 기본 허용 오차(1e-5)로 걸리고, 허용 오차를 넓히면 통과한다
 const drifted = mockCFrame(mockVector3(0, 0, 0), true, { 1.001, 1, 1 })
-Helper.expectFail(Def.runtimeConstraintChecker(orthonormalOnly, drifted), "cframe rotation must be orthonormal")
-Helper.expectOk(
-    Def.runtimeConstraintChecker(Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 1e-2 }), drifted)
-)
+Helper.expectFail(orthonormalOnly:checkConstraints(drifted), "cframe rotation must be orthonormal")
+Helper.expectOk(Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 1e-2 }):checkConstraints(drifted))
 -- 음수/NaN 허용 오차는 모든 값을 거부하게 되고, orthonormalOnly 없는 허용 오차는 쓰이지 않으므로 만드는 시점에 거부한다
 Helper.expectError(function()
     Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = -1 })
@@ -96,72 +93,63 @@ Helper.expectError(function()
 end, "orthonormalEpsilon requires orthonormalOnly")
 -- 허용 오차 0 은 정확히 정규직교인 값만 받는다는 뜻이라 허용된다
 Helper.expectOk(
-    Def.runtimeConstraintChecker(
-        Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 0 }),
-        mockCFrame(mockVector3(0, 0, 0), true)
-    )
+    Type.CFrame({ orthonormalOnly = true, orthonormalEpsilon = 0 })
+        :checkConstraints(mockCFrame(mockVector3(0, 0, 0), true))
 )
 -- 거울상은 정규직교이므로 orthonormalOnly 는 통과한다 (rightHandedOnly 가 따로 있는 이유)
-Helper.expectOk(Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), false)))
+Helper.expectOk(orthonormalOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), false)))
 -- NaN 회전은 정규직교가 아니다
 Helper.expectFail(
-    Def.runtimeConstraintChecker(orthonormalOnly, mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
+    orthonormalOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
     "cframe rotation must be orthonormal"
 )
 
 -- notNan 은 회전 성분도 본다 (12성분 생성자는 값을 검증하지 않는다)
 Helper.expectFail(
-    Def.runtimeConstraintChecker(
-        Type.CFrame({ notNan = true }),
-        mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })
-    ),
+    Type.CFrame({ notNan = true }):checkConstraints(mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
     "nan is not allowed in cframe rotation"
 )
 -- 위치 범위를 지정했다면 notNan 없이도 NaN 위치는 거부한다
 Helper.expectFail(
-    Def.runtimeConstraintChecker(Type.CFrame({ maxPositionMagnitude = 10 }), mockCFrame(mockVector3(0 / 0, 0, 0), true)),
+    Type.CFrame({ maxPositionMagnitude = 10 }):checkConstraints(mockCFrame(mockVector3(0 / 0, 0, 0), true)),
     "nan is not allowed in cframe position"
 )
 
 const rightHandedOnly = Type.CFrame({ rightHandedOnly = true })
-Helper.expectOk(Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), true)))
+Helper.expectOk(rightHandedOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), true)))
 Helper.expectFail(
-    Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), false)),
+    rightHandedOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), false)),
     "cframe rotation must be right-handed. mirrored rotation is not allowed"
 )
 -- NaN 이 섞여 행렬식이 NaN 이 되면 오른손 좌표계라고 할 수 없다
 Helper.expectFail(
-    Def.runtimeConstraintChecker(rightHandedOnly, mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
+    rightHandedOnly:checkConstraints(mockCFrame(mockVector3(0, 0, 0), true, { 0 / 0, 1, 1 })),
     "cframe rotation must be right-handed. mirrored rotation is not allowed"
 )
 
 -- 실제 값은 float32 로 저장된다. 경계값 그 자체로 만든 값의 크기는 toFloat32(경계) 와 같으므로 통과해야 하고
 -- (예전에는 64비트 경계와 비교해 반대편에 놓였다), float32 로 한 칸 바깥이면 거부해야 한다
 Helper.expectOk(
-    Def.runtimeConstraintChecker(
-        Type.CFrame({ maxPositionMagnitude = 0.1 }),
-        mockCFrame(mockVector3(Util.toFloat32(0.1), 0, 0), true)
-    )
+    Type.CFrame({ maxPositionMagnitude = 0.1 })
+        :checkConstraints(mockCFrame(mockVector3(Util.toFloat32(0.1), 0, 0), true))
 )
 
 -- notInf 는 위치와 회전 성분의 무한대를 거부한다
 const notInf = Type.CFrame({ notInf = true })
 Helper.expectFail(
-    Def.runtimeConstraintChecker(notInf, mockCFrame(mockVector3(math.huge, 0, 0), true)),
+    notInf:checkConstraints(mockCFrame(mockVector3(math.huge, 0, 0), true)),
     "inf is not allowed in cframe position"
 )
 Helper.expectFail(
-    Def.runtimeConstraintChecker(notInf, mockCFrame(mockVector3(0, 0, 0), true, { math.huge, 1, 1 })),
+    notInf:checkConstraints(mockCFrame(mockVector3(0, 0, 0), true, { math.huge, 1, 1 })),
     "inf is not allowed in cframe rotation"
 )
-Helper.expectOk(Def.runtimeConstraintChecker(notInf, mockCFrame(mockVector3(1, 2, 3), true)))
+Helper.expectOk(notInf:checkConstraints(mockCFrame(mockVector3(1, 2, 3), true)))
 
 -- float32 로 한 칸 바깥은 거부한다
 Helper.expectFail(
-    Def.runtimeConstraintChecker(
-        Type.CFrame({ maxPositionMagnitude = 0.1 }),
-        mockCFrame(mockVector3(Util.toFloat32(0.1) + 1e-8, 0, 0), true)
-    ),
+    Type.CFrame({ maxPositionMagnitude = 0.1 })
+        :checkConstraints(mockCFrame(mockVector3(Util.toFloat32(0.1) + 1e-8, 0, 0), true)),
     "position too far from origin. maximum allowed magnitude is 0.1"
 )
 

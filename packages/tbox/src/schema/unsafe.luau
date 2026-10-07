@@ -40,4 +40,4 @@ const function Unsafe<T>(options: TUnsafeOptions?): TUnsafe<T>
     })
 end
 
-return Kind.toTypeDef(UnsafeKind, Unsafe)
+return table.freeze({ factory = Unsafe, kind = UnsafeKind })

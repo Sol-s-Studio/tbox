@@ -40,4 +40,4 @@ const function Nil(options: TNilOptions?): TNil
     return Kind.New<<TNil>>(NilKind, options, {})
 end
 
-return Kind.toTypeDef(NilKind, Nil)
+return table.freeze({ factory = Nil, kind = NilKind })

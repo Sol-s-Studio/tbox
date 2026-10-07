@@ -132,4 +132,4 @@ const function UDim(options: TUDimOptions?): TUDim
     })
 end
 
-return Kind.toTypeDef(UDimKind, UDim)
+return table.freeze({ factory = UDim, kind = UDimKind })

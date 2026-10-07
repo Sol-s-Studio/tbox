@@ -5,10 +5,10 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.UDim2(), UDim2.new()))
-Helper.expectFail(Type:runtimeTypeCheck(Type.UDim2(), 123), "UDim2 expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.UDim2(), UDim.new()), "UDim2 expected, but got UDim")
-Helper.expectFail(Type:runtimeTypeCheck(Type.UDim2(), Vector2.new()), "UDim2 expected, but got Vector2")
+Helper.expectOk(Type.UDim2():checkType(UDim2.new()))
+Helper.expectFail(Type.UDim2():checkType(123), "UDim2 expected, but got number")
+Helper.expectFail(Type.UDim2():checkType(UDim.new()), "UDim2 expected, but got UDim")
+Helper.expectFail(Type.UDim2():checkType(Vector2.new()), "UDim2 expected, but got Vector2")
 
 const schema = Type.UDim2({ maxXScale = 1, minYOffset = 0, maxYOffset = 100 })
 

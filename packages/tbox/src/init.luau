@@ -41,16 +41,14 @@ const EnumItem = require("@self/schema/roblox/enumItem")
 export type Static<T> = Types.Static<T>
 export type Tuple<Components...> = Types.Tuple<Components...>
 
--- 커스텀 스키마 타입을 만들 때 쓰는 기반 (리뷰 A2-04). 만드는 법은 packages/tbox/CLAUDE.md "새 스키마 타입 추가하기",
--- 만든 타입은 Type:clone(...) 으로 만든 네임스페이스에 registerType 으로 등록한다.
-const Base = require("@self/base")
-export type TSchema = Base.TSchema
-export type TSchemaOptions = Base.TSchemaOptions
-export type TypeDef<FactoryFunction> = Base.TypeDef<FactoryFunction>
-const BaseApi = {
-    SchemaFactory = Base.SchemaFactory,
-    TypeDefFactory = Base.TypeDefFactory,
-}
+-- 스키마 공통 타입과 사용자 정의 종류 (docs/api-normalization.md). 커스텀 타입은 Type.Kind 로 종류를 정의하고
+-- Type.New<<T>>(kind, options, data) 로 인스턴스를 만든다. 등록 절차가 없고 컨테이너 안에서도 그대로 동작한다
+const Kind = require("@self/kind")
+export type Schema<T> = Kind.Schema<T>
+export type SchemaOptions = Kind.SchemaOptions
+export type Failure = Kind.Failure
+export type Kind = Kind.Kind
+export type KindMethods = Kind.KindMethods
 
 export type TString = String.TString
 export type TStringOptions = String.TStringOptions
@@ -120,77 +118,42 @@ export type TEnumOptions = Enum.TEnumOptions
 export type TEnumItem<ItemType> = EnumItem.TEnumItem<ItemType>
 export type TEnumItemOptions = EnumItem.TEnumItemOptions
 
-const registry = require("@self/registry")
-export type TypeNamespace = registry.TypeNamespace
-
-const defaultNamespace = registry.defaultUntypedNamespace
-    :registerType(String)
-    :registerType(Object)
-    :registerType(Merge)
-    :registerType(Number)
-    :registerType(Boolean)
-    :registerType(Unsafe)
-    :registerType(Nil)
-    :registerType(Any)
-    :registerType(Optional)
-    :registerType(Singleton)
-    :registerType(Array)
-    :registerType(Union)
-    :registerType(Map)
-    :registerType(Vector)
-    :registerType(Vector2)
-    :registerType(Vector3)
-    :registerType(CFrame)
-    :registerType(Color3)
-    :registerType(ColorSequence)
-    :registerType(ColorSequenceKeypoint)
-    :registerType(NumberRange)
-    :registerType(NumberSequence)
-    :registerType(NumberSequenceKeypoint)
-    :registerType(Rect)
-    :registerType(Region3)
-    :registerType(UDim)
-    :registerType(UDim2)
-    :registerType(DateTime)
-    :registerType(Instance)
-    :registerType(Enum)
-    :registerType(EnumItem) :: registry.TypeNamespace & {
-    String: typeof(String.factoryFunc),
-    Object: typeof(Object.factoryFunc),
-    Merge: typeof(Merge.factoryFunc),
-    Number: typeof(Number.factoryFunc),
-    Boolean: typeof(Boolean.factoryFunc),
-    Unsafe: typeof(Unsafe.factoryFunc),
-    Nil: typeof(Nil.factoryFunc),
-    Any: typeof(Any.factoryFunc),
-    Optional: typeof(Optional.factoryFunc),
-    Singleton: typeof(Singleton.factoryFunc),
-    Array: typeof(Array.factoryFunc),
-    Union: typeof(Union.factoryFunc),
-    Map: typeof(Map.factoryFunc),
-    Vector: typeof(Vector.factoryFunc),
-    Vector2: typeof(Vector2.factoryFunc),
-    Vector3: typeof(Vector3.factoryFunc),
-    CFrame: typeof(CFrame.factoryFunc),
-    Color3: typeof(Color3.factoryFunc),
-    ColorSequence: typeof(ColorSequence.factoryFunc),
-    ColorSequenceKeypoint: typeof(ColorSequenceKeypoint.factoryFunc),
-    NumberRange: typeof(NumberRange.factoryFunc),
-    NumberSequence: typeof(NumberSequence.factoryFunc),
-    NumberSequenceKeypoint: typeof(NumberSequenceKeypoint.factoryFunc),
-    Rect: typeof(Rect.factoryFunc),
-    Region3: typeof(Region3.factoryFunc),
-    UDim: typeof(UDim.factoryFunc),
-    UDim2: typeof(UDim2.factoryFunc),
-    DateTime: typeof(DateTime.factoryFunc),
-    Instance: typeof(Instance.factoryFunc),
-    Enum: typeof(Enum.factoryFunc),
-    EnumItem: typeof(EnumItem.factoryFunc),
-    Tuple: typeof(Types.Tuple),
-    Base: typeof(BaseApi),
+const Type = {
+    String = String.factory,
+    Object = Object.factory,
+    Merge = Merge.factory,
+    Number = Number.factory,
+    Boolean = Boolean.factory,
+    Unsafe = Unsafe.factory,
+    Nil = Nil.factory,
+    Any = Any.factory,
+    Optional = Optional.factory,
+    Singleton = Singleton.factory,
+    Array = Array.factory,
+    Union = Union.factory,
+    Map = Map.factory,
+    Vector = Vector.factory,
+    Vector2 = Vector2.factory,
+    Vector3 = Vector3.factory,
+    CFrame = CFrame.factory,
+    Color3 = Color3.factory,
+    ColorSequence = ColorSequence.factory,
+    ColorSequenceKeypoint = ColorSequenceKeypoint.factory,
+    NumberRange = NumberRange.factory,
+    NumberSequence = NumberSequence.factory,
+    NumberSequenceKeypoint = NumberSequenceKeypoint.factory,
+    Rect = Rect.factory,
+    Region3 = Region3.factory,
+    UDim = UDim.factory,
+    UDim2 = UDim2.factory,
+    DateTime = DateTime.factory,
+    Instance = Instance.factory,
+    Enum = Enum.factory,
+    EnumItem = EnumItem.factory,
+    Tuple = Types.Tuple,
+    Kind = Kind.Kind,
+    New = Kind.New,
+    isSchema = Kind.isSchema,
 }
 
-defaultNamespace.Tuple = Types.Tuple
-defaultNamespace.Base = BaseApi
-
-return defaultNamespace
+return table.freeze(Type)

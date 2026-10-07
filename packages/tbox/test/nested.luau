@@ -11,7 +11,7 @@ const Type = require("../src")
 
 -- luauBuild 결과를 정확히 비교하고, 파싱되는지도 함께 확인한다
 const function expectBuild(schema: any, expected: string)
-    const built = Type:luauBuild(schema)
+    const built = schema:luau()
     if built ~= expected then
         error(`expected:\n  {expected}\nbut got:\n  {built}`, 2)
     end
@@ -23,7 +23,7 @@ end
 ----------------------------------------------------------------------------------------------------
 
 expectBuild(Type.Array(Type.Array(Type.Array(Type.Number()))), "{{{number}}}")
-Helper.expectEqual(Type:format(Type.Array(Type.Array(Type.Number()))), "TArray<TArray<TNumber>>")
+Helper.expectEqual(Type.Array(Type.Array(Type.Number())):format(), "TArray<TArray<TNumber>>")
 
 -- 모든 union 멤버와 optional 내부는 괄호로 감싸므로, 중첩돼도 우선순위가 섞이지 않는다
 const unionOfUnions = Type.Union(
@@ -33,7 +33,7 @@ const unionOfUnions = Type.Union(
     )
 )
 expectBuild(unionOfUnions, "((number) | (string)) | (((boolean) | (nil))?)")
-Helper.expectEqual(Type:format(unionOfUnions), "TUnion<TUnion<TNumber, TString>, TOptional<TUnion<TBoolean, TNil>>>")
+Helper.expectEqual(unionOfUnions:format(), "TUnion<TUnion<TNumber, TString>, TOptional<TUnion<TBoolean, TNil>>>")
 
 expectBuild(Type.Optional(Type.Optional(Type.Array(Type.Number()))), "(({number})?)?")
 
@@ -46,7 +46,7 @@ const mapOfObjects = Type.Map(
 )
 expectBuild(mapOfObjects, "{ [string]: { list: ({number})?, nested: { a: number, b: string } } }")
 Helper.expectEqual(
-    Type:format(mapOfObjects),
+    mapOfObjects:format(),
     "TMap<TString, TObject<{ list: TOptional<TArray<TNumber>>, nested: TMerge<TObject<{ a: TNumber }>, TObject<{ b: TString }>> }>>"
 )
 
@@ -72,7 +72,7 @@ const listOfUnion = Type.Object({
     list = Type.Array(Type.Union(Type.Tuple(Type.Number(), Type.Object({ x = Type.String() })))),
 })
 Helper.expectFail(
-    Type:runtimeTypeCheck(listOfUnion, { list = { 1, { x = 5 } } }),
+    listOfUnion:checkType({ list = { 1, { x = 5 } } }),
     table.concat({
         "object property 'list' type check failed.",
         "  array element type check failed at index 2.",
@@ -82,11 +82,11 @@ Helper.expectFail(
         "        string expected, but got number",
     }, "\n")
 )
-Helper.expectOk(Type:runtimeTypeCheck(listOfUnion, { list = { 1, { x = "a" } } }))
+Helper.expectOk(listOfUnion:checkType({ list = { 1, { x = "a" } } }))
 
 -- union 안의 union: 안쪽 분기 목록이 바깥 분기 줄보다 한 단계 더 들여써진다
 Helper.expectFail(
-    Type:runtimeTypeCheck(unionOfUnions, {}),
+    unionOfUnions:checkType({}),
     table.concat({
         "union value check failed. value did not match any of the union members.",
         "  branch 1: union value check failed. value did not match any of the union members.",
@@ -101,7 +101,7 @@ Helper.expectFail(
 
 -- 제약 검사도 같은 방식으로 누적된다
 Helper.expectFail(
-    Type:runtimeConstraintCheck(Type.Map(Type.String(), Type.Array(Type.Number({ max = 10 }))), { k = { 1, 50 } }),
+    Type.Map(Type.String(), Type.Array(Type.Number({ max = 10 }))):checkConstraints({ k = { 1, 50 } }),
     table.concat({
         'map value constraint check failed at key "k".',
         "  array element constraint check failed at index 2.",
@@ -119,7 +119,7 @@ local deepValue: any = "leaf"
 for _ = 1, depth do
     deepValue = { deepValue }
 end
-const deepCheck = Type:runtimeTypeCheck(deep, deepValue)
+const deepCheck = deep:checkType(deepValue)
 Helper.expectTrue(deepCheck ~= nil, "deeply nested wrong value should fail")
 const lines = string.split((deepCheck :: () -> string)(), "\n")
 Helper.expectEqual(#lines, depth + 1)
@@ -130,39 +130,44 @@ for index, line in lines do
         else `{indent}number expected, but got string`
     Helper.expectEqual(line, expected)
 end
-Helper.expectEqual(Type:luauBuild(deep), `{string.rep("{", depth)}number{string.rep("}", depth)}`)
+Helper.expectEqual(deep:luau(), `{string.rep("{", depth)}number{string.rep("}", depth)}`)
 
 -- 태그 필드로 구분되는 Union 을 깊게 중첩해도 비용이 깊이에 비례해야 한다. Object 는 판별용 단순 필드(kind)를
 -- 하위 트리보다 먼저 보므로 맞지 않는 분기는 바로 탈락한다 (예전에는 깊이 12 에서 타입 검사가 24,571 번 호출됐다).
-local tagged: any = Type.Object({ kind = Type.Singleton("leaf" :: "leaf") })
+-- 호출 횟수는 태그를 검사할 때마다 세는 사용자 정의 종류로 잰다. 커스텀 종류가 컨테이너 안에서 동작하는지도 함께 본다
+local tagChecks = 0
+const CountedTagKind = Type.Kind("CountedTag", {
+    checkType = function(self, value)
+        tagChecks += 1
+        if value ~= self.value then
+            return function()
+                return `"{self.value}" expected, but got {value}`
+            end
+        end
+        return nil
+    end,
+    luau = function(self)
+        return `"{self.value}"`
+    end,
+    format = function(self)
+        return `TCountedTag<{self.value}>`
+    end,
+})
+const function Tag(value: string): Type.Schema<string>
+    return Type.New<<Type.Schema<string>>>(CountedTagKind, nil, { value = value })
+end
+local tagged: any = Type.Object({ kind = Tag("leaf") })
 for _ = 1, 12 do
     tagged = Type.Union(
-        Type.Tuple(
-            Type.Object({ kind = Type.Singleton("a" :: "a"), next = tagged }),
-            (Type.Object({ kind = Type.Singleton("b" :: "b"), next = tagged }))
-        )
+        Type.Tuple(Type.Object({ kind = Tag("a"), next = tagged }), (Type.Object({ kind = Tag("b"), next = tagged })))
     )
 end
 local taggedValue: any = { kind = "leaf" }
 for _ = 1, 12 do
     taggedValue = { kind = "b", next = taggedValue }
 end
--- 컨테이너는 기본 네임스페이스의 runtimeTypeCheck 를 거쳐 재귀하므로, 그 필드를 잠시 감싸 호출 횟수를 센다.
--- (괄호로 시작하는 문장은 stylua 가 앞 세미콜론을 지워 앞줄과 붙여버리므로 any 별칭으로 접근한다)
-const namespace: any = Type
-const originalTypeCheck = namespace.runtimeTypeCheck
-local typeCheckCalls = 0
-namespace.runtimeTypeCheck = function(self, schema, value)
-    typeCheckCalls += 1
-    return originalTypeCheck(self, schema, value)
-end
-const taggedResult = Type:runtimeTypeCheck(tagged, taggedValue)
-namespace.runtimeTypeCheck = originalTypeCheck
-Helper.expectOk(taggedResult)
-Helper.expectTrue(
-    typeCheckCalls < 200,
-    `nested tagged union type check should be linear, but took {typeCheckCalls} calls`
-)
+Helper.expectOk(tagged:checkType(taggedValue))
+Helper.expectTrue(tagChecks < 200, `nested tagged union type check should be linear, but took {tagChecks} tag checks`)
 
 ----------------------------------------------------------------------------------------------------
 -- nil 허용 여부와 union 분기 선택
@@ -175,8 +180,8 @@ const nilableFields = Type.Object({
     viaAny = Type.Any(),
     required = Type.Union(Type.Tuple(Type.Number(), Type.String())),
 })
-Helper.expectOk(Type:runtimeTypeCheck(nilableFields, { required = 1 }))
-Helper.expectFail(Type:runtimeTypeCheck(nilableFields, {}), "required object property 'required' is missing")
+Helper.expectOk(nilableFields:checkType({ required = 1 }))
+Helper.expectFail(nilableFields:checkType({}), "required object property 'required' is missing")
 
 -- Merge 로 합쳐도 필드의 nil 허용 여부는 유지된다
 const merged = Type.Merge(
@@ -185,16 +190,16 @@ const merged = Type.Merge(
         Type.Merge(Type.Tuple(Type.Object({ b = Type.Number() })))
     )
 )
-Helper.expectOk(Type:runtimeTypeCheck(merged, { b = 1 }))
-Helper.expectFail(Type:runtimeTypeCheck(merged, { a = 1 }), "required object property 'b' is missing")
+Helper.expectOk(merged:checkType({ b = 1 }))
+Helper.expectFail(merged:checkType({ a = 1 }), "required object property 'b' is missing")
 
 -- union 은 타입 검사만으로 분기를 고르고, 제약 검사는 고른 분기에만 한다.
 -- 첫 분기의 타입 검사가 통과하면, 제약 검사에서 실패하더라도 뒤 분기로 넘어가지 않는다
 -- (packages/tbox/CLAUDE.md "타입 검사와 제약 검사를 나눈 이유").
 const unionOfArrays = Type.Union(Type.Tuple(Type.Array(Type.Number({ max = 10 })), Type.Array(Type.String())))
-Helper.expectOk(Type:runtimeConstraintCheck(unionOfArrays, { "long string" }))
+Helper.expectOk(unionOfArrays:checkConstraints({ "long string" }))
 Helper.expectFail(
-    Type:runtimeConstraintCheck(unionOfArrays, { 100 }),
+    unionOfArrays:checkConstraints({ 100 }),
     "array element constraint check failed at index 1.\n  number too big. maximum allowed value is 10"
 )
 
@@ -204,26 +209,23 @@ const optionalA = Type.Object({ a = Type.Optional(Type.Number()) })
 const optionalB = Type.Object({ b = Type.Optional(Type.String()) })
 for _, union in { Type.Union(Type.Tuple(optionalA, optionalB)), Type.Union(Type.Tuple(optionalB, optionalA)) } do
     for _, value in { { a = 1 }, { b = "x" }, {} } do
-        Helper.expectOk(Type:runtimeTypeCheck(union, value))
-        Helper.expectOk(Type:runtimeConstraintCheck(union, value))
+        Helper.expectOk(union:checkType(value))
+        Helper.expectOk(union:checkConstraints(value))
     end
-    Helper.expectTrue(
-        Type:runtimeTypeCheck(union, { a = 1, b = "x" }) ~= nil,
-        "a value with both props matches neither"
-    )
+    Helper.expectTrue(union:checkType({ a = 1, b = "x" }) ~= nil, "a value with both props matches neither")
 end
 
 -- 기반 객체와 그것을 확장한 Merge 를 한 Union 에 넣으면, 확장 필드가 있는 값은 Merge 분기로 간다
 const base = Type.Object({ kind = Type.String() })
 const extended = Type.Merge(Type.Tuple(base, Type.Object({ extra = Type.Number() })))
 const baseOrExtended = Type.Union(Type.Tuple(base, extended))
-Helper.expectOk(Type:runtimeTypeCheck(baseOrExtended, { kind = "a", extra = 1 }))
-Helper.expectOk(Type:runtimeConstraintCheck(baseOrExtended, { kind = "a", extra = 1 }))
-Helper.expectOk(Type:runtimeConstraintCheck(baseOrExtended, { kind = "a" }))
+Helper.expectOk(baseOrExtended:checkType({ kind = "a", extra = 1 }))
+Helper.expectOk(baseOrExtended:checkConstraints({ kind = "a", extra = 1 }))
+Helper.expectOk(baseOrExtended:checkConstraints({ kind = "a" }))
 
 -- 확장된 객체를 상위 타입으로 받으려면 allowUnknownProps 를 켠다. 그러면 Union 에서는 다시 앞쪽이 이긴다
 const openBase = Type.Object({ kind = Type.String() }, { allowUnknownProps = true })
 const shadowed = Type.Union(Type.Tuple(openBase, extended))
-Helper.expectOk(Type:runtimeTypeCheck(shadowed, { kind = "a", extra = 1 }))
+Helper.expectOk(shadowed:checkType({ kind = "a", extra = 1 }))
 
 return true

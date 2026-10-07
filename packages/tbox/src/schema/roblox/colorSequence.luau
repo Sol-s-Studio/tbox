@@ -124,4 +124,4 @@ const function ColorSequence(options: TColorSequenceOptions?): TColorSequence
     })
 end
 
-return Kind.toTypeDef(ColorSequenceKind, ColorSequence)
+return table.freeze({ factory = ColorSequence, kind = ColorSequenceKind })

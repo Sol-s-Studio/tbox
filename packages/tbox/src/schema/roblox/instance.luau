@@ -129,4 +129,4 @@ const function Instance<InstanceType>(className: string?, options: TInstanceOpti
     })
 end
 
-return Kind.toTypeDef(InstanceKind, Instance)
+return table.freeze({ factory = Instance, kind = InstanceKind })

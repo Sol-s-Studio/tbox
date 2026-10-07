@@ -14,16 +14,13 @@ const function sequence(points: { { number } }): NumberSequence
     return NumberSequence.new(result)
 end
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.NumberSequence(), NumberSequence.new(1)))
-Helper.expectFail(Type:runtimeTypeCheck(Type.NumberSequence(), 123), "NumberSequence expected, but got number")
+Helper.expectOk(Type.NumberSequence():checkType(NumberSequence.new(1)))
+Helper.expectFail(Type.NumberSequence():checkType(123), "NumberSequence expected, but got number")
 Helper.expectFail(
-    Type:runtimeTypeCheck(Type.NumberSequence(), ColorSequence.new(Color3.new())),
+    Type.NumberSequence():checkType(ColorSequence.new(Color3.new())),
     "NumberSequence expected, but got ColorSequence"
 )
-Helper.expectFail(
-    Type:runtimeTypeCheck(Type.NumberSequence(), NumberRange.new(1)),
-    "NumberSequence expected, but got NumberRange"
-)
+Helper.expectFail(Type.NumberSequence():checkType(NumberRange.new(1)), "NumberSequence expected, but got NumberRange")
 
 const schema =
     Type.NumberSequence({ minKeypoints = 2, maxKeypoints = 3, minValue = 0, maxValue = 1, maxEnvelope = 0.2 })

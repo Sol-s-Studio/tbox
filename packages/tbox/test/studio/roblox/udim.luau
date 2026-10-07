@@ -5,9 +5,9 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.UDim(), UDim.new(0.5, 10)))
-Helper.expectFail(Type:runtimeTypeCheck(Type.UDim(), 123), "UDim expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.UDim(), UDim2.new()), "UDim expected, but got UDim2")
+Helper.expectOk(Type.UDim():checkType(UDim.new(0.5, 10)))
+Helper.expectFail(Type.UDim():checkType(123), "UDim expected, but got number")
+Helper.expectFail(Type.UDim():checkType(UDim2.new()), "UDim expected, but got UDim2")
 
 const scaleOnly = Type.UDim({ scaleOnly = true })
 Helper.expectOk(Common.check(scaleOnly, UDim.new(0.5, 0)))

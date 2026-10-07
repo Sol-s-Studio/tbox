@@ -70,4 +70,4 @@ const function ColorSequenceKeypoint(options: TColorSequenceKeypointOptions?): T
     })
 end
 
-return Kind.toTypeDef(ColorSequenceKeypointKind, ColorSequenceKeypoint)
+return table.freeze({ factory = ColorSequenceKeypoint, kind = ColorSequenceKeypointKind })

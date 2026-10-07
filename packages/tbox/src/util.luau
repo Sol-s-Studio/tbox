@@ -1,5 +1,7 @@
 --!strict
 
+const Kind = require("./kind")
+
 const module = {}
 
 const escapes = {
@@ -81,7 +83,7 @@ end
 -- 통과했다가 검사할 때 "type schema 'nil' does not exist" 나 "attempt to index number" 같은 내부 에러로 터진다
 -- (agy adversary B-2, regress3 API-02). error level 3 은 팩토리를 부른 사용자 코드를 가리킨다.
 function module.checkSchema(name: string, value: any)
-    if typeof(value) ~= "table" or typeof(value.tag) ~= "string" then
+    if not Kind.isSchema(value) then
         error(`{name} is not a schema`, 3)
     end
 end

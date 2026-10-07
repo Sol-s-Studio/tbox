@@ -107,4 +107,4 @@ const function DateTimeType(options: TDateTimeOptions?): TDateTime
     })
 end
 
-return Kind.toTypeDef(DateTimeKind, DateTimeType)
+return table.freeze({ factory = DateTimeType, kind = DateTimeKind })

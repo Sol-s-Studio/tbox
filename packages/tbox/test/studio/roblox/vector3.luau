@@ -5,11 +5,11 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.Vector3(), Vector3.new(1, 2, 2)))
-Helper.expectOk(Type:runtimeTypeCheck(Type.Vector3(), Vector3.FromNormalId(Enum.NormalId.Top)))
-Helper.expectFail(Type:runtimeTypeCheck(Type.Vector3(), 123), "Vector3 expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.Vector3(), Vector2.new(1, 2)), "Vector3 expected, but got Vector2")
-Helper.expectFail(Type:runtimeTypeCheck(Type.Vector3(), CFrame.new(1, 2, 3)), "Vector3 expected, but got CFrame")
+Helper.expectOk(Type.Vector3():checkType(Vector3.new(1, 2, 2)))
+Helper.expectOk(Type.Vector3():checkType(Vector3.FromNormalId(Enum.NormalId.Top)))
+Helper.expectFail(Type.Vector3():checkType(123), "Vector3 expected, but got number")
+Helper.expectFail(Type.Vector3():checkType(Vector2.new(1, 2)), "Vector3 expected, but got Vector2")
+Helper.expectFail(Type.Vector3():checkType(CFrame.new(1, 2, 3)), "Vector3 expected, but got CFrame")
 
 -- Roblox 에서는 네이티브 vector 와 Vector3 가 같은 값이다: typeof(vector.create(...)) == "Vector3" (Studio 에서 확인).
 -- 그래서 TVector3 는 vector.create 로 만든 값도 받는다. (반대로 TVector 가 Roblox 에서 vector 를 거부하는 문제는

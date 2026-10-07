@@ -180,4 +180,4 @@ const function UDim2(options: TUDim2Options?): TUDim2
     })
 end
 
-return Kind.toTypeDef(UDim2Kind, UDim2)
+return table.freeze({ factory = UDim2, kind = UDim2Kind })

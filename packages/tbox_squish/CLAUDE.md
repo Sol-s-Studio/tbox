@@ -29,7 +29,7 @@ tbox_squish 스스로 알고 모든 컨테이너 조합 로직에서 필드/요�
 되든 tbox_squish 는 전혀 알 필요가 없습니다 (`Squish.record({ x = ..., pos = Squish.record({...}) })`
 처럼 중첩해서 스키마 트리 전체를 한 번의 ser/des 로 묶을 수 있다는 것도 직접 확인했습니다).
 
-**Union 만 예외입니다.** Union 의 분기는 값 자체를 보고(`runtimeTypeCheck`) 나서야 어떤 분기인지
+**Union 만 예외입니다.** Union 의 분기는 값 자체를 보고(`schema:checkType`) 나서야 어떤 분기인지
 정해지는 동적 구조라, record 처럼 고정된 필드 집합으로 미리 묶어둘 수 없습니다 (실제로
 `Squish.variant()` 를 직접 테스트해보니, 서로 다른 두 branch 가 둘 다 `typeof == "table"` 이면
 `"field N (table) is repeated"` 로 아예 거부합니다 - `Union<Object, Object>` 처럼 tbox 에서는 흔한

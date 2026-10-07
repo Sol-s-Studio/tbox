@@ -109,4 +109,4 @@ const function NumberRange(options: TNumberRangeOptions?): TNumberRange
     })
 end
 
-return Kind.toTypeDef(NumberRangeKind, NumberRange)
+return table.freeze({ factory = NumberRange, kind = NumberRangeKind })

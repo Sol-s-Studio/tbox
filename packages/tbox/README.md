@@ -1,5 +1,5 @@
 tbox 는 시리얼라이징이나 디시리얼라이징에 아무 영향을 미치지 않는 Luau 스키마 라이브러리입니다. 스키마 하나로
-정적 타입(`Type.Static`), 런타임 타입 검사, 런타임 제약 검사, 타입 문자열화(`luauBuild`/`format`)를 얻습니다.
+정적 타입(`Type.Static`), 런타임 타입 검사, 런타임 제약 검사, 타입 문자열화(`schema:luau()`/`schema:format()`)를 얻습니다.
 값을 바꾸거나 기본값을 채우지 않으므로 입력과 출력의 타입이 항상 같습니다.
 
 ## 빠른 시작
@@ -17,16 +17,11 @@ local Item = Type.Object({
 
 type Item = Type.Static<typeof(Item)>
 
--- 타입 검사 → 제약 검사 순서로 돌립니다. 실패하면 메시지를 만드는 함수가 돌아옵니다
+-- check 는 타입 검사 → 제약 검사 순서로 돌립니다. 실패하면 메시지를 만드는 함수가 돌아옵니다
 local function validate(value: unknown): Item?
-    local typeError = Type:runtimeTypeCheck(Item, value)
-    if typeError then
-        warn(typeError())
-        return nil
-    end
-    local constraintError = Type:runtimeConstraintCheck(Item, value)
-    if constraintError then
-        warn(constraintError())
+    local failure = Item:check(value)
+    if failure then
+        warn(failure())
         return nil
     end
     return value :: Item
@@ -36,12 +31,15 @@ validate({ id = 0, name = "sword", kind = "weapon" })
 -- object property 'id' constraint check failed.
 --   number too small. minimum allowed value is 1
 
-print(Type:luauBuild(Item))
+print(Item:luau())
 -- { id: number, kind: ("weapon") | ("armor"), name: string, tags: ({string})? }
 ```
 
-- **타입 검사**는 "이 값이 이 타입인가"(Union 이 분기를 고를 때도 이것만 씁니다), **제약 검사**는 min/max/길이처럼
-  타입이 맞은 뒤에 보는 조건입니다. 제약 검사는 타입 검사를 통과한 값에만 돌리세요.
+- 모든 스키마는 같은 메서드를 가집니다: `check(v)` (타입 → 제약), `checkType(v)`, `checkConstraints(v)`, `is(v)` (불리언),
+  `luau()`, `format()` (`tostring(schema)` 도 같음), `canBeNil()`, `children()`.
+- **타입 검사**(`checkType`)는 "이 값이 이 타입인가"(Union 이 분기를 고를 때도 이것만 씁니다), **제약 검사**
+  (`checkConstraints`)는 min/max/길이처럼 타입이 맞은 뒤에 보는 조건입니다. 제약 검사만 따로 부를 땐 타입 검사를 통과한
+  값에만 돌리세요. 보통은 둘을 순서대로 도는 `check` 를 쓰면 됩니다.
 - Union 은 타입 검사만으로 분기를 고르므로, 타입이 같고 제약만 다른 분기(`Number({ max = 10 })` 와
   `Number({ min = 11 })`)는 뒤쪽이 선택되지 않습니다. 분기는 타입(예: Singleton 태그)으로 구별하세요.
 - `Object` 는 기본적으로 모르는 필드를 거부합니다. 필드가 더 많은 객체도 받으려면 `allowUnknownProps = true` 를 줍니다.
@@ -75,8 +73,40 @@ local Material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = 
 - 개수 제한(`maxItems`)은 제약 검사라서 타입 검사가 먼저 모든 항목을 봅니다. 아주 큰 테이블이 올 수 있으면 검사 전에
   크기를 확인하세요.
 
+### 사용자 정의 타입
 
-모든 스키마는 defaultUntypedNamespace 에 기본적으로 등록되어야합니다
+`Type.Kind` 로 종류를 정의하고 `Type.New<<T>>(kind, options, data)` 로 인스턴스를 만듭니다. 내장 타입도 같은 방법으로
+만들어져 있고, 등록 절차 없이 Object/Array/Union 등 어떤 컨테이너 안에서도 그대로 동작합니다.
+
+```luau
+local EvenKind = Type.Kind("Even", {
+    checkType = function(_self, value)
+        if type(value) ~= "number" or value % 2 ~= 0 then
+            return function()
+                return `even number expected, but got {value}`
+            end
+        end
+        return nil
+    end,
+    luau = function()
+        return "number"
+    end,
+    format = function()
+        return "TEven"
+    end,
+    -- checkConstraints / canBeNil / children 은 선택 (기본: 제약 없음, nil 불가, 자식 없음)
+})
+
+local function Even(options: Type.SchemaOptions?): Type.Schema<number>
+    return Type.New<<Type.Schema<number>>>(EvenKind, options, {})
+end
+
+local Pair = Type.Array(Even(), { maxItems = 2 })
+Pair:check({ 2, 3 }) -- array element type check failed at index 2. even number expected, but got 3
+```
+
+- 데이터 필드(`data`)에 메서드와 같은 이름(`check`, `format` 등)을 쓰면 그 메서드를 가리므로 `New` 가 거부합니다.
+- 스키마인지는 `Type.isSchema(value)` 로 판별합니다. `tag` 필드를 가진 평범한 테이블은 스키마가 아닙니다.
 
 ## Code styles
 

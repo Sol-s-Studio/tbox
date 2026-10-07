@@ -6,11 +6,11 @@ const Helper = require("../../helper")
 const Common = require("../common")
 
 -- 타입 검사: 실제 typeof 분기
-Helper.expectOk(Type:runtimeTypeCheck(Type.Vector2(), Vector2.new(3, 4)))
-Helper.expectOk(Type:runtimeTypeCheck(Type.Vector2(), Vector2.zero))
-Helper.expectFail(Type:runtimeTypeCheck(Type.Vector2(), 123), "Vector2 expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.Vector2(), Vector3.new(3, 4, 0)), "Vector2 expected, but got Vector3")
-Helper.expectFail(Type:runtimeTypeCheck(Type.Vector2(), UDim2.new()), "Vector2 expected, but got UDim2")
+Helper.expectOk(Type.Vector2():checkType(Vector2.new(3, 4)))
+Helper.expectOk(Type.Vector2():checkType(Vector2.zero))
+Helper.expectFail(Type.Vector2():checkType(123), "Vector2 expected, but got number")
+Helper.expectFail(Type.Vector2():checkType(Vector3.new(3, 4, 0)), "Vector2 expected, but got Vector3")
+Helper.expectFail(Type.Vector2():checkType(UDim2.new()), "Vector2 expected, but got UDim2")
 
 const schema = Type.Vector2({ maxMagnitude = 10, minMagnitude = 1 })
 

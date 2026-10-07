@@ -16,13 +16,13 @@ const function keypoints(times: { number }): { ColorSequenceKeypoint }
     return result
 end
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.ColorSequence(), ColorSequence.new(white)))
-Helper.expectFail(Type:runtimeTypeCheck(Type.ColorSequence(), 123), "ColorSequence expected, but got number")
+Helper.expectOk(Type.ColorSequence():checkType(ColorSequence.new(white)))
+Helper.expectFail(Type.ColorSequence():checkType(123), "ColorSequence expected, but got number")
 Helper.expectFail(
-    Type:runtimeTypeCheck(Type.ColorSequence(), NumberSequence.new(1)),
+    Type.ColorSequence():checkType(NumberSequence.new(1)),
     "ColorSequence expected, but got NumberSequence"
 )
-Helper.expectFail(Type:runtimeTypeCheck(Type.ColorSequence(), white), "ColorSequence expected, but got Color3")
+Helper.expectFail(Type.ColorSequence():checkType(white), "ColorSequence expected, but got Color3")
 
 const schema = Type.ColorSequence({ minKeypoints = 2, maxKeypoints = 3 })
 Helper.expectOk(Common.check(schema, ColorSequence.new(black, white)))

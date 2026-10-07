@@ -1,49 +1,19 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 const Util = require("../../util")
-const defaultUntypedNamespace = require("../../registry").defaultUntypedNamespace
 
-export type TObjectProps = { props: { [string]: Base.TSchema }, allowUnknownProps: boolean? }
-export type TObject<Props> =
-    TObjectProps
-    & Base.TSchema
-    & Types.InnerType<Types.TObjectPropsFlatten<Props>>
-    & Types.NamedType<"Object">
+export type TObjectProps = { props: { [string]: Kind.Schema<any> }, allowUnknownProps: boolean? }
+export type TObject<Props> = TObjectProps & Kind.Schema<Types.TObjectPropsFlatten<Props>> & Types.NamedType<"Object">
 export type TObjectOptions = Types.Merge<{
     allowUnknownProps: boolean?,
-}, Base.TSchemaOptions>
-
--- props 를 { [string]: TSchema } & Props 로 받으면 new solver 가 옵션 테이블 리터럴의 타입을 TObjectOptions 로
--- 맞추지 못해 `Type.Object(props, { allowUnknownProps = true })` 가 타입 에러가 됐다 (리뷰 A3-02). 그래서 Props 를
--- 그대로 받는다. 스키마가 아닌 값을 넣으면 그 필드의 Static 이 never 가 되어 사용하는 쪽에서 드러난다.
-const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Props>
-    options = options or ({} :: TObjectOptions)
-    -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Tuple 을 튜플 스키마로 오해해 넣은 경우) 검사할 때
-    -- "type schema 'nil' does not exist" 같은 내부 에러로 터지므로 만드는 시점에 알린다 (agy adversary B-2)
-    if typeof(props) ~= "table" then
-        error(`object props must be a table, but got {typeof(props)}`, 2)
-    end
-    for key, member in props :: any do
-        -- 값의 키는 문자열만 허용되므로(타입 검사가 비문자열 키를 거부) 문자열이 아닌 키의 필드는 영원히 만족시킬 수 없다
-        if typeof(key) ~= "string" then
-            error(`object property keys must be strings, but got key {Util.describeKey(key)}`, 2)
-        end
-        if typeof(member) ~= "table" or typeof(member.tag) ~= "string" then
-            error(`object property {Util.describeKey(key)} is not a schema`, 2)
-        end
-    end
-    return Base.SchemaFactory<<TObject<Props>>>("Object", options, {
-        props = props,
-        allowUnknownProps = options.allowUnknownProps,
-    })
-end
+}, Kind.SchemaOptions>
 
 -- props 의 키를 정렬해서 돌려준다. props 는 해시 테이블이라 순회 순서가 선언 순서와 무관하고, Luau 구현
 -- (버전, Roblox 와 CLI)에 따라서도 달라질 수 있다. 그대로 순회하면 같은 스키마가 환경마다 다른 문자열을
 -- 내므로, 문자열화할 때는 항상 이 순서를 쓴다. (테이블 생성자는 선언 순서를 남기지 않으므로 정렬뿐이다)
-const function sortedKeys(props: { [string]: Base.TSchema }): { string }
+const function sortedKeys(props: { [string]: Kind.Schema<any> }): { string }
     const keys: { string } = {}
     for key in props do
         table.insert(keys, key)
@@ -64,7 +34,7 @@ end
 -- 스키마는 만든 뒤 바꾸지 않는다는 전제로 props 테이블마다 한 번만 계산해 약한 참조 캐시에 둔다.
 const containerTags = { Object = true, Merge = true, Array = true, Map = true, Union = true, Optional = true }
 const checkOrderCache: { [any]: { string } } = setmetatable({}, { __mode = "k" }) :: any
-const function checkOrder(props: { [string]: Base.TSchema }): { string }
+const function checkOrder(props: { [string]: Kind.Schema<any> }): { string }
     const cached = checkOrderCache[props]
     if cached then
         return cached
@@ -90,7 +60,7 @@ const function luauBuilder(schema: TObject<any>): string
             )
         end
         const ident = if Util.isValidIdent(key) then key else `["{Util.escapeLuauString(key)}"]`
-        table.insert(items, `{ident}: {defaultUntypedNamespace:luauBuild(schema.props[key])}`)
+        table.insert(items, `{ident}: {schema.props[key]:luau()}`)
     end
 
     if #items == 0 then
@@ -103,7 +73,7 @@ const function formatter(schema: TObject<any>): string
     const items: { string } = {}
     for _, key in sortedKeys(schema.props) do
         const ident = if Util.isValidIdent(key) then key else `["{Util.escapeLuauString(key)}"]`
-        table.insert(items, `{ident}: {defaultUntypedNamespace:format(schema.props[key])}`)
+        table.insert(items, `{ident}: {schema.props[key]:format()}`)
     end
 
     if #items == 0 then
@@ -117,7 +87,7 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
     if ty ~= "table" then
         return function()
             -- Merge 도 이 검사기를 그대로 쓰므로, 이 파일의 formatter(TObject<...>) 대신 스키마 자기 태그의 format 을 쓴다
-            return `table expected for {defaultUntypedNamespace:format(schema)}, but got {ty}`
+            return `table expected for {schema:format()}, but got {ty}`
         end
     end
 
@@ -147,13 +117,13 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
         const innerSchema = schema.props[key]
         const innerValue = rawget(value, key)
         if innerValue == nil then
-            if not defaultUntypedNamespace:canBeNil(innerSchema) then
+            if not innerSchema:canBeNil() then
                 return function()
                     return `required object property '{Util.escapeLuauString(key)}' is missing`
                 end
             end
         else
-            const check = defaultUntypedNamespace:runtimeTypeCheck(innerSchema, innerValue)
+            const check = innerSchema:checkType(innerValue)
             if check then
                 return function()
                     return `object property '{Util.escapeLuauString(key)}' type check failed.\n{Util.indent(check())}`
@@ -173,7 +143,7 @@ const function runtimeConstraintChecker(schema: TObject<any>, value: any): (() -
             continue
         end
 
-        const check = defaultUntypedNamespace:runtimeConstraintCheck(valueSchema, innerValue)
+        const check = valueSchema:checkConstraints(innerValue)
         if check then
             return function()
                 return `object property '{Util.escapeLuauString(key)}' constraint check failed.\n{Util.indent(check())}`
@@ -184,8 +154,8 @@ const function runtimeConstraintChecker(schema: TObject<any>, value: any): (() -
     return nil
 end
 
-const function inspectInner(schema: TObject<any>): { Base.TSchema }
-    const innerSchemas: { Base.TSchema } = {}
+const function inspectInner(schema: TObject<any>): { Kind.Schema<any> }
+    const innerSchemas: { Kind.Schema<any> } = {}
 
     for _, inner in schema.props do
         table.insert(innerSchemas, inner)
@@ -194,10 +164,37 @@ const function inspectInner(schema: TObject<any>): { Base.TSchema }
     return innerSchemas
 end
 
-return Base.TypeDefFactory("Object", Object, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
-    inspectInner = inspectInner,
+const ObjectKind = Kind.Kind("Object", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
+    children = inspectInner,
 })
+
+-- props 를 { [string]: TSchema } & Props 로 받으면 new solver 가 옵션 테이블 리터럴의 타입을 TObjectOptions 로
+-- 맞추지 못해 `Type.Object(props, { allowUnknownProps = true })` 가 타입 에러가 됐다 (리뷰 A3-02). 그래서 Props 를
+-- 그대로 받는다. 스키마가 아닌 값을 넣으면 그 필드의 Static 이 never 가 되어 사용하는 쪽에서 드러난다.
+const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Props>
+    options = options or ({} :: TObjectOptions)
+    -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Tuple 을 튜플 스키마로 오해해 넣은 경우) 검사할 때
+    -- "type schema 'nil' does not exist" 같은 내부 에러로 터지므로 만드는 시점에 알린다 (agy adversary B-2)
+    if typeof(props) ~= "table" then
+        error(`object props must be a table, but got {typeof(props)}`, 2)
+    end
+    for key, member in props :: any do
+        -- 값의 키는 문자열만 허용되므로(타입 검사가 비문자열 키를 거부) 문자열이 아닌 키의 필드는 영원히 만족시킬 수 없다
+        if typeof(key) ~= "string" then
+            error(`object property keys must be strings, but got key {Util.describeKey(key)}`, 2)
+        end
+        if not Kind.isSchema(member) then
+            error(`object property {Util.describeKey(key)} is not a schema`, 2)
+        end
+    end
+    return Kind.New<<TObject<Props>>>(ObjectKind, options, {
+        props = props,
+        allowUnknownProps = options.allowUnknownProps,
+    })
+end
+
+return table.freeze({ factory = Object, kind = ObjectKind })

@@ -10,9 +10,9 @@ TBox 는 Roblox 엔진 언어인 **Luau** 용 스키마 라이브러리로, Type
 [TypeBox](https://github.com/sinclairzx81/typebox) 와 같은 역할을 합니다. 스키마 객체 하나로 네 가지를 얻습니다.
 
 1. **정적 Luau 타입** — `Type.Static<typeof(schema)>` 로 컴파일 타임 타입을 추출
-2. **런타임 타입 검사** — `Type:runtimeTypeCheck(schema, value)`
-3. **런타임 제약 검사** — `Type:runtimeConstraintCheck(schema, value)` (min/max/length 등)
-4. **문자열화** — `Type:luauBuild(schema)` (Luau 타입 소스), `Type:format(schema)` (사람이 읽는 형태)
+2. **런타임 타입 검사** — `schema:checkType(value)`
+3. **런타임 제약 검사** — `schema:checkConstraints(value)` (min/max/length 등). 둘을 순서대로 도는 `schema:check(value)`
+4. **문자열화** — `schema:luau()` (Luau 타입 소스), `schema:format()` / `tostring(schema)` (사람이 읽는 형태)
 
 TBox 는 **시리얼라이저가 아닙니다.** 값을 변환하거나 기본값을 채우지 않으며, 입력 타입과 출력 타입이
 항상 동일합니다. (`README.md` 의 "Why x is not exist?" 참고 — 그래서 `Default`, `Never`, `Intersect` 가 없습니다.)
@@ -31,7 +31,7 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
 - 정식 테스트 프레임워크는 없습니다. `test/schema/*.luau` 가 `src/schema/*` 를 1:1로 미러링하는
   실행 가능한 문서 역할을 하며, `test/helper.luau` 의 `expectOk`/`expectFail`/`expectError`/`expectEqual`/
   `expectTrue`/`expectParsableType` 로 기대값을 확인합니다. 불일치하면 그 자리에서 `error()` 로 중단됩니다.
-  그 밖에 `test/util.luau`, `base.luau`, `registry.luau` 는 내부 모듈 단위 테스트, `test/nested.luau` 는
+  그 밖에 `test/util.luau`, `kind.luau` 는 내부 모듈 단위 테스트, `test/nested.luau` 는
   컨테이너 중첩, `test/luauBuild.luau` 는 모든 타입의 `luauBuild` 결과가 실제로 파싱되는지를 봅니다.
   **새 스키마 타입을 추가하면 `test/schema/` 에 대응 파일을 추가하고 `test/run.luau` 의 require 목록과
   `test/luauBuild.luau` 의 `samples` 에도 반영하세요** (samples 에 빠진 등록 타입이 있으면 실패합니다).
@@ -45,14 +45,14 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
   검사하지 못합니다). `luau-analyze` 는 Roblox 타입을 몰라서 이 용도로 쓸 수 없습니다.
 - 스위트는 luau CLI, Lute, Roblox Studio 세 환경에서 모두 돌아야 합니다. 소스 문자열을 컴파일해야 하면
   전역 `loadstring` 대신 `Helper.loadChunk` 를 쓰세요 (Lute 에는 `loadstring` 이 없습니다).
-- Roblox 데이터타입 제약 검사기처럼 실제 값을 만들 수 없는 타입은 모듈을 직접
-  `require` 해 `Def.runtimeConstraintChecker(schema, mock)` 형태로 확인합니다 — 자세한 이유는
-  아래 "실행 환경은 Roblox 가 아닙니다" 절을 보세요. 단, 클래스/Enum 판별처럼 `runtimeTypeChecker`
+- Roblox 데이터타입 제약 검사기처럼 실제 값을 만들 수 없는 타입은 프로퍼티 모양만 흉내 낸 mock 테이블을
+  `schema:checkConstraints(mock)` 에 넘겨 확인합니다 (제약 검사는 타입을 다시 보지 않으므로) — 자세한 이유는
+  아래 "실행 환경은 Roblox 가 아닙니다" 절을 보세요. 단, 클래스/Enum 판별처럼 `checkType`
   안에서 `typeof(value)` 를 먼저 확인하는 분기는 mock 으로 우회할 수 없으므로(모의 테이블의
   `typeof` 는 항상 `"table"`) CLI 스위트에서는 테스트하지 않고, 아래 `test/studio/` 에서 실제 값으로 확인합니다.
 - `test/studio/` 는 **Roblox Studio 전용** 스위트입니다 (`test/run.luau` 는 require 하지 않음). 진입점
   `test/studio/run.luau` 는 CLI 스위트 전체(`../run`)를 돌린 뒤 `test/studio/roblox/*` 에서 `test/schema/roblox/*` 의
-  mock 시나리오를 실제 Roblox 값으로 `Type:runtimeTypeCheck` → `Type:runtimeConstraintCheck` 순서로 다시 돌립니다
+  mock 시나리오를 실제 Roblox 값으로 `schema:checkType` → `schema:checkConstraints` 순서로 다시 돌립니다
   (`test/studio/common.luau` 의 `check`, Instance 는 부모 nil 로 만들고 반드시 Destroy 하는 `withInstances`).
   실행은 `mise run studio-bundle -- <part>` (= `lute run scripts/studio-bundle.luau <part>`)로 청크를 만들어
   Studio MCP `execute_luau`(Edit) 에 넘깁니다.
@@ -73,36 +73,48 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
 
 ```
 src/
-  init.luau      기본 네임스페이스 구성 + 공개 타입 재수출 (진입점)
-  base.luau      TSchema / TypeDef 정의, SchemaFactory / TypeDefFactory
-  registry.luau  TypeNamespace — tag → TypeDef 디스패치
+  init.luau      공개 모듈 Type (팩토리 + Kind/New/isSchema) + 공개 타입 재수출 (진입점)
+  kind.luau      Schema<T> / Kind / New / isSchema — 스키마 종류와 공통 메서드
   types.luau     타입 함수(type function) 유틸: Static, Merge, Union, Tuple ...
-  util.luau      식별자 검사, 문자열 이스케이프, 들여쓰기
+  util.luau      식별자 검사, 문자열 이스케이프, 들여쓰기, 팩토리 옵션 검증
   collect.luau   미사용 (아이디어 메모만 있음)
-  schema/        각 타입 정의 1파일 = 1타입
+  schema/        각 타입 정의 1파일 = 1종류
     json/        JSON 표현이 가능한 컨테이너 타입 (object, array, merge)
     roblox/      Roblox 데이터타입
 ```
 
-### 스키마 값과 TypeDef
+설계 근거는 `docs/redesign-precedents.md`(메서드 기반 구조를 고른 이유)와 `docs/api-normalization.md`(메서드/옵션 이름
+규칙)에 있습니다. 예전에는 스키마가 순수 데이터이고 동작이 네임스페이스(`registry.luau`)에 tag 로 등록돼 있었는데,
+컨테이너가 기본 네임스페이스로만 재귀해서 커스텀 타입을 컨테이너에 넣을 수 없었습니다. 그 구조는 제거됐습니다.
 
-스키마 **인스턴스**는 평범한 테이블입니다: `{ tag, id?, title?, description?, ...타입별 필드 }`.
-`tag` 가 디스패치 키입니다.
+### 스키마 인스턴스와 Kind (kind.luau)
 
-각 `src/schema/*.luau` 모듈은 `Base.TypeDefFactory(typeName, factoryFunc, hooks)` 의 결과를 반환합니다.
-훅은 여섯 가지입니다 (`src/base.luau`):
+스키마 **인스턴스**는 `{ tag, id?, title?, description?, ...타입별 필드 }` 테이블에 그 종류의 메타테이블이 붙은 것입니다.
+`tag` 와 필드는 여전히 평범한 데이터라 tbox_squish 처럼 `schema.tag` 로 분기하는 코드는 그대로 동작합니다.
 
-| 훅 | 필수 | 역할 |
+각 `src/schema/*.luau` 모듈은 `Kind.Kind(tag, methods)` 로 종류를 정의하고, 팩토리에서 `Kind.New<<TFoo>>(FooKind, options, data)`
+로 인스턴스를 만들며, `table.freeze({ factory = Foo, kind = FooKind })` 를 반환합니다. 종류를 정의할 때 넘기는 메서드:
+
+| 메서드 | 필수 | 역할 |
 | --- | --- | --- |
-| `runtimeTypeChecker(schema, value)` | O | 런타임 타입이 맞는가. 실패 시 **에러 메시지를 만드는 함수**를 반환, 성공 시 `nil` |
-| `runtimeConstraintChecker(schema, value)` | X | min/max/length 등 제약. **타입 검사를 이미 통과했다고 가정** |
-| `luauBuilder(schema)` | O | 실제 Luau 타입 소스 문자열 (`"number"`, `"{ a: string }"`) |
-| `formatter(schema)` | O | 디버깅용 표현 (`"TNumber"`, `"TArray<TString>"`) |
-| `canBeNil(schema)` | X | nil 을 허용하는가. `TObject` 가 필수 필드 여부를 판단할 때 사용 |
-| `inspectInner(schema)` | X | 내부 스키마 목록. 문서/타입 수집 용도 |
+| `checkType(self, value)` | O | 런타임 타입이 맞는가. 실패 시 **에러 메시지를 만드는 함수**(`Failure`)를 반환, 성공 시 `nil` |
+| `checkConstraints(self, value)` | X | min/max/length 등 제약. **타입 검사를 이미 통과했다고 가정** |
+| `luau(self)` | O | 실제 Luau 타입 소스 문자열 (`"number"`, `"{ a: string }"`) |
+| `format(self)` | O | 디버깅용 표현 (`"TNumber"`, `"TArray<TString>"`). `__tostring` 으로도 쓰인다 |
+| `canBeNil(self)` | X | nil 을 허용하는가. `TObject` 가 필수 필드 여부를 판단할 때 사용 |
+| `children(self)` | X | 안쪽 스키마 목록 (없으면 빈 배열) |
+
+`check`(타입 → 제약)와 `is`(불리언) 는 Kind 가 모든 종류에 공통으로 붙입니다. 컨테이너는 안쪽 스키마의 메서드를
+직접 부릅니다 (`schema.inner:checkType(v)`). 그래서 사용자가 `Type.Kind` 로 만든 종류도 아무 등록 없이 컨테이너 안에서
+동작합니다. Merge 처럼 다른 종류의 동작을 재사용할 땐 `Object.kind.methods` 를 씁니다.
+
+- 메서드의 `self` 는 `any` 로 선언합니다 (자기 참조 시그니처가 new solver 에서 불일치를 놓치게 만듦).
+- **데이터 필드 이름이 메서드 이름과 겹치면 안 됩니다** — 인스턴스 필드가 `__index` 보다 먼저 보여 메서드를 가립니다.
+  `New` 가 거부합니다. 그래서 Number 의 옵션은 `format` 이 아니라 `encoding`, Unsafe 는 `canBeNil` 이 아니라 `nilable` 입니다.
+- 스키마 판정은 `Kind.isSchema` (Kind 가 만든 메타테이블인지)로 합니다. `tag` 필드를 가진 아무 테이블은 스키마가 아닙니다.
 
 **타입 검사와 제약 검사를 나눈 이유**가 이 설계의 핵심입니다. `TUnion` 은 분기를 고를 때
-`runtimeTypeChecker` 만 사용합니다 — 제약 조건까지 섞으면 "길이가 안 맞아서 다른 분기가 선택되는"
+`checkType` 만 사용합니다 — 제약 조건까지 섞으면 "길이가 안 맞아서 다른 분기가 선택되는"
 Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 검사는 타입이 확정된 뒤에만 돕니다.
 그 귀결로 **타입이 같고 제약만 다른 분기**(예: `Number({ max = 10 })` 와 `Number({ min = 11 })`)는 뒤쪽이 영원히 선택되지
 않습니다. 그런 구분이 필요하면 하나의 스키마에 제약을 합치거나, Singleton 태그 같은 타입 차이로 분기를 구별하세요.
@@ -110,27 +122,17 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 같은 이유로 **"이 값이 이 타입인가"를 바꾸는 판단은 반드시 타입 검사에 둡니다.** 예: `TObject` 가 모르는 필드를
 허용하느냐(필드가 더 많은 객체도 이 타입으로 볼 것인가 = 공변성)는 타입 검사에서 판단합니다 (`allowUnknownProps`
 가 꺼져 있으면 거부). 이것을 제약에 두면 Union 이 필드가 더 적은 앞쪽 Object 분기를 고른 뒤 제약에서 실패해,
-뒤쪽의 맞는 분기에 닿지 못합니다 (리뷰 A2-01).
+뒤쪽의 맞는 분기에 닿지 못합니다 (리뷰 A2-01). 반대로 Luau 타입(Static)과 `luau()` 로 표현할 수 없는 조건(개수 상한 등)은
+타입 검사에 넣지 않습니다 (리뷰 문서 결정 9).
 
-에러를 문자열이 아니라 **클로저**로 반환하는 것도 의도적입니다. `TUnion` 처럼 실패가 정상 흐름인
-곳에서 문자열 포매팅 비용을 내지 않기 위함입니다. 실제로 필요할 때만 호출하세요.
-
-### 네임스페이스 (registry.luau)
-
-`TypeNamespace` 는 `tag → TypeDef` 맵이자 디스패치 지점입니다. 모든 훅은 네임스페이스 메서드로 감싸져 있고
-(`ns:runtimeTypeCheck`, `ns:luauBuild`, ...), 컨테이너 타입은 내부 스키마를 처리할 때 이 메서드를 다시 호출합니다.
-
-컨테이너 스키마 모듈들은 `require("../registry").defaultUntypedNamespace` 를 직접 import 해서 재귀합니다.
-즉 **재귀 호출은 항상 기본 네임스페이스로 고정**되며, `clone()` 으로 만든 커스텀 네임스페이스는
-최상위 호출에만 영향을 줍니다. (알려진 한계입니다. 고칠 거면 훅 시그니처에 네임스페이스를 넘기는 리팩터가 필요합니다.)
-
-`README.md` 규칙: **모든 스키마는 `defaultUntypedNamespace` 에 기본 등록되어야 합니다.**
+에러를 문자열이 아니라 **클로저**로 반환하는 것도 의도적입니다. `TUnion` 처럼 실패가 정상
+흐름인 곳에서 문자열 포매팅 비용을 내지 않기 위함입니다. 실제로 필요할 때만 호출하세요.
 
 ### 타입 레벨 (types.luau)
 
 정적 타입 추출은 스키마 타입에 붙은 팬텀 필드로 동작합니다.
 
-- `Types.InnerType<T>` = `{ __inner: T }` — `Static<S>` 가 여기서 실제 Luau 타입을 꺼냅니다.
+- `Kind.Schema<T>` 의 `read __inner: T` — `Static<S>` 가 여기서 실제 Luau 타입을 꺼냅니다 (`read` 라서 공변).
 - `Types.NamedType<"Object">` = `{ __name: "Object" }` — 타입 함수가 스키마 종류를 판별할 때 씁니다
   (`TMerge` 가 병합 대상이 Object/Merge 인지 컴파일 타임에 검사).
 - `Types.Merge<A, B>` — 옵션 테이블 타입 합성용. Luau 교집합(`&`)이 `?` 와 섞이면 깨지는 문제를 우회합니다.
@@ -146,9 +148,8 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 
 ## 새 스키마 타입 추가하기
 
-> 라이브러리 **사용자**가 자기 코드에서 커스텀 타입을 만들 때는 `Type.Base.SchemaFactory`/`Type.Base.TypeDefFactory` 와
-> `Type.TSchema`/`Type.TypeDef<F>` 를 쓰고, `Type:clone("이름")` 으로 만든 네임스페이스에 `registerType` 합니다
-> (기본 네임스페이스는 공용이므로 건드리지 않습니다). 아래는 이 저장소에 **내장** 타입을 추가하는 절차입니다.
+> 라이브러리 **사용자**는 자기 코드에서 `Type.Kind` / `Type.New<<T>>` 로 같은 일을 합니다 (README "사용자 정의 타입").
+> 아래는 이 저장소에 **내장** 타입을 추가하는 절차입니다.
 
 `src/schema/<name>.luau` 를 만들고 아래 골격을 따릅니다 (`src/schema/number.luau` 가 가장 좋은 참고 대상,
 컨테이너라면 `src/schema/json/array.luau`).
@@ -156,25 +157,15 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 ```luau
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
--- 내부 스키마를 재귀 처리한다면:
 -- const Util = require("../util")
--- const defaultUntypedNamespace = require("../registry").defaultUntypedNamespace
 
 export type TFoo =
     { someOption: number? }
-    & Base.TSchema
-    & Types.InnerType<Foo>          -- 이 스키마가 표현하는 실제 Luau 타입
-    & Types.NamedType<"Foo">        -- TypeDefFactory 의 typeName 과 반드시 동일
-export type TFooOptions = Types.Merge<{ someOption: number? }, Base.TSchemaOptions>
-
-const function Foo(options: TFooOptions?): TFoo
-    options = options or ({} :: TFooOptions)
-    return Base.SchemaFactory<<TFoo>>("Foo", options, {
-        someOption = options.someOption,
-    })
-end
+    & Kind.Schema<Foo>              -- 이 스키마가 표현하는 실제 Luau 타입
+    & Types.NamedType<"Foo">        -- 종류의 tag 와 동일 (타입 함수가 종류를 판별할 때 씀)
+export type TFooOptions = Types.Merge<{ someOption: number? }, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TFoo): string
     return "Foo"
@@ -199,25 +190,32 @@ const function runtimeConstraintChecker(schema: TFoo, value: Foo): (() -> string
     return nil
 end
 
-return Base.TypeDefFactory("Foo", Foo, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const FooKind = Kind.Kind("Foo", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+-- 팩토리는 Kind 를 참조하므로 파일 끝에 둔다. 모순된 옵션은 여기서 거부한다 (Util.checkOrder 등)
+const function Foo(options: TFooOptions?): TFoo
+    options = options or ({} :: TFooOptions)
+    return Kind.New<<TFoo>>(FooKind, options, {
+        someOption = options.someOption,
+    })
+end
+
+return table.freeze({ factory = Foo, kind = FooKind })
 ```
 
-주의: `SchemaFactory` 의 첫 인자(tag), `TypeDefFactory` 의 첫 인자(typeName), `NamedType<...>` 의 문자열
-**세 개가 전부 같아야 합니다.** 하나라도 어긋나면 런타임에
-`type schema 'X' does not exist in this type namespace` 로 터집니다.
+옵션 이름은 `docs/api-normalization.md` 3절 규칙을 따릅니다 (경계는 `min`/`max`/`min<양>`, 불리언은 `<성질>Only`,
+메서드 이름과 겹치는 필드 금지).
 
-그다음 `src/init.luau` 의 **네 곳**을 모두 수정합니다.
+그다음 `src/init.luau` 의 **세 곳**을 수정합니다.
 
 1. `const Foo = require("@self/schema/foo")`
 2. `export type TFoo = Foo.TFoo` / `export type TFooOptions = Foo.TFooOptions`
-3. `:registerType(Foo)` 를 체인에 추가
-4. 체인 뒤 교집합 타입 어노테이션에 `Foo: typeof(Foo.factoryFunc),` 추가
-   — 이걸 빠뜨리면 런타임엔 동작하지만 `Type.Foo` 가 타입 에러가 납니다.
+3. `Type` 테이블에 `Foo = Foo.factory,` 추가
 
 마지막으로 `test/schema/`(컨테이너라면 `test/schema/json/`, Roblox 타입이라면 `test/schema/roblox/`)에
 `src/schema/` 와 동일한 파일명으로 테스트 파일을 추가하고, `test/run.luau` 의 require 목록과
@@ -229,7 +227,7 @@ return Base.TypeDefFactory("Foo", Foo, {
 
 `Vector2`, `Vector3`, `CFrame`, `Color3`, `ColorSequence`, `ColorSequenceKeypoint`, `NumberRange`,
 `NumberSequence`, `NumberSequenceKeypoint`, `Rect`, `Region3`, `UDim`, `UDim2`, `DateTime`,
-`Instance`, `Enum`, `EnumItem` 이 모두 `defaultUntypedNamespace` 에 등록되어 있습니다.
+`Instance`, `Enum`, `EnumItem` 이 모두 `Type` 에 공개되어 있습니다.
 
 Roblox 타입을 다룰 때 알아야 할 것:
 
@@ -237,10 +235,9 @@ Roblox 타입을 다룰 때 알아야 할 것:
 - `luau` CLI 에는 Roblox 전역이 없습니다. **모듈 어디에서도 `Color3.new(...)` 같은 전역 참조를 하지 마세요.**
   검사 대상 `value` 의 프로퍼티/메서드와 사용자가 옵션으로 넘긴 값만 쓸 수 있습니다.
 - 그래서 `test/schema/roblox/` 에서는 Roblox 값을 만들 수 없습니다. 새 Roblox 타입을 추가하면 타입 빌드
-  (`luauBuild`/`format`)와 음성 경로(`runtimeTypeCheck(schema, 123)`)만 테스트에 넣으세요.
-  제약 검사기를 확인하려면 `require("../../../src/schema/roblox/<name>")` 로 모듈을 직접 가져와
-  `Def.runtimeConstraintChecker(schema, mock)` 에 프로퍼티 모양만 흉내낸 테이블을 넘기면 됩니다.
-  단, `Instance`/`EnumItem` 처럼 `runtimeTypeChecker` 안에서 클래스/Enum 을 판별하는 분기는
+  (`luau()`/`format()`)와 음성 경로(`schema:checkType(123)`)만 테스트에 넣으세요.
+  제약 검사기를 확인하려면 `schema:checkConstraints(mock)` 에 프로퍼티 모양만 흉내낸 테이블을 넘기면 됩니다.
+  단, `Instance`/`EnumItem` 처럼 `checkType` 안에서 클래스/Enum 을 판별하는 분기는
   `typeof(value)` 를 먼저 확인하고 나서야 도달하므로, mock 테이블(`typeof` 가 항상 `"table"`)로는
   재현할 수 없습니다 — CLI 쪽에서는 넘어가고, 실제 값 검사는 `test/studio/roblox/` 에 추가하세요.
 - `src/schema/vector.luau` (네이티브 `vector`, `typeof == "vector"`) 와 `roblox/vector3.luau`
@@ -256,7 +253,7 @@ Roblox 타입을 다룰 때 알아야 할 것:
 
 ### 알려진 이슈
 
-- `TSchema.id` 필드는 정의만 되어 있고 아무도 사용하지 않습니다 (`$ref` 유사 기능 미구현).
+- 스키마의 `id` 필드는 정의만 되어 있고 아무도 사용하지 않습니다 (`$ref` 유사 기능 미구현).
 - `src/collect.luau` 는 아이디어 메모뿐인 빈 모듈입니다.
 - Object 의 **타입 검사**는 프로퍼티를 정해진 순서(단순한 스키마 먼저, 같은 그룹은 키 이름순)로 보므로 어느
   필드가 보고될지 결정적입니다 (`object.luau` 의 `checkOrder`, 태그 Union 을 선형 시간에 고르기 위한 것). 반면
@@ -270,6 +267,6 @@ Roblox 타입을 다룰 때 알아야 할 것:
 
 - `Default`, `Never`, `Intersect` 타입을 추가하지 마세요. 의도적으로 제외된 것이며 이유는 `README.md` 에 있습니다.
   객체 합성이 필요하면 `TMerge` 를 씁니다.
-- `runtimeConstraintChecker` 안에서 타입 검사를 다시 하지 마세요. 호출 규약상 타입은 이미 보장됩니다.
+- 제약 검사(`checkConstraints`) 안에서 타입 검사를 다시 하지 마세요. 호출 규약상 타입은 이미 보장됩니다.
 - 에러 메시지를 즉시 문자열로 만들어 반환하지 마세요. 반드시 클로저로 감쌉니다.
 - `.trash/` 는 gitignore 된 폐기 코드 보관소입니다. 참고만 하고 수정하지 마세요.

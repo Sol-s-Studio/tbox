@@ -187,4 +187,4 @@ const function NumberSequence(options: TNumberSequenceOptions?): TNumberSequence
     })
 end
 
-return Kind.toTypeDef(NumberSequenceKind, NumberSequence)
+return table.freeze({ factory = NumberSequence, kind = NumberSequenceKind })

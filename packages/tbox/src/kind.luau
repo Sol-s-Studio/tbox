@@ -6,8 +6,6 @@
 -- 메타테이블로 달아서 얻는다. 컨테이너는 안쪽 스키마의 메서드를 직접 부르므로 네임스페이스나 등록 절차가 없다.
 -- tag 와 필드를 그대로 데이터로 두므로 tbox_squish 처럼 schema.tag 로 분기하는 쪽은 바뀌지 않는다.
 
-const Base = require("./base")
-
 -- 검사 실패. 메시지를 만드는 클로저라서 성공 경로(특히 Union 이 분기를 시도할 때)에서는 문자열을 만들지 않는다
 export type Failure = () -> string
 
@@ -54,7 +52,10 @@ export type KindMethods = {
 }
 export type Kind = {
     read tag: string,
+    -- 인스턴스에 다는 메타테이블
     read meta: any,
+    -- 이 종류의 메서드 테이블. 다른 종류가 메서드를 재사용할 때 쓴다 (Merge 가 Object 의 검사를 그대로 씀)
+    read methods: KindMethods,
 }
 
 -- 스키마 판정. 덕 타이핑(typeof(v.tag) == "string") 대신 Kind 가 만든 메타테이블인지 본다 (quad 의 Brand 방식).
@@ -110,7 +111,7 @@ const function Kind(tag: string, methods: KindMethods): Kind
         __tostring = methods.format,
     })
     kindMetas[meta] = true
-    return table.freeze({ tag = tag, meta = meta })
+    return table.freeze({ tag = tag, meta = meta, methods = index :: any })
 end
 
 -- 종류와 데이터 필드로 스키마 인스턴스를 만든다. T 는 만들어질 스키마의 전체 타입이다 (New<<TNumber>>(...) 로 명시).
@@ -134,35 +135,8 @@ const function isSchema(value: unknown): boolean
     return type(value) == "table" and kindMetas[getmetatable(value :: any)] == true
 end
 
--- 이식 기간 전용: 아직 네임스페이스(registry)로 재귀하는 컨테이너가 메서드를 가진 스키마를 처리할 수 있도록, Kind 를
--- TypeDef 모양으로 감싼다. 컨테이너가 모두 메서드 구조로 옮겨지면 registry, base 와 함께 지운다
-const function toTypeDef<FactoryFunction>(kind: Kind, factory: FactoryFunction): Base.TypeDef<FactoryFunction>
-    return Base.TypeDefFactory(kind.tag, factory, {
-        runtimeTypeChecker = function(schema: any, value: any)
-            return schema:checkType(value)
-        end,
-        runtimeConstraintChecker = function(schema: any, value: any)
-            return schema:checkConstraints(value)
-        end,
-        luauBuilder = function(schema: any)
-            return schema:luau()
-        end,
-        formatter = function(schema: any)
-            return schema:format()
-        end,
-        canBeNil = function(schema: any)
-            return schema:canBeNil()
-        end,
-        inspectInner = function(schema: any)
-            const children = schema:children()
-            return if #children > 0 then children else nil
-        end,
-    })
-end
-
 return {
     Kind = Kind,
     New = New,
     isSchema = isSchema,
-    toTypeDef = toTypeDef,
 }

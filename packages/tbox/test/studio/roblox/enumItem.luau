@@ -9,15 +9,15 @@ const Common = require("../common")
 const material = Type.EnumItem(Enum.Material)
 
 -- tostring(Enum.Material) == "Material" 이라 실제 Roblox 타입 이름과 정확히 일치한다
-Helper.expectEqual(Type:luauBuild(material), "Enum.Material")
-Helper.expectEqual(Type:format(material), "TEnumItem<Enum.Material>")
-Helper.expectParsableType(Type:luauBuild(material))
+Helper.expectEqual(material:luau(), "Enum.Material")
+Helper.expectEqual(material:format(), "TEnumItem<Enum.Material>")
+Helper.expectParsableType(material:luau())
 
 Helper.expectOk(Common.check(material, Enum.Material.Plastic))
 Helper.expectOk(Common.check(material, Enum.Material.Wood))
-Helper.expectFail(Type:runtimeTypeCheck(material, 123), "EnumItem expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(material, "Plastic"), "EnumItem expected, but got string")
-Helper.expectFail(Type:runtimeTypeCheck(material, Enum.Material), "EnumItem expected, but got Enum")
+Helper.expectFail(material:checkType(123), "EnumItem expected, but got number")
+Helper.expectFail(material:checkType("Plastic"), "EnumItem expected, but got string")
+Helper.expectFail(material:checkType(Enum.Material), "EnumItem expected, but got Enum")
 
 -- enumType 은 Enum 이어야 한다. EnumItem 이나 전역 Enum 컨테이너(Enums)를 넘기면 만드는 시점에 거부된다
 -- (예전에는 EnumItem 을 넘기면 Enum.Enum.Material.Plastic 으로 빌드됐다)
@@ -29,19 +29,16 @@ Helper.expectError(function()
 end, "enumType must be an Enum such as Enum.Material, but got Enums")
 
 -- 다른 Enum 의 항목은 타입 검사 단계에서 거부된다 (EnumType 비교)
-Helper.expectFail(
-    Type:runtimeTypeCheck(material, Enum.KeyCode.A),
-    "EnumItem of Enum.Material expected, but got Enum.KeyCode.A"
-)
+Helper.expectFail(material:checkType(Enum.KeyCode.A), "EnumItem of Enum.Material expected, but got Enum.KeyCode.A")
 -- 같은 이름(Plastic)이더라도 다른 Enum 이면 거부된다
 Helper.expectFail(
-    Type:runtimeTypeCheck(material, Enum.PartType.Ball),
+    material:checkType(Enum.PartType.Ball),
     "EnumItem of Enum.Material expected, but got Enum.PartType.Ball"
 )
 
 -- enumType 을 생략하면 어떤 EnumItem 이든 받는다
 const anyEnumItem = Type.EnumItem(nil)
-Helper.expectEqual(Type:luauBuild(anyEnumItem), "EnumItem")
+Helper.expectEqual(anyEnumItem:luau(), "EnumItem")
 Helper.expectOk(Common.check(anyEnumItem, Enum.Material.Plastic))
 Helper.expectOk(Common.check(anyEnumItem, Enum.KeyCode.A))
 
@@ -62,7 +59,7 @@ const materialOrKey = Type.Union(Type.Tuple(Type.EnumItem(Enum.Material), Type.E
 Helper.expectOk(Common.check(materialOrKey, Enum.Material.Plastic))
 Helper.expectOk(Common.check(materialOrKey, Enum.KeyCode.A))
 Helper.expectFail(
-    Type:runtimeTypeCheck(materialOrKey, Enum.PartType.Ball),
+    materialOrKey:checkType(Enum.PartType.Ball),
     "union value check failed. value did not match any of the union members.\n"
         .. "  branch 1: EnumItem of Enum.Material expected, but got Enum.PartType.Ball\n"
         .. "  branch 2: EnumItem of Enum.KeyCode expected, but got Enum.PartType.Ball"

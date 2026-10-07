@@ -75,4 +75,4 @@ const function String(options: TStringOptions?): TString
     })
 end
 
-return Kind.toTypeDef(StringKind, String)
+return table.freeze({ factory = String, kind = StringKind })

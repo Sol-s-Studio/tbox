@@ -1,53 +1,26 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 const Util = require("../../util")
-const defaultUntypedNamespace = require("../../registry").defaultUntypedNamespace
 
 export type TArray<InnerSchema> = {
     maxItems: number?,
     minItems: number?,
     inner: InnerSchema,
     fixedLength: number?,
-} & Base.TSchema & Types.InnerType<{ Types.Static<InnerSchema> }> & Types.NamedType<"Array">
+} & Kind.Schema<{ Types.Static<InnerSchema> }> & Types.NamedType<"Array">
 export type TArrayOptions = Types.Merge<
     { maxItems: number?, minItems: number?, fixedLength: number? },
-    Base.TSchemaOptions
+    Kind.SchemaOptions
 >
 
-const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?): TArray<InnerSchema>
-    options = options or ({} :: TArrayOptions)
-    -- 배열은 1..n 이 빈틈없이 채워진 시퀀스만 허용한다. 원소 스키마가 nil 을 허용하면 nil 원소가 곧 구멍이 되어
-    -- 길이(#)와 순회가 불안정해지므로 만드는 시점에 거부한다. Luau 에는 null 도 진짜 배열도 없어서 "nil 을 담는
-    -- 배열" 은 표현할 수 없다 (nil 이 필요하면 Object 의 선택 필드나 Map 을 쓴다).
-    Util.checkSchema("array element", target)
-    if defaultUntypedNamespace:canBeNil(target :: any) then
-        const shown = defaultUntypedNamespace:format(target :: any)
-        error(`array element schema must not accept nil, because arrays cannot have holes. got {shown}`, 2)
-    end
-
-    Util.checkCount("minItems", options.minItems)
-    Util.checkCount("maxItems", options.maxItems)
-    Util.checkCount("fixedLength", options.fixedLength)
-    Util.checkOrder("minItems", options.minItems, "maxItems", options.maxItems)
-    Util.checkOrder("minItems", options.minItems, "fixedLength", options.fixedLength)
-    Util.checkOrder("fixedLength", options.fixedLength, "maxItems", options.maxItems)
-
-    return Base.SchemaFactory<<TArray<InnerSchema>>>("Array", options, {
-        inner = target,
-        maxItems = options.maxItems,
-        minItems = options.minItems,
-        fixedLength = options.fixedLength,
-    })
-end
-
 const function luauBuilder(schema: TArray<any>): string
-    return `\{{defaultUntypedNamespace:luauBuild(schema.inner)}}`
+    return `\{{schema.inner:luau()}}`
 end
 
 const function formatter(schema: TArray<any>): string
-    return `TArray<{defaultUntypedNamespace:format(schema.inner)}>`
+    return `TArray<{schema.inner:format()}>`
 end
 
 const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> string)?
@@ -74,10 +47,10 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
         if key > maxKey then
             maxKey = key
         end
-        const check = defaultUntypedNamespace:runtimeTypeCheck(schema.inner, innerValue)
+        const check = schema.inner:checkType(innerValue)
         if check then
             return function()
-                return `array element type check failed at index {key}.\n{Util.indent(check())}`
+                return `array element type check failed at index {key}.\n{Util.indent((check :: Kind.Failure)())}`
             end
         end
     end
@@ -115,10 +88,10 @@ const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): ((
     end
 
     for key, innerValue: any in next, value do
-        const check = defaultUntypedNamespace:runtimeConstraintCheck(schema.inner, innerValue)
+        const check = schema.inner:checkConstraints(innerValue)
         if check then
             return function()
-                return `array element constraint check failed at index {key}.\n{Util.indent(check())}`
+                return `array element constraint check failed at index {key}.\n{Util.indent((check :: Kind.Failure)())}`
             end
         end
     end
@@ -126,14 +99,42 @@ const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): ((
     return nil
 end
 
-const function inspectInner(schema: TArray<any>): { Base.TSchema }?
+const function inspectInner(schema: TArray<any>): { Kind.Schema<any> }?
     return { schema.inner }
 end
 
-return Base.TypeDefFactory("Array", Array, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
-    inspectInner = inspectInner,
+const ArrayKind = Kind.Kind("Array", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
+    children = inspectInner,
 })
+
+const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?): TArray<InnerSchema>
+    options = options or ({} :: TArrayOptions)
+    -- 배열은 1..n 이 빈틈없이 채워진 시퀀스만 허용한다. 원소 스키마가 nil 을 허용하면 nil 원소가 곧 구멍이 되어
+    -- 길이(#)와 순회가 불안정해지므로 만드는 시점에 거부한다. Luau 에는 null 도 진짜 배열도 없어서 "nil 을 담는
+    -- 배열" 은 표현할 수 없다 (nil 이 필요하면 Object 의 선택 필드나 Map 을 쓴다).
+    Util.checkSchema("array element", target)
+    if (target :: any):canBeNil() then
+        const shown = (target :: any):format()
+        error(`array element schema must not accept nil, because arrays cannot have holes. got {shown}`, 2)
+    end
+
+    Util.checkCount("minItems", options.minItems)
+    Util.checkCount("maxItems", options.maxItems)
+    Util.checkCount("fixedLength", options.fixedLength)
+    Util.checkOrder("minItems", options.minItems, "maxItems", options.maxItems)
+    Util.checkOrder("minItems", options.minItems, "fixedLength", options.fixedLength)
+    Util.checkOrder("fixedLength", options.fixedLength, "maxItems", options.maxItems)
+
+    return Kind.New<<TArray<InnerSchema>>>(ArrayKind, options, {
+        inner = target,
+        maxItems = options.maxItems,
+        minItems = options.minItems,
+        fixedLength = options.fixedLength,
+    })
+end
+
+return table.freeze({ factory = Array, kind = ArrayKind })

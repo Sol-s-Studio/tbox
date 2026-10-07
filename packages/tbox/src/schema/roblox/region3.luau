@@ -147,4 +147,4 @@ const function Region3(options: TRegion3Options?): TRegion3
     })
 end
 
-return Kind.toTypeDef(Region3Kind, Region3)
+return table.freeze({ factory = Region3, kind = Region3Kind })

@@ -7,10 +7,10 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.CFrame(), CFrame.new()))
-Helper.expectOk(Type:runtimeTypeCheck(Type.CFrame(), CFrame.identity))
-Helper.expectFail(Type:runtimeTypeCheck(Type.CFrame(), 123), "CFrame expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.CFrame(), Vector3.new(1, 2, 3)), "CFrame expected, but got Vector3")
+Helper.expectOk(Type.CFrame():checkType(CFrame.new()))
+Helper.expectOk(Type.CFrame():checkType(CFrame.identity))
+Helper.expectFail(Type.CFrame():checkType(123), "CFrame expected, but got number")
+Helper.expectFail(Type.CFrame():checkType(Vector3.new(1, 2, 3)), "CFrame expected, but got Vector3")
 
 const schema = Type.CFrame({
     minPosition = Vector3.new(0, 0, 0),

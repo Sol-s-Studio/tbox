@@ -38,4 +38,4 @@ const function Enum(options: TEnumOptions?): TEnum
     return Kind.New<<TEnum>>(EnumKind, options, {})
 end
 
-return Kind.toTypeDef(EnumKind, Enum)
+return table.freeze({ factory = Enum, kind = EnumKind })

@@ -138,4 +138,4 @@ const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?):
     })
 end
 
-return Kind.toTypeDef(NumberSequenceKeypointKind, NumberSequenceKeypoint)
+return table.freeze({ factory = NumberSequenceKeypoint, kind = NumberSequenceKeypointKind })

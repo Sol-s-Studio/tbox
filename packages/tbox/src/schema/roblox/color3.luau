@@ -124,4 +124,4 @@ const function Color3(options: TColor3Options?): TColor3
     })
 end
 
-return Kind.toTypeDef(Color3Kind, Color3)
+return table.freeze({ factory = Color3, kind = Color3Kind })

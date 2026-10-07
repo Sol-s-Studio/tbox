@@ -5,13 +5,10 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.Color3(), Color3.new(0.5, 0.5, 0.5)))
-Helper.expectOk(Type:runtimeTypeCheck(Type.Color3(), Color3.fromHex("#FF8800")))
-Helper.expectFail(Type:runtimeTypeCheck(Type.Color3(), 123), "Color3 expected, but got number")
-Helper.expectFail(
-    Type:runtimeTypeCheck(Type.Color3(), BrickColor.new("Bright red")),
-    "Color3 expected, but got BrickColor"
-)
+Helper.expectOk(Type.Color3():checkType(Color3.new(0.5, 0.5, 0.5)))
+Helper.expectOk(Type.Color3():checkType(Color3.fromHex("#FF8800")))
+Helper.expectFail(Type.Color3():checkType(123), "Color3 expected, but got number")
+Helper.expectFail(Type.Color3():checkType(BrickColor.new("Bright red")), "Color3 expected, but got BrickColor")
 
 const schema = Type.Color3({ clampedOnly = true, notNan = true })
 

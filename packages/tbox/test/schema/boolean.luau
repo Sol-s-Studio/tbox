@@ -3,12 +3,12 @@
 const Type = require("../../src")
 const Helper = require("../helper")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.Boolean(), true))
-Helper.expectOk(Type:runtimeTypeCheck(Type.Boolean(), false))
-Helper.expectFail(Type:runtimeTypeCheck(Type.Boolean(), 1), "boolean expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.Boolean(), nil), "boolean expected, but got nil")
+Helper.expectOk(Type.Boolean():checkType(true))
+Helper.expectOk(Type.Boolean():checkType(false))
+Helper.expectFail(Type.Boolean():checkType(1), "boolean expected, but got number")
+Helper.expectFail(Type.Boolean():checkType(nil), "boolean expected, but got nil")
 
-Helper.expectEqual(Type:luauBuild(Type.Boolean()), "boolean")
-Helper.expectEqual(Type:format(Type.Boolean()), "TBoolean")
+Helper.expectEqual(Type.Boolean():luau(), "boolean")
+Helper.expectEqual(Type.Boolean():format(), "TBoolean")
 
 return true

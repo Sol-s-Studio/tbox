@@ -7,13 +7,10 @@ const Common = require("../common")
 
 const white = Color3.new(1, 1, 1)
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.ColorSequenceKeypoint(), ColorSequenceKeypoint.new(0.5, white)))
+Helper.expectOk(Type.ColorSequenceKeypoint():checkType(ColorSequenceKeypoint.new(0.5, white)))
+Helper.expectFail(Type.ColorSequenceKeypoint():checkType(123), "ColorSequenceKeypoint expected, but got number")
 Helper.expectFail(
-    Type:runtimeTypeCheck(Type.ColorSequenceKeypoint(), 123),
-    "ColorSequenceKeypoint expected, but got number"
-)
-Helper.expectFail(
-    Type:runtimeTypeCheck(Type.ColorSequenceKeypoint(), NumberSequenceKeypoint.new(0.5, 1)),
+    Type.ColorSequenceKeypoint():checkType(NumberSequenceKeypoint.new(0.5, 1)),
     "ColorSequenceKeypoint expected, but got NumberSequenceKeypoint"
 )
 

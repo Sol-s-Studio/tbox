@@ -10,7 +10,7 @@
   `Color3` 등 **Roblox 전역이 존재하지 않습니다.** (확인함: `Vector3.new` → `attempt to index nil`)
 - 따라서 roblox 스키마 모듈은 **모듈 최상위(load 시점)에서 Roblox 전역을 참조하면 안 됩니다.**
   `Color3.new(...)` 같은 호출을 상수로 캐싱하지 마세요. 요구 시점(생성자 인자로 들어온 값)만 사용합니다.
-- 타입 어노테이션(`Types.InnerType<Vector3>`)은 런타임에 지워지므로 실행에는 문제가 없습니다.
+- 타입 어노테이션(`Kind.Schema<Vector3>`)은 런타임에 지워지므로 실행에는 문제가 없습니다.
   단, Roblox 타입 정의가 없는 환경의 정적 분석에서는 미해결 타입으로 보일 수 있습니다.
 - 런타임 판별은 전부 `typeof(value) == "<타입명>"` 로 합니다. Roblox 밖에서는 절대 참이 되지 않으므로 안전합니다.
 - `type()` 과 `typeof()` 는 다릅니다. Roblox 의 `Vector3` 는 네이티브 `vector` 로 표현되지만

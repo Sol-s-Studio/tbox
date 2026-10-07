@@ -241,4 +241,4 @@ const function CFrameType(options: TCFrameOptions?): TCFrame
     })
 end
 
-return Kind.toTypeDef(CFrameKind, CFrameType)
+return table.freeze({ factory = CFrameType, kind = CFrameKind })

@@ -166,4 +166,4 @@ const function Vector2(options: TVector2Options?): TVector2
     })
 end
 
-return Kind.toTypeDef(Vector2Kind, Vector2)
+return table.freeze({ factory = Vector2, kind = Vector2Kind })

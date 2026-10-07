@@ -3,11 +3,11 @@
 const Type = require("../../src")
 const Helper = require("../helper")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.Nil(), nil))
-Helper.expectFail(Type:runtimeTypeCheck(Type.Nil(), 1), "nil expected, but got number")
-Helper.expectTrue(Type:canBeNil(Type.Nil()), "Nil should accept nil")
+Helper.expectOk(Type.Nil():checkType(nil))
+Helper.expectFail(Type.Nil():checkType(1), "nil expected, but got number")
+Helper.expectTrue(Type.Nil():canBeNil(), "Nil should accept nil")
 
-Helper.expectEqual(Type:luauBuild(Type.Nil()), "nil")
-Helper.expectEqual(Type:format(Type.Nil()), "TNil")
+Helper.expectEqual(Type.Nil():luau(), "nil")
+Helper.expectEqual(Type.Nil():format(), "TNil")
 
 return true

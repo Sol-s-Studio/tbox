@@ -61,21 +61,24 @@ const samples: { any } = {
 const covered: { [string]: true } = {}
 for _, schema in samples do
     covered[schema.tag] = true
-    Helper.expectParsableType(Type:luauBuild(schema))
+    Helper.expectParsableType(schema:luau())
     -- 어떤 스키마든 optional/array/union 안에 넣어도 파싱돼야 한다 (괄호 처리 확인)
-    Helper.expectParsableType(Type:luauBuild(Untyped.Optional(schema)))
+    Helper.expectParsableType(Untyped.Optional(schema):luau())
     -- nil 을 허용하는 스키마는 배열 원소가 될 수 없다 (Array 팩토리가 거부한다)
-    if not Type:canBeNil(schema) then
-        Helper.expectParsableType(Type:luauBuild(Untyped.Array(schema)))
+    if not schema:canBeNil() then
+        Helper.expectParsableType(Untyped.Array(schema):luau())
     end
-    Helper.expectParsableType(Type:luauBuild(Untyped.Union(Untyped.Tuple(schema, schema))))
-    Helper.expectParsableType(Type:luauBuild(Untyped.Map(Type.String(), schema)))
-    Helper.expectParsableType(Type:luauBuild(Untyped.Object({ field = schema })))
+    Helper.expectParsableType(Untyped.Union(Untyped.Tuple(schema, schema)):luau())
+    Helper.expectParsableType(Untyped.Map(Type.String(), schema):luau())
+    Helper.expectParsableType(Untyped.Object({ field = schema }):luau())
 end
 
--- 기본 네임스페이스에 등록된 모든 타입이 위 samples 에 적어도 한 번 나와야 한다
-for typeName in (Type :: any)._types do
-    Helper.expectTrue(covered[typeName] == true, `test/luauBuild.luau has no sample for registered type '{typeName}'`)
+-- Type 이 공개하는 모든 내장 스키마 팩토리가 위 samples 에 적어도 한 번 나와야 한다 (내장 타입의 tag 는 팩토리 이름과 같다)
+const notFactories = { Tuple = true, Kind = true, New = true, isSchema = true }
+for name in Type :: any do
+    if not notFactories[name] then
+        Helper.expectTrue(covered[name] == true, `test/luauBuild.luau has no sample for built-in schema '{name}'`)
+    end
 end
 
 return true

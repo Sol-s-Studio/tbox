@@ -117,4 +117,4 @@ const function EnumItem<ItemType>(enumType: any?, options: TEnumItemOptions?): T
     })
 end
 
-return Kind.toTypeDef(EnumItemKind, EnumItem)
+return table.freeze({ factory = EnumItem, kind = EnumItemKind })

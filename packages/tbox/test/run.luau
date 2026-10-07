@@ -14,12 +14,6 @@ require("./util")
 print("[test] Kind")
 require("./kind")
 
-print("[test] Base")
-require("./base")
-
-print("[test] Registry")
-require("./registry")
-
 print("[test] Any")
 require("./schema/any")
 

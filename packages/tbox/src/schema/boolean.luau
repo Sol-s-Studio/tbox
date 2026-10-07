@@ -35,4 +35,4 @@ const function Boolean(options: TBooleanOptions?): TBoolean
     return Kind.New<<TBoolean>>(BooleanKind, options, {})
 end
 
-return Kind.toTypeDef(BooleanKind, Boolean)
+return table.freeze({ factory = Boolean, kind = BooleanKind })

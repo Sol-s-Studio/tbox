@@ -8,11 +8,11 @@ const Helper = require("../../helper")
 const Common = require("../common")
 
 const basePart = Type.Instance("BasePart")
-Helper.expectFail(Type:runtimeTypeCheck(basePart, 123), "Instance expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(basePart, Vector3.new()), "Instance expected, but got Vector3")
-Helper.expectFail(Type:runtimeTypeCheck(basePart, nil), "Instance expected, but got nil")
-Helper.expectEqual(Type:luauBuild(basePart), "BasePart")
-Helper.expectEqual(Type:format(basePart), "TInstance<BasePart>")
+Helper.expectFail(basePart:checkType(123), "Instance expected, but got number")
+Helper.expectFail(basePart:checkType(Vector3.new()), "Instance expected, but got Vector3")
+Helper.expectFail(basePart:checkType(nil), "Instance expected, but got nil")
+Helper.expectEqual(basePart:luau(), "BasePart")
+Helper.expectEqual(basePart:format(), "TInstance<BasePart>")
 
 Common.withInstances(function(make)
     const part = make("Part", "Part1")
@@ -21,31 +21,31 @@ Common.withInstances(function(make)
     const model = make("Model", "Model")
 
     -- 기본(IsA) 판별은 하위 클래스도 받는다
-    Helper.expectOk(Type:runtimeTypeCheck(basePart, part))
-    Helper.expectOk(Type:runtimeTypeCheck(basePart, wedge))
+    Helper.expectOk(basePart:checkType(part))
+    Helper.expectOk(basePart:checkType(wedge))
     Helper.expectFail(
-        Type:runtimeTypeCheck(basePart, folder),
+        basePart:checkType(folder),
         "Instance of class 'BasePart' (or subclass) expected, but got 'Folder'"
     )
 
     -- 클래스명을 생략하면 "Instance" 이고, IsA("Instance") 는 모든 Instance 에 대해 참이다
     const anyInstance = Type.Instance()
-    Helper.expectEqual(Type:luauBuild(anyInstance), "Instance")
+    Helper.expectEqual(anyInstance:luau(), "Instance")
     Helper.expectOk(Common.check(anyInstance, part))
     Helper.expectOk(Common.check(anyInstance, folder))
 
     -- exactClassOnly 는 ClassName 이 정확히 같아야 한다. 하위 클래스도, 추상 상위 클래스 이름도 거부한다
     const exactPart = Type.Instance("Part", { exactClassOnly = true })
     Helper.expectOk(Common.check(exactPart, part))
-    Helper.expectFail(Type:runtimeTypeCheck(exactPart, wedge), "Instance of class 'Part' expected, but got 'WedgePart'")
+    Helper.expectFail(exactPart:checkType(wedge), "Instance of class 'Part' expected, but got 'WedgePart'")
     Helper.expectFail(
-        Type:runtimeTypeCheck(Type.Instance("BasePart", { exactClassOnly = true }), part),
+        Type.Instance("BasePart", { exactClassOnly = true }):checkType(part),
         "Instance of class 'BasePart' expected, but got 'Part'"
     )
 
     -- 존재하지 않는 클래스명은 IsA 가 에러 없이 false 를 돌려주므로(Studio 에서 확인) 그냥 타입 검사 실패가 된다
     Helper.expectFail(
-        Type:runtimeTypeCheck(Type.Instance("NotARealClass"), part),
+        Type.Instance("NotARealClass"):checkType(part),
         "Instance of class 'NotARealClass' (or subclass) expected, but got 'Part'"
     )
 
@@ -56,7 +56,7 @@ Common.withInstances(function(make)
     Helper.expectOk(Common.check(partOrModel, part))
     Helper.expectOk(Common.check(partOrModel, model))
     Helper.expectFail(
-        Type:runtimeTypeCheck(partOrModel, folder),
+        partOrModel:checkType(folder),
         "union value check failed. value did not match any of the union members.\n"
             .. "  branch 1: Instance of class 'BasePart' (or subclass) expected, but got 'Folder'\n"
             .. "  branch 2: Instance of class 'Model' (or subclass) expected, but got 'Folder'"

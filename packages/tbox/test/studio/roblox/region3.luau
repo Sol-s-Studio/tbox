@@ -10,9 +10,9 @@ const function region(x: number, y: number, z: number): Region3
     return Region3.new(Vector3.zero, Vector3.new(x, y, z))
 end
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.Region3(), region(1, 1, 1)))
-Helper.expectFail(Type:runtimeTypeCheck(Type.Region3(), 123), "Region3 expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.Region3(), Vector3.new(1, 1, 1)), "Region3 expected, but got Vector3")
+Helper.expectOk(Type.Region3():checkType(region(1, 1, 1)))
+Helper.expectFail(Type.Region3():checkType(123), "Region3 expected, but got number")
+Helper.expectFail(Type.Region3():checkType(Vector3.new(1, 1, 1)), "Region3 expected, but got Vector3")
 
 -- 실제 Region3 는 Size 와 중심 CFrame 만 가진다 (Min/Max 없음)
 Helper.expectEqual(region(2, 4, 6).Size, Vector3.new(2, 4, 6))

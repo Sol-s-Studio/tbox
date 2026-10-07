@@ -123,7 +123,7 @@ const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, an
         return {
             push = function(cursor: any, value: any): ()
                 for index = 1, n do
-                    const mismatch = Tbox:runtimeTypeCheck(schema.components[index], value)
+                    const mismatch = schema.components[index]:checkType(value)
                     if not mismatch then
                         branchCodecs[index].push(cursor, value)
                         codecs.uint.push(cursor, index)

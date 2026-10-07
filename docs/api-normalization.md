@@ -83,7 +83,9 @@
 3. **`__tostring`** — `tostring(schema)` 가 `format()` 결과를 돌려주게 할지.
 4. **이름 바꾸기 범위** — 3.1/3.2 의 옵션 이름 변경을 메서드 이식과 같은 작업에서 할지(한 번에 breaking), 따로 할지.
 
-## 5. 이식 순서 (결정 후)
+## 5. 이식 순서 — 2026-10-07 완료 (`b73bdf5`, `bfa5f7b`, `8d8a9cb`, 컨테이너·registry 제거 커밋)
+
+남은 것: Array `fixedLength` → `exactItems` 이름 변경(3.1), Studio 스위트 재실행.
 
 1. `src/kind.luau`(Kind/New/isSchema/공통 메서드)와 `Type.Schema<T>`.
 2. Number/String/Boolean/Nil/Any/Singleton/Unsafe → Optional/Array/Map/Object/Merge/Union → Vector → Roblox 17개.

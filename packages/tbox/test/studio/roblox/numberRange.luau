@@ -5,12 +5,9 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.NumberRange(), NumberRange.new(1, 4)))
-Helper.expectFail(Type:runtimeTypeCheck(Type.NumberRange(), 123), "NumberRange expected, but got number")
-Helper.expectFail(
-    Type:runtimeTypeCheck(Type.NumberRange(), NumberSequence.new(1)),
-    "NumberRange expected, but got NumberSequence"
-)
+Helper.expectOk(Type.NumberRange():checkType(NumberRange.new(1, 4)))
+Helper.expectFail(Type.NumberRange():checkType(123), "NumberRange expected, but got number")
+Helper.expectFail(Type.NumberRange():checkType(NumberSequence.new(1)), "NumberRange expected, but got NumberSequence")
 
 const schema = Type.NumberRange({ min = 0, max = 10, minSpan = 1, maxSpan = 5, nonEmptyOnly = true })
 

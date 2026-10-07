@@ -177,4 +177,4 @@ const function Rect(options: TRectOptions?): TRect
     })
 end
 
-return Kind.toTypeDef(RectKind, Rect)
+return table.freeze({ factory = Rect, kind = RectKind })

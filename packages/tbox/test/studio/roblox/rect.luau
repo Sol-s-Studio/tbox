@@ -5,9 +5,9 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.Rect(), Rect.new()))
-Helper.expectFail(Type:runtimeTypeCheck(Type.Rect(), 123), "Rect expected, but got number")
-Helper.expectFail(Type:runtimeTypeCheck(Type.Rect(), Vector2.new(1, 2)), "Rect expected, but got Vector2")
+Helper.expectOk(Type.Rect():checkType(Rect.new()))
+Helper.expectFail(Type.Rect():checkType(123), "Rect expected, but got number")
+Helper.expectFail(Type.Rect():checkType(Vector2.new(1, 2)), "Rect expected, but got Vector2")
 
 const schema = Type.Rect({ normalizedOnly = true, maxWidth = 10, minWidth = 1, maxHeight = 10, minHeight = 1 })
 

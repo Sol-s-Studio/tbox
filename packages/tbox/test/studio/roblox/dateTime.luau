@@ -5,15 +5,12 @@ const Type = require("../../../src")
 const Helper = require("../../helper")
 const Common = require("../common")
 
-Helper.expectOk(Type:runtimeTypeCheck(Type.DateTime(), DateTime.now()))
-Helper.expectFail(Type:runtimeTypeCheck(Type.DateTime(), 123), "DateTime expected, but got number")
+Helper.expectOk(Type.DateTime():checkType(DateTime.now()))
+Helper.expectFail(Type.DateTime():checkType(123), "DateTime expected, but got number")
 -- os.time() 같은 숫자 타임스탬프는 DateTime 이 아니다
-Helper.expectFail(Type:runtimeTypeCheck(Type.DateTime(), os.time()), "DateTime expected, but got number")
+Helper.expectFail(Type.DateTime():checkType(os.time()), "DateTime expected, but got number")
 -- fromIsoDate 는 파싱에 실패하면 에러 대신 nil 을 돌려주므로, 검사하지 않으면 nil 이 그대로 흘러간다
-Helper.expectFail(
-    Type:runtimeTypeCheck(Type.DateTime(), DateTime.fromIsoDate("not a date")),
-    "DateTime expected, but got nil"
-)
+Helper.expectFail(Type.DateTime():checkType(DateTime.fromIsoDate("not a date")), "DateTime expected, but got nil")
 
 const schema = Type.DateTime({ minUnixTimestampMillis = 0, maxUnixTimestampMillis = 1000, wholeSecondsOnly = true })
 

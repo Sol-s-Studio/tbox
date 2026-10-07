@@ -408,6 +408,7 @@
     붙이는 hydrate 입구를 원하되, 나중에 breaking change 가 나지 않도록 종이 설계를 먼저 했습니다
     (`docs/hydration-design.md`). → 같은 날 **보류**: 스키마 직렬화가 당장 필요한지 근거가 부족해 계획으로만 접고, 다시 꺼낼 때
     정할 것을 문서 머리에 정리했습니다. 이식은 그 요구사항 없이 API 정규화부터 진행합니다.
+    → 2026-10-07 이식 완료: 네임스페이스(registry/base) 제거, 모든 스키마가 Kind 메서드를 가짐 (`docs/api-normalization.md`).
 11. **다음 기능** — tbox_squish 테스트·어댑터, Partial, 구조화된 에러 경로. DiscriminatedUnion 과 Tuple 배열 API 는 TODO.
     (구조화 에러와 Partial 은 10 의 재설계와 얽혀 있어 그 뒤에 진행)
 

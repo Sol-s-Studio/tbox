@@ -7,10 +7,10 @@ const Helper = require("../helper")
 const unionTest = Type.Union(Type.Tuple(Type.Number(), Type.Optional(Type.String())))
 type unionTest = Type.Static<typeof(unionTest)> -- (number | string)?
 
-Helper.expectOk(Type:runtimeTypeCheck(unionTest, 1))
-Helper.expectOk(Type:runtimeTypeCheck(unionTest, "str"))
-Helper.expectOk(Type:runtimeTypeCheck(unionTest, nil))
-Helper.expectTrue(Type:canBeNil(unionTest), "a union containing an Optional branch should accept nil")
+Helper.expectOk(unionTest:checkType(1))
+Helper.expectOk(unionTest:checkType("str"))
+Helper.expectOk(unionTest:checkType(nil))
+Helper.expectTrue(unionTest:canBeNil(), "a union containing an Optional branch should accept nil")
 
 -- 오브젝트 유니온: 어떤 분기와도 일치하지 않으면 각 분기별 실패 사유를 모두 보여준다
 const objectUnionTest = Type.Union(
@@ -21,18 +21,18 @@ const objectUnionTest = Type.Union(
 )
 
 Helper.expectFail(
-    Type:runtimeTypeCheck(objectUnionTest, { c = 1 }),
+    objectUnionTest:checkType({ c = 1 }),
     "union value check failed. value did not match any of the union members.\n"
         .. "  branch 1: required object property 'a' is missing\n"
         .. "  branch 2: required object property 'b' is missing"
 )
-Helper.expectOk(Type:runtimeTypeCheck(objectUnionTest, { a = true, c = 1 }))
+Helper.expectOk(objectUnionTest:checkType({ a = true, c = 1 }))
 
 -- 제약 검사는 타입 검사를 먼저 통과하는 분기 하나에만 적용된다 (분기 선택엔 타입만 관여한다)
 const constrainedUnion = Type.Union(Type.Tuple(Type.Number({ max = 10 }), Type.String()))
-Helper.expectFail(Type:runtimeConstraintCheck(constrainedUnion, 11), "number too big. maximum allowed value is 10")
+Helper.expectFail(constrainedUnion:checkConstraints(11), "number too big. maximum allowed value is 10")
 
-Helper.expectEqual(Type:luauBuild(unionTest), "(number) | ((string)?)")
+Helper.expectEqual(unionTest:luau(), "(number) | ((string)?)")
 
 -- 멤버가 없는 union 은 never 에 해당하므로 만드는 시점에 거부한다
 Helper.expectError(function()

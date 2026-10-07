@@ -87,4 +87,4 @@ const function Singleton<ConstType>(singleton: ConstType, options: TSingletonOpt
     })
 end
 
-return Kind.toTypeDef(SingletonKind, Singleton)
+return table.freeze({ factory = Singleton, kind = SingletonKind })

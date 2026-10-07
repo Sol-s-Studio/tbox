@@ -1,8 +1,7 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
-const defaultUntypedNamespace = require("../../registry").defaultUntypedNamespace
 const Object = require("./object")
 
 export type TMerge<Tuple> =
@@ -11,10 +10,9 @@ export type TMerge<Tuple> =
         __check: CheckMergeable<Types.StaticNameTuple<Types.GetTupleType<Tuple>>>,
     }
     & Object.TObjectProps
-    & Base.TSchema
-    & Types.InnerType<Types.MergeInner<Types.StaticTuple<Types.GetTupleType<Tuple>>>>
+    & Kind.Schema<Types.MergeInner<Types.StaticTuple<Types.GetTupleType<Tuple>>>>
     & Types.NamedType<"Merge">
-export type TMergeOptions = Types.Merge<{}, Object.TObjectOptions, Base.TSchemaOptions>
+export type TMergeOptions = Types.Merge<{}, Object.TObjectOptions, Kind.SchemaOptions>
 
 type function CheckMergeable(tupty: type): type
     if tupty:is("any") then
@@ -45,6 +43,26 @@ type function CheckMergeable(tupty: type): type
     return types.any
 end
 
+const function formatter(schema: TMerge<any>): string
+    const items: { string } = {}
+    for idx = 1, schema.components.n do
+        const inner: Kind.Schema<any> = schema.components[idx]
+        table.insert(items, (inner:format()))
+    end
+
+    return `TMerge<{table.concat(items, ", ")}>`
+end
+
+-- 합친 props 는 Object 와 똑같이 검사하므로 Object 의 메서드를 그대로 쓴다 (format 만 다름)
+const objectMethods = Object.kind.methods
+const MergeKind = Kind.Kind("Merge", {
+    checkType = objectMethods.checkType,
+    checkConstraints = objectMethods.checkConstraints,
+    luau = objectMethods.luau,
+    format = formatter,
+    children = objectMethods.children,
+})
+
 const function Merge<Tuple>(tuple: Tuple, options: TMergeOptions?): TMerge<Tuple>
     options = options or ({} :: TMergeOptions)
     -- 튜플이 아니거나 Object/Merge 가 아닌 멤버는 아래에서 props 를 순회하다 내부 에러로 터지므로 여기서 거부한다
@@ -55,20 +73,20 @@ const function Merge<Tuple>(tuple: Tuple, options: TMergeOptions?): TMerge<Tuple
     end
     for index = 1, count do
         const member = (tuple :: any)[index]
-        if typeof(member) ~= "table" or (member.tag ~= "Object" and member.tag ~= "Merge") then
+        if not Kind.isSchema(member) or (member.tag ~= "Object" and member.tag ~= "Merge") then
             error(`merge member {index} must be an Object or Merge schema`, 2)
         end
     end
-    const props: { [string]: Base.TSchema } = {}
+    const props: { [string]: Kind.Schema<any> } = {}
 
-    for idx = 1, (tuple :: Types.Tuple<Base.TSchema>).n do
-        const mergeTarget: Base.TSchema & Object.TObjectProps = (tuple :: Types.Tuple<Base.TSchema>)[idx]
+    for idx = 1, (tuple :: Types.Tuple<Kind.Schema<any>>).n do
+        const mergeTarget: Kind.Schema<any> & Object.TObjectProps = (tuple :: Types.Tuple<Kind.Schema<any>>)[idx]
         for key, schema in mergeTarget.props do
             props[key] = schema
         end
     end
 
-    return Base.SchemaFactory<<TMerge<Tuple>>>("Merge", options, {
+    return Kind.New<<TMerge<Tuple>>>(MergeKind, options, {
         props = props,
         components = tuple,
         -- 구성 요소 Object 들의 allowUnknownProps 는 이어받지 않고 Merge 자신의 옵션만 따른다. 합친 결과가 모르는 필드를
@@ -77,20 +95,4 @@ const function Merge<Tuple>(tuple: Tuple, options: TMergeOptions?): TMerge<Tuple
     })
 end
 
-const function formatter(schema: TMerge<any>): string
-    const items: { string } = {}
-    for idx = 1, schema.components.n do
-        const inner: Base.TSchema = schema.components[idx]
-        table.insert(items, defaultUntypedNamespace:format(inner))
-    end
-
-    return `TMerge<{table.concat(items, ", ")}>`
-end
-
-return Base.TypeDefFactory("Merge", Merge, {
-    runtimeTypeChecker = Object.runtimeTypeChecker,
-    runtimeConstraintChecker = Object.runtimeConstraintChecker,
-    luauBuilder = Object.luauBuilder,
-    formatter = formatter,
-    inspectInner = Object.inspectInner,
-})
+return table.freeze({ factory = Merge, kind = MergeKind })

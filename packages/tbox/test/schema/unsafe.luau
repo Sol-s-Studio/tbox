@@ -5,18 +5,18 @@ const Helper = require("../helper")
 
 -- Unsafe 는 런타임 검사를 전혀 하지 않고 항상 통과한다 (정적 타입만 명시적 타입 인자로 부여)
 const schema = Type.Unsafe<<number>>({ luauType = "number" })
-Helper.expectOk(Type:runtimeTypeCheck(schema, "not a number at all"))
-Helper.expectOk(Type:runtimeTypeCheck(schema, nil))
+Helper.expectOk(schema:checkType("not a number at all"))
+Helper.expectOk(schema:checkType(nil))
 
-Helper.expectEqual(Type:luauBuild(schema), "number")
-Helper.expectEqual(Type:format(schema), "TUnsafe<number>")
+Helper.expectEqual(schema:luau(), "number")
+Helper.expectEqual(schema:format(), "TUnsafe<number>")
 
 -- luauType 을 생략하면 "unknown", canBeNil 은 false 가 기본값이다
 const bare = Type.Unsafe()
-Helper.expectEqual(Type:luauBuild(bare), "unknown")
-Helper.expectTrue(not Type:canBeNil(bare), "canBeNil should default to false")
+Helper.expectEqual(bare:luau(), "unknown")
+Helper.expectTrue(not bare:canBeNil(), "canBeNil should default to false")
 
 const nilable = Type.Unsafe({ nilable = true })
-Helper.expectTrue(Type:canBeNil(nilable), "canBeNil should reflect the option")
+Helper.expectTrue(nilable:canBeNil(), "canBeNil should reflect the option")
 
 return true

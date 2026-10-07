@@ -101,36 +101,40 @@ const _unsafeOk: Type.Static<typeof(unsafe)> = 1
 const _unsafeBad: Type.Static<typeof(unsafe)> = "x" --! expect-error
 const _unsafeWithoutType = Type.Unsafe({ luauType = "number" }) --! expect-error
 
--- 커스텀 타입 작성용 공개 타입 (리뷰 A2-04)
-const _schemaAsBase: Type.TSchema = Type.Number()
-const _notASchema: Type.TSchema = 1 --! expect-error
+-- 모든 스키마의 공통 타입. __inner 가 read 라서 T 에 대해 공변이다 (docs/api-normalization.md)
+const _schemaAsAny: Type.Schema<unknown> = Type.Number()
+const _schemaWidened: Type.Schema<number?> = Type.Number()
+const _schemaNarrowed: Type.Schema<string> = Type.Number() --! expect-error
+const _notASchema: Type.Schema<unknown> = 1 --! expect-error
 
--- 복제한 네임스페이스도 팩토리의 타입을 유지한다 (리뷰 A2-06)
-const cloned = Type:clone("Cloned")
-const clonedNumber = cloned.Number()
-const _clonedOk: Type.Static<typeof(clonedNumber)> = 1
-const _clonedBad: Type.Static<typeof(clonedNumber)> = "x" --! expect-error
+-- 메서드 호출의 타입
+const methodSchema = Type.Number()
+const _failure: Type.Failure? = methodSchema:check(1)
+const _isResult: boolean = methodSchema:is(1)
+const _luauText: string = methodSchema:luau()
+const _badLuauText: number = methodSchema:luau() --! expect-error
 
--- registerType 도 자기 타입을 돌려주므로 체이닝 뒤에도 팩토리 타입이 남는다 (agy regress2 NEW-01)
-const fooDef = Type.Base.TypeDefFactory("StaticFoo", function()
-    return Type.Base.SchemaFactory<<Type.TSchema>>("StaticFoo", nil, {})
-end, {
-    runtimeTypeChecker = function(_schema: any, _value: any): (() -> string)?
+-- 사용자 정의 종류: 등록 없이 정적 타입을 갖고, 컨테이너 안에서도 Static 이 풀린다
+const EvenKind = Type.Kind("StaticEven", {
+    checkType = function(_self, _value)
         return nil
     end,
-    luauBuilder = function(_schema: any): string
-        return "unknown"
+    luau = function()
+        return "number"
     end,
-    formatter = function(_schema: any): string
-        return "TStaticFoo"
+    format = function()
+        return "TStaticEven"
     end,
 })
-const registered = Type:clone("Registered"):registerType(fooDef)
-const registeredNumber = registered.Number()
-const _registeredOk: Type.Static<typeof(registeredNumber)> = 1
-const _registeredBad: Type.Static<typeof(registeredNumber)> = "x" --! expect-error
--- 알려진 한계: 새로 등록한 팩토리는 반환 타입에 합성되지 않는다 (agy regress3 API-01). 고쳐지면 이 줄이 실패한다
-const _registeredFoo = registered.StaticFoo() --! expect-error
+const function Even(): Type.Schema<number>
+    return Type.New<<Type.Schema<number>>>(EvenKind, nil, {})
+end
+const evens = Type.Array(Even())
+const _evensOk: Type.Static<typeof(evens)> = { 2, 4 }
+const _evensBad: Type.Static<typeof(evens)> = { "2" } --! expect-error
+const evenField = Type.Object({ value = Even() })
+const _evenFieldOk: Type.Static<typeof(evenField)> = { value = 2 }
+const _evenFieldBad: Type.Static<typeof(evenField)> = { value = "2" } --! expect-error
 
 -- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다, agy regress2 NEW-02)
 const _unknownStatic: Type.Static<unknown> = "anything"

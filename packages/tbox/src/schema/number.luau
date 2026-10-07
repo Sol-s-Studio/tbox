@@ -160,4 +160,4 @@ const function Number(options: TNumberOptions?): TNumber
     })
 end
 
-return Kind.toTypeDef(NumberKind, Number)
+return table.freeze({ factory = Number, kind = NumberKind })

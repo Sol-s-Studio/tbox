@@ -1,29 +1,21 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
-const defaultUntypedNamespace = require("../registry").defaultUntypedNamespace
 const Util = require("../util")
 
 export type TOptional<InnerSchema> =
     { inner: InnerSchema }
-    & Base.TSchema
-    & Types.InnerType<Types.Static<InnerSchema>?>
+    & Kind.Schema<Types.Static<InnerSchema>?>
     & Types.NamedType<"Optional">
-export type TOptionalOptions = Types.Merge<{}, Base.TSchemaOptions>
-
-const function Optional<InnerSchema>(target: InnerSchema, options: TOptionalOptions?): TOptional<InnerSchema>
-    options = options or ({} :: TOptionalOptions)
-    Util.checkSchema("optional inner", target)
-    return Base.SchemaFactory<<TOptional<InnerSchema>>>("Optional", options, { inner = target })
-end
+export type TOptionalOptions = Types.Merge<{}, Kind.SchemaOptions>
 
 const function luauBuilder(schema: TOptional<any>): string
-    return `({defaultUntypedNamespace:luauBuild(schema.inner)})?`
+    return `({schema.inner:luau()})?`
 end
 
 const function formatter(schema: TOptional<any>): string
-    return `TOptional<{defaultUntypedNamespace:format(schema.inner)}>`
+    return `TOptional<{schema.inner:format()}>`
 end
 
 const function canBeNil(_schema: TOptional<any>): boolean
@@ -35,13 +27,15 @@ const function runtimeTypeChecker(schema: TOptional<any>, value: any): (() -> st
         return nil
     end
 
-    const innerCheck = defaultUntypedNamespace:runtimeTypeCheck(schema.inner, value)
+    const innerCheck = schema.inner:checkType(value)
     if not innerCheck then
         return nil
     end
 
     return function()
-        return `optional value is not nil, but its inner type check failed.\n{Util.indent(innerCheck())}`
+        return `optional value is not nil, but its inner type check failed.\n{Util.indent(
+            (innerCheck :: Kind.Failure)()
+        )}`
     end
 end
 
@@ -49,18 +43,26 @@ const function runtimeConstraintChecker(schema: TOptional<any>, value: any): (()
     if value == nil then
         return nil
     end
-    return defaultUntypedNamespace:runtimeConstraintCheck(schema.inner, value)
+    return schema.inner:checkConstraints(value)
 end
 
-const function inspectInner(schema: TOptional<any>): { Base.TSchema }?
+const function inspectInner(schema: TOptional<any>): { Kind.Schema<any> }?
     return { schema.inner }
 end
 
-return Base.TypeDefFactory("Optional", Optional, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const OptionalKind = Kind.Kind("Optional", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
     canBeNil = canBeNil,
-    inspectInner = inspectInner,
+    children = inspectInner,
 })
+
+const function Optional<InnerSchema>(target: InnerSchema, options: TOptionalOptions?): TOptional<InnerSchema>
+    options = options or ({} :: TOptionalOptions)
+    Util.checkSchema("optional inner", target)
+    return Kind.New<<TOptional<InnerSchema>>>(OptionalKind, options, { inner = target })
+end
+
+return table.freeze({ factory = Optional, kind = OptionalKind })
