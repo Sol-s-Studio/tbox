@@ -1,15 +1,10 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 
-export type TNil = {} & Base.TSchema & Types.InnerType<nil> & Types.NamedType<"Nil">
-export type TNilOptions = Types.Merge<{}, Base.TSchemaOptions>
-
-const function Nil(options: TNilOptions?): TNil
-    options = options or ({} :: TNilOptions)
-    return Base.SchemaFactory<<TNil>>("Nil", options, {})
-end
+export type TNil = {} & Kind.Schema<nil> & Types.NamedType<"Nil">
+export type TNilOptions = Types.Merge<{}, Kind.SchemaOptions>
 
 const function luauBuilder(schema: TNil): string
     return "nil"
@@ -33,9 +28,16 @@ const function runtimeTypeChecker(schema: TNil, value: any): (() -> string)?
     return nil
 end
 
-return Base.TypeDefFactory("Nil", Nil, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const NilKind = Kind.Kind("Nil", {
+    checkType = runtimeTypeChecker,
+    luau = luauBuilder,
+    format = formatter,
     canBeNil = canBeNil,
 })
+
+const function Nil(options: TNilOptions?): TNil
+    options = options or ({} :: TNilOptions)
+    return Kind.New<<TNil>>(NilKind, options, {})
+end
+
+return Kind.toTypeDef(NilKind, Nil)

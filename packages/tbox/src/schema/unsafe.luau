@@ -1,24 +1,10 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 
-export type TUnsafe<T> =
-    { luauType: string, canBeNil: boolean }
-    & Base.TSchema
-    & Types.InnerType<T>
-    & Types.NamedType<"Unsafe">
-export type TUnsafeOptions = Types.Merge<{ luauType: string?, canBeNil: boolean? }, Base.TSchemaOptions>
-
-const function Unsafe<T>(options: TUnsafeOptions?): TUnsafe<T>
-    options = options or ({} :: TUnsafeOptions)
-    return Base.SchemaFactory<<TUnsafe<T>>>("Unsafe", options, {
-        luauType = options.luauType or "unknown",
-        -- 정적 타입 T 는 런타임에 알 수 없으므로 nil 허용 여부를 호출자가 맞춰야 한다. luauType 이 nil 을 허용하는 타입
-        -- ("number?" 등)이면 canBeNil = true 도 줘야 Object 의 선택 필드로 취급된다 (리뷰 A1-08)
-        canBeNil = options.canBeNil or false,
-    })
-end
+export type TUnsafe<T> = { luauType: string, nilable: boolean } & Kind.Schema<T> & Types.NamedType<"Unsafe">
+export type TUnsafeOptions = Types.Merge<{ luauType: string?, nilable: boolean? }, Kind.SchemaOptions>
 
 const function luauBuilder(schema: TUnsafe<any>): string
     return schema.luauType
@@ -29,16 +15,29 @@ const function formatter(schema: TUnsafe<any>): string
 end
 
 const function canBeNil(schema: TUnsafe<any>): boolean
-    return schema.canBeNil
+    return schema.nilable
 end
 
 const function runtimeTypeChecker(schema: TUnsafe<any>, value: any): (() -> string)?
     return nil
 end
 
-return Base.TypeDefFactory("Unsafe", Unsafe, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const UnsafeKind = Kind.Kind("Unsafe", {
+    checkType = runtimeTypeChecker,
+    luau = luauBuilder,
+    format = formatter,
     canBeNil = canBeNil,
 })
+
+const function Unsafe<T>(options: TUnsafeOptions?): TUnsafe<T>
+    options = options or ({} :: TUnsafeOptions)
+    return Kind.New<<TUnsafe<T>>>(UnsafeKind, options, {
+        luauType = options.luauType or "unknown",
+        -- 정적 타입 T 는 런타임에 알 수 없으므로 nil 허용 여부를 호출자가 맞춰야 한다. luauType 이 nil 을 허용하는 타입
+        -- ("number?" 등)이면 nilable = true 도 줘야 Object 의 선택 필드로 취급된다 (리뷰 A1-08)
+        -- 옵션 이름이 canBeNil 이면 데이터 필드가 canBeNil() 메서드를 가리므로 nilable 로 둔다
+        nilable = options.nilable or false,
+    })
+end
+
+return Kind.toTypeDef(UnsafeKind, Unsafe)

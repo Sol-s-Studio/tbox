@@ -1,15 +1,10 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 
-export type TAny = {} & Base.TSchema & Types.InnerType<any> & Types.NamedType<"Any">
-export type TAnyOptions = Types.Merge<{}, Base.TSchemaOptions>
-
-const function Any(options: TAnyOptions?): TAny
-    options = options or ({} :: TAnyOptions)
-    return Base.SchemaFactory<<TAny>>("Any", options, {})
-end
+export type TAny = {} & Kind.Schema<any> & Types.NamedType<"Any">
+export type TAnyOptions = Types.Merge<{}, Kind.SchemaOptions>
 
 const function luauBuilder(schema: TAny): string
     return "any"
@@ -27,9 +22,16 @@ const function runtimeTypeChecker(schema: TAny, value: any): (() -> string)?
     return nil
 end
 
-return Base.TypeDefFactory("Any", Any, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const AnyKind = Kind.Kind("Any", {
+    checkType = runtimeTypeChecker,
+    luau = luauBuilder,
+    format = formatter,
     canBeNil = canBeNil,
 })
+
+const function Any(options: TAnyOptions?): TAny
+    options = options or ({} :: TAnyOptions)
+    return Kind.New<<TAny>>(AnyKind, options, {})
+end
+
+return Kind.toTypeDef(AnyKind, Any)

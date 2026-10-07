@@ -16,7 +16,7 @@ const bare = Type.Unsafe()
 Helper.expectEqual(Type:luauBuild(bare), "unknown")
 Helper.expectTrue(not Type:canBeNil(bare), "canBeNil should default to false")
 
-const nilable = Type.Unsafe({ canBeNil = true })
+const nilable = Type.Unsafe({ nilable = true })
 Helper.expectTrue(Type:canBeNil(nilable), "canBeNil should reflect the option")
 
 return true

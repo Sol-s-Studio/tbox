@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 -- 네이티브 vector 성분도 float32 로 저장되므로(vector.create(0.1, 0, 0).x == 0.10000000149011612) magnitude 경계를
 -- Roblox Vector 처럼 Util.toFloat32 로 맞춰 비교한다
@@ -13,31 +13,11 @@ export type TVector = {
     max: vector?,
     notNan: boolean?,
     notInf: boolean?,
-} & Base.TSchema & Types.InnerType<vector> & Types.NamedType<"Vector">
+} & Kind.Schema<vector> & Types.NamedType<"Vector">
 export type TVectorOptions = Types.Merge<
     { minMagnitude: number?, maxMagnitude: number?, min: vector?, max: vector?, notNan: boolean?, notInf: boolean? },
-    Base.TSchemaOptions
+    Kind.SchemaOptions
 >
-
-const function Vector(options: TVectorOptions?): TVector
-    options = options or ({} :: TVectorOptions)
-    Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
-    Util.checkNonNegative("maxMagnitude", options.maxMagnitude)
-    const min, max = options.min, options.max
-    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
-    Util.checkOrder("min.x", min and min.x, "max.x", max and max.x)
-    Util.checkOrder("min.y", min and min.y, "max.y", max and max.y)
-    Util.checkOrder("min.z", min and min.z, "max.z", max and max.z)
-    return Base.SchemaFactory<<TVector>>("Vector", options, {
-        minMagnitude = options.minMagnitude,
-        maxMagnitude = options.maxMagnitude,
-        min = options.min,
-        max = options.max,
-        notNan = options.notNan,
-        notInf = options.notInf,
-    })
-end
 
 const function luauBuilder(schema: TVector): string
     return "vector"
@@ -155,9 +135,31 @@ const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> 
     return nil
 end
 
-return Base.TypeDefFactory("Vector", Vector, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const VectorKind = Kind.Kind("Vector", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function Vector(options: TVectorOptions?): TVector
+    options = options or ({} :: TVectorOptions)
+    Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("maxMagnitude", options.maxMagnitude)
+    const min, max = options.min, options.max
+    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
+    Util.checkOrder("min.x", min and min.x, "max.x", max and max.x)
+    Util.checkOrder("min.y", min and min.y, "max.y", max and max.y)
+    Util.checkOrder("min.z", min and min.z, "max.z", max and max.z)
+    return Kind.New<<TVector>>(VectorKind, options, {
+        minMagnitude = options.minMagnitude,
+        maxMagnitude = options.maxMagnitude,
+        min = options.min,
+        max = options.max,
+        notNan = options.notNan,
+        notInf = options.notInf,
+    })
+end
+
+return Kind.toTypeDef(VectorKind, Vector)

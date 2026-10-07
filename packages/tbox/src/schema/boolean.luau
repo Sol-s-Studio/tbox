@@ -1,15 +1,10 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 
-export type TBoolean = {} & Base.TSchema & Types.InnerType<boolean> & Types.NamedType<"Boolean">
-export type TBooleanOptions = Types.Merge<{}, Base.TSchemaOptions>
-
-const function Boolean(options: TBooleanOptions?): TBoolean
-    options = options or ({} :: TBooleanOptions)
-    return Base.SchemaFactory<<TBoolean>>("Boolean", options, {})
-end
+export type TBoolean = {} & Kind.Schema<boolean> & Types.NamedType<"Boolean">
+export type TBooleanOptions = Types.Merge<{}, Kind.SchemaOptions>
 
 const function luauBuilder(schema: TBoolean): string
     return "boolean"
@@ -29,8 +24,15 @@ const function runtimeTypeChecker(schema: TBoolean, value: any): (() -> string)?
     return nil
 end
 
-return Base.TypeDefFactory("Boolean", Boolean, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const BooleanKind = Kind.Kind("Boolean", {
+    checkType = runtimeTypeChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function Boolean(options: TBooleanOptions?): TBoolean
+    options = options or ({} :: TBooleanOptions)
+    return Kind.New<<TBoolean>>(BooleanKind, options, {})
+end
+
+return Kind.toTypeDef(BooleanKind, Boolean)

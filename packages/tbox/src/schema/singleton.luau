@@ -1,15 +1,14 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 const Util = require("../util")
 
 export type TSingleton<ConstType> =
     { value: ConstType, valueType: string }
-    & Base.TSchema
-    & Types.InnerType<ConstType>
+    & Kind.Schema<ConstType>
     & Types.NamedType<"Singleton">
-export type TSingletonOptions = Types.Merge<{}, Base.TSchemaOptions>
+export type TSingletonOptions = Types.Merge<{}, Kind.SchemaOptions>
 
 type function CheckIsSingleton(ty: type): type
     -- Luau 에는 숫자 리터럴 타입이 없어 `1 :: 1` 같은 캐스트를 쓸 수 없다. 숫자 싱글톤은 정적 타입을 number 로 넓히고
@@ -24,22 +23,6 @@ type function CheckIsSingleton(ty: type): type
         return types.never
     end
     return ty
-end
-
-const function Singleton<ConstType>(singleton: ConstType, options: TSingletonOptions?): TSingleton<CheckIsSingleton<ConstType>>
-    -- nil 싱글톤은 Object 필드에서 만족시킬 수 없고(canBeNil 이 거짓) luauBuild 도 unknown 이 된다. NaN 은 자기 자신과도
-    -- 같지 않아 어떤 값과도 일치하지 않는다. 둘 다 의미 있는 스키마가 아니므로 만드는 시점에 거부한다 (리뷰 A1-12, A3-06)
-    if singleton == nil then
-        error("singleton value must not be nil. use Type.Nil() instead", 2)
-    elseif singleton ~= singleton then
-        error("singleton value must not be nan, because nan never equals anything", 2)
-    end
-    const valueType = typeof(singleton)
-    options = options or ({} :: TSingletonOptions)
-    return Base.SchemaFactory<<TSingleton<ConstType>>>("Singleton", options, {
-        value = singleton,
-        valueType = valueType,
-    })
 end
 
 const function luauBuilder(schema: TSingleton<any>): string
@@ -82,8 +65,26 @@ const function runtimeTypeChecker(schema: TSingleton<any>, value: any): (() -> s
     return nil
 end
 
-return Base.TypeDefFactory("Singleton", Singleton, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const SingletonKind = Kind.Kind("Singleton", {
+    checkType = runtimeTypeChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function Singleton<ConstType>(singleton: ConstType, options: TSingletonOptions?): TSingleton<CheckIsSingleton<ConstType>>
+    -- nil 싱글톤은 Object 필드에서 만족시킬 수 없고(canBeNil 이 거짓) luauBuild 도 unknown 이 된다. NaN 은 자기 자신과도
+    -- 같지 않아 어떤 값과도 일치하지 않는다. 둘 다 의미 있는 스키마가 아니므로 만드는 시점에 거부한다 (리뷰 A1-12, A3-06)
+    if singleton == nil then
+        error("singleton value must not be nil. use Type.Nil() instead", 2)
+    elseif singleton ~= singleton then
+        error("singleton value must not be nan, because nan never equals anything", 2)
+    end
+    const valueType = typeof(singleton)
+    options = options or ({} :: TSingletonOptions)
+    return Kind.New<<TSingleton<ConstType>>>(SingletonKind, options, {
+        value = singleton,
+        valueType = valueType,
+    })
+end
+
+return Kind.toTypeDef(SingletonKind, Singleton)

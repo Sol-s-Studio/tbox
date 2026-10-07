@@ -1,30 +1,17 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 const Util = require("../util")
 
 export type TString =
     { maxLength: number?, minLength: number?, validUtf8Only: boolean? }
-    & Base.TSchema
-    & Types.InnerType<string>
+    & Kind.Schema<string>
     & Types.NamedType<"String">
 export type TStringOptions = Types.Merge<
     { maxLength: number?, minLength: number?, validUtf8Only: boolean? },
-    Base.TSchemaOptions
+    Kind.SchemaOptions
 >
-
-const function String(options: TStringOptions?): TString
-    options = options or ({} :: TStringOptions)
-    Util.checkCount("minLength", options.minLength)
-    Util.checkCount("maxLength", options.maxLength)
-    Util.checkOrder("minLength", options.minLength, "maxLength", options.maxLength)
-    return Base.SchemaFactory<<TString>>("String", options, {
-        maxLength = options.maxLength,
-        minLength = options.minLength,
-        validUtf8Only = options.validUtf8Only,
-    })
-end
 
 const function luauBuilder(schema: TString): string
     return "string"
@@ -69,9 +56,23 @@ const function runtimeConstraintChecker(schema: TString, value: string): (() -> 
     return nil
 end
 
-return Base.TypeDefFactory("String", String, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const StringKind = Kind.Kind("String", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function String(options: TStringOptions?): TString
+    options = options or ({} :: TStringOptions)
+    Util.checkCount("minLength", options.minLength)
+    Util.checkCount("maxLength", options.maxLength)
+    Util.checkOrder("minLength", options.minLength, "maxLength", options.maxLength)
+    return Kind.New<<TString>>(StringKind, options, {
+        maxLength = options.maxLength,
+        minLength = options.minLength,
+        validUtf8Only = options.validUtf8Only,
+    })
+end
+
+return Kind.toTypeDef(StringKind, String)
