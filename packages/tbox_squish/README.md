@@ -15,7 +15,7 @@ squash 를 직접 의존성으로 두지 않는지는 `CLAUDE.md` 를 보세요.
 
 ## 사용 계약
 
-- **검증은 호출자 책임입니다.** `compile()` 이 만든 codec 은 값을 검증하지 않습니다 — `fixedLength`, `min`/`max`,
+- **검증은 호출자 책임입니다.** `compile()` 이 만든 codec 은 값을 검증하지 않습니다 — `exactItems`, `min`/`max`,
   길이 제한 등 어떤 제약도 강제하지 않으며, 위반 값을 push 하면 주입한 라이브러리 내부에서 엉뚱한 에러가 나거나
   값이 손상될 수 있습니다. **push 하기 전**과, 신뢰할 수 없는 곳(네트워크 등)에서 받은 버퍼라면 **pop 한 뒤에도**
   `schema:check(value)` (타입 → 제약 전체 검사)를 돌리세요. (`TNumber.encoding` 은 tbox 의 제약

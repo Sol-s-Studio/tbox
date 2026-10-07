@@ -8,10 +8,10 @@ export type TArray<InnerSchema> = {
     maxItems: number?,
     minItems: number?,
     inner: InnerSchema,
-    fixedLength: number?,
+    exactItems: number?,
 } & Kind.Schema<{ Types.Static<InnerSchema> }> & Types.NamedType<"Array">
 export type TArrayOptions = Types.Merge<
-    { maxItems: number?, minItems: number?, fixedLength: number? },
+    { maxItems: number?, minItems: number?, exactItems: number? },
     Kind.SchemaOptions
 >
 
@@ -71,9 +71,9 @@ end
 const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): (() -> string)?
     -- 타입 검사가 1..n 연속임을 보장하므로 여기서는 # 가 곧 원소 개수다
     const len = rawlen(value)
-    if schema.fixedLength and len ~= schema.fixedLength then
+    if schema.exactItems and len ~= schema.exactItems then
         return function()
-            return `array length must be exactly {schema.fixedLength}, but got {len}`
+            return `array length must be exactly {schema.exactItems}, but got {len}`
         end
     end
     if schema.maxItems and len > schema.maxItems then
@@ -124,16 +124,16 @@ const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?):
 
     Util.checkCount("minItems", options.minItems)
     Util.checkCount("maxItems", options.maxItems)
-    Util.checkCount("fixedLength", options.fixedLength)
+    Util.checkCount("exactItems", options.exactItems)
     Util.checkOrder("minItems", options.minItems, "maxItems", options.maxItems)
-    Util.checkOrder("minItems", options.minItems, "fixedLength", options.fixedLength)
-    Util.checkOrder("fixedLength", options.fixedLength, "maxItems", options.maxItems)
+    Util.checkOrder("minItems", options.minItems, "exactItems", options.exactItems)
+    Util.checkOrder("exactItems", options.exactItems, "maxItems", options.maxItems)
 
     return Kind.New<<TArray<InnerSchema>>>(ArrayKind, options, {
         inner = target,
         maxItems = options.maxItems,
         minItems = options.minItems,
-        fixedLength = options.fixedLength,
+        exactItems = options.exactItems,
     })
 end
 

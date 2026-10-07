@@ -99,7 +99,7 @@ const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, an
         return codecs.optional(compileAny(schema.inner, codecs))
     elseif tag == "Array" then
         const elementCodec = compileAny(schema.inner, codecs)
-        return codecs.array(elementCodec, schema.fixedLength :: number?)
+        return codecs.array(elementCodec, schema.exactItems :: number?)
     elseif tag == "Object" or tag == "Merge" then
         const fieldCodecs = {} :: { [string]: Codec<any, any> }
         for key, propSchema in schema.props do

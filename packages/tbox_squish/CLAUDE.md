@@ -13,7 +13,7 @@
 `compile(schema, codecs)` (`src/init.luau`) 가 스키마를 재귀적으로 순회하며 그 스키마 전용
 `Codec<Cursor, Value>` 를 만들어줍니다. 현재 지원하는 태그: `Number`(format 힌트에 따라 고정폭
 codec 로 대체 가능), `String`, `Boolean`, `Singleton`(버퍼에 아무것도 안 씀 - 값이 스키마에 이미
-고정되어 있으므로), `Optional`, `Array`(가변 길이 + `fixedLength`), `Object`/`Merge`(필수/Optional
+고정되어 있으므로), `Optional`, `Array`(가변 길이 + `exactItems`), `Object`/`Merge`(필수/Optional
 필드 혼합), `Union`(tbox 와 동일하게 타입 검사가 통과하는 첫 분기 우선 — Object 는 모르는 필드를 타입 검사에서 거부하므로 필드가 더 많은 값이 앞쪽의 좁은 분기로 인코딩되어 필드를 잃지 않음), `Map`. `Any`/`Nil`/`Unsafe`/`Vector`/Roblox
 데이터타입은 아직 지원하지 않고 compile 시점에 error 를 냅니다 (TODO).
 
@@ -121,7 +121,7 @@ push/pop·합성 빌더 사이로 그대로 전달만 하므로, 특정 라이�
 roblox_packages/tbox")` 한 줄만 `require("../tbox/src")` (워크스페이스 심볼릭 링크를 거치지 않는
 sibling 패키지 실경로) 로 바꾸고, 같은 방식으로 `anexpia/squish` (dev_dependency 라 애초에
 `roblox_packages/.pesde/anexpia+squish/...` 밑에 심볼릭 링크 없이 실제 소스로 설치되어 있음) 를
-직접 require 해서 전체 스키마 태그(Number/String/Boolean/Singleton/Optional/Array/fixedLength
+직접 require 해서 전체 스키마 태그(Number/String/Boolean/Singleton/Optional/Array/exactItems
 Array/Object/Merge/Union(table 타입 branch 2개 포함)/Map, 중첩 Array<Object>)에 대해 실제 값을
 buffer 로 왕복시켜 확인했고 전부 통과했습니다. 이 과정에서 컨테이너를 합성 빌더에 위임하는
 리팩터(위 "코덱 조합 규약" 절)도 같이 검증했고, 서로 다른 두 top-level 값을 같은 cursor 에 연속
