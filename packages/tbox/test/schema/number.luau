@@ -11,6 +11,23 @@ Helper.expectOk(Type:runtimeConstraintCheck(schema, 5))
 Helper.expectFail(Type:runtimeConstraintCheck(schema, 11), "number too big. maximum allowed value is 10")
 Helper.expectFail(Type:runtimeConstraintCheck(schema, -1), "number too small. minimum allowed value is 0")
 
+-- 스키마 메서드 (docs/api-normalization.md). check 는 타입 → 제약 순서의 전체 검사다
+Helper.expectOk(schema:check(5))
+Helper.expectFail(schema:check("5"), "number expected, but got string")
+Helper.expectFail(schema:check(11), "number too big. maximum allowed value is 10")
+Helper.expectOk(schema:checkType(11))
+Helper.expectFail(schema:checkConstraints(11), "number too big. maximum allowed value is 10")
+Helper.expectTrue(schema:is(5), "5 should be accepted")
+Helper.expectTrue(not schema:is(11), "11 should be rejected")
+Helper.expectEqual(schema:luau(), "number")
+Helper.expectEqual(schema:format(), "TNumber")
+Helper.expectEqual(tostring(schema), "TNumber")
+Helper.expectTrue(not schema:canBeNil(), "number cannot be nil")
+Helper.expectEqual(#schema:children(), 0)
+-- tag 와 옵션은 여전히 평범한 데이터 필드다
+Helper.expectEqual(rawget(schema :: any, "tag"), "Number")
+Helper.expectEqual(schema.max, 10)
+
 const notInf = Type.Number({ notInf = true })
 Helper.expectOk(Type:runtimeConstraintCheck(notInf, 1))
 Helper.expectFail(Type:runtimeConstraintCheck(notInf, math.huge), "inf is not allowed")
@@ -18,19 +35,10 @@ Helper.expectFail(Type:runtimeConstraintCheck(notInf, math.huge), "inf is not al
 const notNan = Type.Number({ notNan = true })
 Helper.expectFail(Type:runtimeConstraintCheck(notNan, 0 / 0), "nan is not allowed")
 
-const isFinite = Type.Number({ isFinite = true })
-Helper.expectOk(Type:runtimeConstraintCheck(isFinite, 1))
-Helper.expectFail(
-    Type:runtimeConstraintCheck(isFinite, math.huge),
-    "value must be a finite number, but a non-finite value inf was provided"
-)
-
-const notFinite = Type.Number({ isFinite = false })
-Helper.expectOk(Type:runtimeConstraintCheck(notFinite, math.huge))
-Helper.expectFail(
-    Type:runtimeConstraintCheck(notFinite, 1),
-    "value must be a non-finite number, but a finite value 1 was provided"
-)
+-- 유한한 수만 받으려면 notNan 과 notInf 를 함께 준다 (예전의 isFinite = true 와 같다. isFinite 는 삭제됨)
+const finite = Type.Number({ notNan = true, notInf = true })
+Helper.expectOk(Type:runtimeConstraintCheck(finite, 1))
+Helper.expectFail(Type:runtimeConstraintCheck(finite, -math.huge), "inf is not allowed")
 
 -- NaN 은 모든 비교가 거짓이라 경계 검사를 빠져나갈 수 있다. 경계를 하나라도 지정하면 notNan 없이도 거부한다
 const nan = 0 / 0
@@ -89,8 +97,8 @@ Helper.expectOk(Type:runtimeConstraintCheck(wideOffset, 2))
 Helper.expectFail(Type:runtimeConstraintCheck(wideOffset, 6), "value must be multiple of 3 with offset 5, but got 6")
 Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ multipleOf = 3, multipleOfOffset = -1 }), 2))
 
--- format 은 직렬화 폭이므로 그 폭에 담기지 않는 값은 거부한다 (직렬화에서 조용히 잘리지 않도록)
-const u8 = Type.Number({ format = "u8" })
+-- encoding 은 직렬화 폭이므로 그 폭에 담기지 않는 값은 거부한다 (직렬화에서 조용히 잘리지 않도록)
+const u8 = Type.Number({ encoding = "u8" })
 Helper.expectOk(Type:runtimeConstraintCheck(u8, 0))
 Helper.expectOk(Type:runtimeConstraintCheck(u8, 255))
 Helper.expectFail(
@@ -109,12 +117,12 @@ Helper.expectFail(
     Type:runtimeConstraintCheck(u8, 0 / 0),
     "number does not fit u8. expected an integer between 0 and 255, but got nan"
 )
-Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ format = "i32le" }), -2147483648))
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ encoding = "i32le" }), -2147483648))
 Helper.expectFail(
-    Type:runtimeConstraintCheck(Type.Number({ format = "i32le" }), 2 ^ 40),
+    Type:runtimeConstraintCheck(Type.Number({ encoding = "i32le" }), 2 ^ 40),
     "number does not fit i32le. expected an integer between -2147483648 and 2147483647, but got 1099511627776"
 )
-const f32 = Type.Number({ format = "f32le" })
+const f32 = Type.Number({ encoding = "f32le" })
 Helper.expectOk(Type:runtimeConstraintCheck(f32, 1.5))
 Helper.expectOk(Type:runtimeConstraintCheck(f32, math.huge))
 Helper.expectOk(Type:runtimeConstraintCheck(f32, 0 / 0))
@@ -122,7 +130,7 @@ Helper.expectFail(
     Type:runtimeConstraintCheck(f32, 1e39),
     "number does not fit f32le. maximum allowed magnitude is 3.4028234663852886e+38, but got 1e+39"
 )
-Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ format = "f64le" }), 1e300))
+Helper.expectOk(Type:runtimeConstraintCheck(Type.Number({ encoding = "f64le" }), 1e300))
 
 -- 표현할 수 없는 multipleOf 는 만드는 시점에 거부한다
 Helper.expectError(function()

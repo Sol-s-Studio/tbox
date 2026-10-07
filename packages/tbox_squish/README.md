@@ -18,7 +18,7 @@ squash 를 직접 의존성으로 두지 않는지는 `CLAUDE.md` 를 보세요.
 - **검증은 호출자 책임입니다.** `compile()` 이 만든 codec 은 값을 검증하지 않습니다 — `fixedLength`, `min`/`max`,
   길이 제한 등 어떤 제약도 강제하지 않으며, 위반 값을 push 하면 주입한 라이브러리 내부에서 엉뚱한 에러가 나거나
   값이 손상될 수 있습니다. **push 하기 전**과, 신뢰할 수 없는 곳(네트워크 등)에서 받은 버퍼라면 **pop 한 뒤에도**
-  `Tbox:runtimeTypeCheck` 와 `Tbox:runtimeConstraintCheck` 를 모두 돌리세요. (`TNumber.format` 은 tbox 의 제약
+  `Tbox:runtimeTypeCheck` 와 `Tbox:runtimeConstraintCheck` 를 모두 돌리세요. (`TNumber.encoding` 은 tbox 의 제약
   검사가 폭을 강제하므로, 검증을 거치면 고정폭 인코딩에서 잘리지 않습니다.)
 - **스키마가 곧 와이어 포맷입니다.** 보내는 쪽과 받는 쪽이 같은 스키마로 `compile()` 해야 합니다. 특히:
   - `Union` 의 분기 태그는 `Type.Tuple(...)` 안의 **1부터 세는 분기 번호**입니다. 분기의 순서를 바꾸거나 중간에

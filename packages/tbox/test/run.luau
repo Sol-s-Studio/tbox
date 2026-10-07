@@ -11,6 +11,9 @@
 print("[test] Util")
 require("./util")
 
+print("[test] Kind")
+require("./kind")
+
 print("[test] Base")
 require("./base")
 

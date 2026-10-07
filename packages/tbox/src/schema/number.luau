@@ -1,62 +1,34 @@
 --!strict
 
-const Base = require("../base")
+const Kind = require("../kind")
 const Types = require("../types")
 const Util = require("../util")
 
-export type TNumberFormat = "i8" | "u8" | "i16le" | "u16le" | "i32le" | "u32le" | "f32le" | "f64le"
+export type TNumberEncoding = "i8" | "u8" | "i16le" | "u16le" | "i32le" | "u32le" | "f32le" | "f64le"
 
 export type TNumber = {
     min: number?,
     max: number?,
     notInf: boolean?,
     notNan: boolean?,
-    isFinite: boolean?,
-    format: TNumberFormat?,
+    encoding: TNumberEncoding?,
     multipleOf: number?,
     multipleOfOffset: number?,
-} & Base.TSchema & Types.InnerType<number> & Types.NamedType<"Number">
+} & Kind.Schema<number> & Types.NamedType<"Number">
 export type TNumberOptions = Types.Merge<{
     min: number?,
     max: number?,
     notInf: boolean?,
     notNan: boolean?,
-    isFinite: boolean?,
-    format: TNumberFormat?,
+    encoding: TNumberEncoding?,
     multipleOf: number?,
     multipleOfOffset: number?,
-}, Base.TSchemaOptions>
+}, Kind.SchemaOptions>
 
-const function Number(options: TNumberOptions?): TNumber
-    options = options or ({} :: TNumberOptions)
-    -- 표현할 수 없는 옵션은 검사할 때가 아니라 만드는 시점에 거부한다 (모든 값을 거부하는 스키마가 조용히 생기지 않도록)
-    const multipleOf = options.multipleOf
-    if multipleOf ~= nil and not (multipleOf > 0 and math.isfinite(multipleOf)) then
-        error(`multipleOf must be a positive finite number, but got {multipleOf}`, 2)
-    end
-    if options.multipleOfOffset ~= nil and multipleOf == nil then
-        error("multipleOfOffset requires multipleOf", 2)
-    end
-    if options.multipleOfOffset ~= nil and not math.isfinite(options.multipleOfOffset) then
-        error(`multipleOfOffset must be a finite number, but got {options.multipleOfOffset}`, 2)
-    end
-    Util.checkOrder("min", options.min, "max", options.max)
-    return Base.SchemaFactory<<TNumber>>("Number", options, {
-        min = options.min,
-        max = options.max,
-        notInf = options.notInf,
-        notNan = options.notNan,
-        isFinite = options.isFinite,
-        format = options.format,
-        multipleOf = options.multipleOf,
-        multipleOfOffset = options.multipleOfOffset,
-    })
-end
-
--- format 은 직렬화(tbox_squish 등)가 고정 폭 인코딩을 고르는 데 쓰는 힌트지만, 그 폭에 담기지 않는 값을 통과시키면
+-- encoding 은 직렬화(tbox_squish 등)가 고정 폭 인코딩을 고르는 데 쓰는 힌트지만, 그 폭에 담기지 않는 값을 통과시키면
 -- 직렬화 단계에서 조용히 잘린다 (u8 로 300 을 보내면 44 가 도착한다). 그래서 정수 포맷은 정수와 범위를, f32le 는
 -- float32 가 표현할 수 있는 크기를 제약 검사에서 강제한다. NaN/무한대는 float32 로도 표현되므로 f32le 에서 막지 않는다.
-const integerFormatRanges: { [string]: { number } } = {
+const integerEncodingRanges: { [string]: { number } } = {
     i8 = { -128, 127 },
     u8 = { 0, 255 },
     i16le = { -32768, 32767 },
@@ -112,29 +84,16 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): (() -> 
         end
     end
 
-    if schema.isFinite ~= nil then
-        const isFinite = math.isfinite(value)
-        if schema.isFinite ~= isFinite then
-            return function()
-                if schema.isFinite then
-                    return `value must be a finite number, but a non-finite value {value} was provided`
-                else
-                    return `value must be a non-finite number, but a finite value {value} was provided`
-                end
-            end
-        end
-    end
-
-    const format = schema.format
-    if format then
-        const range = integerFormatRanges[format]
+    const encoding = schema.encoding
+    if encoding then
+        const range = integerEncodingRanges[encoding]
         if range then
             if not (value % 1 == 0 and value >= range[1] and value <= range[2]) then
                 return function()
-                    return `number does not fit {format}. expected an integer between {range[1]} and {range[2]}, but got {value}`
+                    return `number does not fit {encoding}. expected an integer between {range[1]} and {range[2]}, but got {value}`
                 end
             end
-        elseif format == "f32le" and math.isfinite(value) and math.abs(value) > FLOAT32_MAX then
+        elseif encoding == "f32le" and math.isfinite(value) and math.abs(value) > FLOAT32_MAX then
             return function()
                 return `number does not fit f32le. maximum allowed magnitude is {FLOAT32_MAX}, but got {value}`
             end
@@ -169,9 +128,36 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): (() -> 
     return nil
 end
 
-return Base.TypeDefFactory("Number", Number, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const NumberKind = Kind.Kind("Number", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function Number(options: TNumberOptions?): TNumber
+    options = options or ({} :: TNumberOptions)
+    -- 표현할 수 없는 옵션은 검사할 때가 아니라 만드는 시점에 거부한다 (모든 값을 거부하는 스키마가 조용히 생기지 않도록)
+    const multipleOf = options.multipleOf
+    if multipleOf ~= nil and not (multipleOf > 0 and math.isfinite(multipleOf)) then
+        error(`multipleOf must be a positive finite number, but got {multipleOf}`, 2)
+    end
+    if options.multipleOfOffset ~= nil and multipleOf == nil then
+        error("multipleOfOffset requires multipleOf", 2)
+    end
+    if options.multipleOfOffset ~= nil and not math.isfinite(options.multipleOfOffset) then
+        error(`multipleOfOffset must be a finite number, but got {options.multipleOfOffset}`, 2)
+    end
+    Util.checkOrder("min", options.min, "max", options.max)
+    return Kind.New<<TNumber>>(NumberKind, options, {
+        min = options.min,
+        max = options.max,
+        notInf = options.notInf,
+        notNan = options.notNan,
+        encoding = options.encoding,
+        multipleOf = options.multipleOf,
+        multipleOfOffset = options.multipleOfOffset,
+    })
+end
+
+return Kind.toTypeDef(NumberKind, Number)

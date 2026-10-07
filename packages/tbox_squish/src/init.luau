@@ -47,9 +47,9 @@ export type Codecs<Cursor> = {
     -- union 분기 번호를 인코딩하는 데만 쓰는 음이 아닌 정수 codec 입니다. squish 라면 Squish.vlq()
     -- 정도가 적합합니다.
     uint: Codec<Cursor, number>,
-    -- TNumber.format 이 지정된 스키마를 고정폭으로 압축하고 싶을 때만 채우면 됩니다. 비워두거나
-    -- 해당 format 키가 없으면 항상 number codec 으로 대체됩니다.
-    numberFormats: { [Tbox.TNumberFormat]: Codec<Cursor, number> }?,
+    -- TNumber.encoding 이 지정된 스키마를 고정폭으로 압축하고 싶을 때만 채우면 됩니다. 비워두거나
+    -- 해당 encoding 키가 없으면 항상 number codec 으로 대체됩니다.
+    numberEncodings: { [Tbox.TNumberEncoding]: Codec<Cursor, number> }?,
 
     -- 이름 붙은 필드들을 하나의 값으로 묶습니다 (TObject/TMerge). squish 라면 Squish.record(fields).
     -- fields 는 순서 없는 맵으로 넘어가므로, 구현은 필드를 결정적인 순서(예: 이름순)로 배치해야 보낸 쪽과
@@ -74,11 +74,11 @@ const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, an
     const tag = schema.tag
 
     if tag == "Number" then
-        const format = schema.format :: Tbox.TNumberFormat?
-        if format and codecs.numberFormats then
-            const formatCodec = codecs.numberFormats[format]
-            if formatCodec then
-                return formatCodec
+        const encoding = schema.encoding :: Tbox.TNumberEncoding?
+        if encoding and codecs.numberEncodings then
+            const encodingCodec = codecs.numberEncodings[encoding]
+            if encodingCodec then
+                return encodingCodec
             end
         end
         return codecs.number
