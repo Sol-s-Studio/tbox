@@ -1,4 +1,4 @@
-# API 정규화안 (2026-10-07, 초안)
+# API 정규화안 (2026-10-07, 확정)
 
 메서드 기반 스키마로 옮기면서(리뷰 문서 결정 10, 시제품 브랜치 `proto/method-schemas`) 공개 API 의 모양과 이름 규칙을
 한 번에 정리합니다. 아직 publish 전이라 breaking 비용이 가장 싼 시점입니다. 스키마 hydrate 는 보류이므로
@@ -55,8 +55,8 @@
 
 | 지금 | 제안 | 비고 |
 | --- | --- | --- |
-| `notNan` (Number, Vector, Vector2/3, CFrame, Color3) | `finiteOnly` 로 통합? 또는 `nonNanOnly` | 아래 결정 필요 |
-| `notInf` | 〃 | |
+| `notNan` (Number, Vector, Vector2/3, CFrame, Color3) | 그대로 (예외) | 4절 결정 2 |
+| `notInf` | 그대로 (예외) | |
 | Number `isFinite` | **삭제** | `true` 는 `notNan + notInf` 와 같고, `false`("유한하면 안 됨")는 쓸모가 없음 |
 | NumberRange `disallowEmpty` | `nonEmptyOnly` | |
 | NumberSequenceKeypoint `envelopeMustBeZero` | `zeroEnvelopeOnly` | |
@@ -68,7 +68,14 @@
 `notNan`/`notInf` 는 NaN·무한대를 따로 끄는 경우가 실제로 있어서(무한대는 허용하고 NaN 만 거부) 하나로 합치면 표현력이
 줄어듭니다. 선택지는 아래 4절.
 
-## 4. 결정이 필요한 것
+## 4. 결정 (2026-10-07)
+
+1. 검사 메서드: `check`(타입 → 제약) / `checkType` / `checkConstraints` / `is` — 1절 그대로.
+2. 불리언 문체: `<성질>Only` 로 통일하되 `notNan`/`notInf` 는 예외로 유지. `isFinite` 삭제. 3.2 표의 나머지 이름 변경 적용.
+3. `__tostring` = `format()`.
+4. 옵션 이름 변경은 타입별 이식 커밋에서 함께 합니다.
+
+## 4-1. 결정 전 질문 (기록용)
 
 1. **검사 메서드 이름** — `check`(타입+제약) / `checkType` / `checkConstraints` / `is` 조합으로 갈지.
 2. **불리언 문체** — `<성질>Only` 로 통일할지, 그리고 `notNan`/`notInf` 를 어떻게 부를지
