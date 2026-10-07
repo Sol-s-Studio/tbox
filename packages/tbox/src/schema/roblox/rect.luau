@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 값은 float32 로 저장되므로, 그 값으로 계산한 크기(magnitude/너비/span 등)도 숫자 경계를 Util.toFloat32 로
 -- 맞춰 비교한다. 성분 하나로 정해지는 경우(축에 평행한 벡터, 원점에 붙은 Rect 등)는 이것으로 정확해지고, 일반적인
@@ -15,7 +15,7 @@ export type TRect = {
     minHeight: number?,
     maxHeight: number?,
     normalizedOnly: boolean?,
-} & Base.TSchema & Types.InnerType<Rect> & Types.NamedType<"Rect">
+} & Kind.Schema<Rect> & Types.NamedType<"Rect">
 export type TRectOptions = Types.Merge<{
     min: Vector2?,
     max: Vector2?,
@@ -24,32 +24,7 @@ export type TRectOptions = Types.Merge<{
     minHeight: number?,
     maxHeight: number?,
     normalizedOnly: boolean?,
-}, Base.TSchemaOptions>
-
-const function Rect(options: TRectOptions?): TRect
-    options = options or ({} :: TRectOptions)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    Util.checkOrder("minWidth", options.minWidth, "maxWidth", options.maxWidth)
-    Util.checkOrder("minHeight", options.minHeight, "maxHeight", options.maxHeight)
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
-    Util.checkNonNegative("minWidth", options.minWidth)
-    Util.checkNonNegative("maxWidth", options.maxWidth)
-    Util.checkNonNegative("minHeight", options.minHeight)
-    Util.checkNonNegative("maxHeight", options.maxHeight)
-    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
-    const min, max = options.min, options.max
-    Util.checkOrder("min.x", min and min.X, "max.x", max and max.X)
-    Util.checkOrder("min.y", min and min.Y, "max.y", max and max.Y)
-    return Base.SchemaFactory<<TRect>>("Rect", options, {
-        min = options.min,
-        max = options.max,
-        minWidth = options.minWidth,
-        maxWidth = options.maxWidth,
-        minHeight = options.minHeight,
-        maxHeight = options.maxHeight,
-        normalizedOnly = options.normalizedOnly,
-    })
-end
+}, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TRect): string
     return "Rect"
@@ -170,9 +145,36 @@ const function runtimeConstraintChecker(schema: TRect, value: Rect): (() -> stri
     return nil
 end
 
-return Base.TypeDefFactory("Rect", Rect, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const RectKind = Kind.Kind("Rect", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function Rect(options: TRectOptions?): TRect
+    options = options or ({} :: TRectOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minWidth", options.minWidth, "maxWidth", options.maxWidth)
+    Util.checkOrder("minHeight", options.minHeight, "maxHeight", options.maxHeight)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("minWidth", options.minWidth)
+    Util.checkNonNegative("maxWidth", options.maxWidth)
+    Util.checkNonNegative("minHeight", options.minHeight)
+    Util.checkNonNegative("maxHeight", options.maxHeight)
+    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
+    const min, max = options.min, options.max
+    Util.checkOrder("min.x", min and min.X, "max.x", max and max.X)
+    Util.checkOrder("min.y", min and min.Y, "max.y", max and max.Y)
+    return Kind.New<<TRect>>(RectKind, options, {
+        min = options.min,
+        max = options.max,
+        minWidth = options.minWidth,
+        maxWidth = options.maxWidth,
+        minHeight = options.minHeight,
+        maxHeight = options.maxHeight,
+        normalizedOnly = options.normalizedOnly,
+    })
+end
+
+return Kind.toTypeDef(RectKind, Rect)

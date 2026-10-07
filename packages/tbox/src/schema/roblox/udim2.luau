@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 필드는 float32 로 저장되므로 숫자 경계를 Util.toFloat32 로 맞춰 비교한다 (util.luau 참고)
 const Util = require("../../util")
@@ -23,7 +23,7 @@ export type TUDim2 = {
     integerOffsetOnly: boolean?,
     scaleOnly: boolean?,
     offsetOnly: boolean?,
-} & Base.TSchema & Types.InnerType<UDim2> & Types.NamedType<"UDim2">
+} & Kind.Schema<UDim2> & Types.NamedType<"UDim2">
 export type TUDim2Options = Types.Merge<{
     minXScale: number?,
     maxXScale: number?,
@@ -40,45 +40,7 @@ export type TUDim2Options = Types.Merge<{
     integerOffsetOnly: boolean?,
     scaleOnly: boolean?,
     offsetOnly: boolean?,
-}, Base.TSchemaOptions>
-
-const function UDim2(options: TUDim2Options?): TUDim2
-    options = options or ({} :: TUDim2Options)
-    -- scaleOnly 와 offsetOnly 를 함께 켜면 두 성분이 모두 0 인 값만 통과하는데, 그런 의도라면 Singleton 등으로
-    -- 표현해야 할 모순된 조합이므로 만드는 시점에 거부한다
-    if options.scaleOnly and options.offsetOnly then
-        error("scaleOnly and offsetOnly cannot be used together", 2)
-    end
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    -- 축별 경계가 없으면 공용 경계(minScale 등)로 대체되므로, 대체가 끝난 값끼리 비교한다
-    for _, axis in { "X", "Y" } do
-        Util.checkOrder(
-            `min{axis}Scale`,
-            (options :: any)[`min{axis}Scale`] or options.minScale,
-            `max{axis}Scale`,
-            (options :: any)[`max{axis}Scale`] or options.maxScale
-        )
-        Util.checkOrder(
-            `min{axis}Offset`,
-            (options :: any)[`min{axis}Offset`] or options.minOffset,
-            `max{axis}Offset`,
-            (options :: any)[`max{axis}Offset`] or options.maxOffset
-        )
-    end
-    return Base.SchemaFactory<<TUDim2>>("UDim2", options, {
-        minXScale = options.minXScale or options.minScale,
-        maxXScale = options.maxXScale or options.maxScale,
-        minXOffset = options.minXOffset or options.minOffset,
-        maxXOffset = options.maxXOffset or options.maxOffset,
-        minYScale = options.minYScale or options.minScale,
-        maxYScale = options.maxYScale or options.maxScale,
-        minYOffset = options.minYOffset or options.minOffset,
-        maxYOffset = options.maxYOffset or options.maxOffset,
-        integerOffsetOnly = options.integerOffsetOnly,
-        scaleOnly = options.scaleOnly,
-        offsetOnly = options.offsetOnly,
-    })
-end
+}, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TUDim2): string
     return "UDim2"
@@ -173,9 +135,49 @@ const function runtimeConstraintChecker(schema: TUDim2, value: UDim2): (() -> st
         or checkAxis("y", schema, value.Y, schema.minYScale, schema.maxYScale, schema.minYOffset, schema.maxYOffset)
 end
 
-return Base.TypeDefFactory("UDim2", UDim2, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const UDim2Kind = Kind.Kind("UDim2", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function UDim2(options: TUDim2Options?): TUDim2
+    options = options or ({} :: TUDim2Options)
+    -- scaleOnly 와 offsetOnly 를 함께 켜면 두 성분이 모두 0 인 값만 통과하는데, 그런 의도라면 Singleton 등으로
+    -- 표현해야 할 모순된 조합이므로 만드는 시점에 거부한다
+    if options.scaleOnly and options.offsetOnly then
+        error("scaleOnly and offsetOnly cannot be used together", 2)
+    end
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 축별 경계가 없으면 공용 경계(minScale 등)로 대체되므로, 대체가 끝난 값끼리 비교한다
+    for _, axis in { "X", "Y" } do
+        Util.checkOrder(
+            `min{axis}Scale`,
+            (options :: any)[`min{axis}Scale`] or options.minScale,
+            `max{axis}Scale`,
+            (options :: any)[`max{axis}Scale`] or options.maxScale
+        )
+        Util.checkOrder(
+            `min{axis}Offset`,
+            (options :: any)[`min{axis}Offset`] or options.minOffset,
+            `max{axis}Offset`,
+            (options :: any)[`max{axis}Offset`] or options.maxOffset
+        )
+    end
+    return Kind.New<<TUDim2>>(UDim2Kind, options, {
+        minXScale = options.minXScale or options.minScale,
+        maxXScale = options.maxXScale or options.maxScale,
+        minXOffset = options.minXOffset or options.minOffset,
+        maxXOffset = options.maxXOffset or options.maxOffset,
+        minYScale = options.minYScale or options.minScale,
+        maxYScale = options.maxYScale or options.maxScale,
+        minYOffset = options.minYOffset or options.minOffset,
+        maxYOffset = options.maxYOffset or options.maxOffset,
+        integerOffsetOnly = options.integerOffsetOnly,
+        scaleOnly = options.scaleOnly,
+        offsetOnly = options.offsetOnly,
+    })
+end
+
+return Kind.toTypeDef(UDim2Kind, UDim2)

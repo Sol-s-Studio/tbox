@@ -12,7 +12,7 @@ Helper.expectFail(
     "NumberRange expected, but got NumberSequence"
 )
 
-const schema = Type.NumberRange({ min = 0, max = 10, minSpan = 1, maxSpan = 5, disallowEmpty = true })
+const schema = Type.NumberRange({ min = 0, max = 10, minSpan = 1, maxSpan = 5, nonEmptyOnly = true })
 
 Helper.expectOk(Common.check(schema, NumberRange.new(1, 4)))
 Helper.expectFail(Common.check(schema, NumberRange.new(5, 5)), "range must not be empty. min and max must not be equal")

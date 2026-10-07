@@ -26,8 +26,8 @@ Helper.expectFail(
     "datetime must not have sub-second precision, but got 1234 unix timestamp millis"
 )
 
--- Roblox 지원 범위 (대략 서기 1400 ~ 9999년) 밖은 withinRobloxRange 를 켰을 때만 걸러진다
-const rangedSchema = Type.DateTime({ withinRobloxRange = true })
+-- Roblox 지원 범위 (대략 서기 1400 ~ 9999년) 밖은 robloxRangeOnly 를 켰을 때만 걸러진다
+const rangedSchema = Type.DateTime({ robloxRangeOnly = true })
 Helper.expectOk(Def.runtimeConstraintChecker(rangedSchema, { UnixTimestampMillis = 0 }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(rangedSchema, { UnixTimestampMillis = 300000000000000 }),

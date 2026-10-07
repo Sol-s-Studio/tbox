@@ -71,9 +71,9 @@ Helper.expectError(function()
     sequence(twentyOne)
 end, "NumberSequence.new(): table is too long.")
 
--- strictKeypointOrder 의 실패 분기(최소 2개 / 첫 Time 0 / 마지막 Time 1 / 비내림차순)는 모두 엔진이 생성 시점에
+-- sortedKeypointsOnly 의 실패 분기(최소 2개 / 첫 Time 0 / 마지막 Time 1 / 비내림차순)는 모두 엔진이 생성 시점에
 -- 이미 막으므로 실제 값으로는 도달할 수 없다. mock 시나리오와 같은 입력을 엔진이 거부하는 것을 대신 확인한다.
-const strict = Type.NumberSequence({ strictKeypointOrder = true })
+const strict = Type.NumberSequence({ sortedKeypointsOnly = true })
 Helper.expectOk(Common.check(strict, NumberSequence.new(0, 1)))
 Helper.expectOk(Common.check(strict, sequence({ { 0, 0 }, { 0.5, 0 }, { 0.5, 1 }, { 1, 1 } })))
 Helper.expectError(function()

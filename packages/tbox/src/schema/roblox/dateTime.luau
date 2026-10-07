@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 const Util = require("../../util")
 
@@ -14,31 +14,14 @@ export type TDateTime = {
     minUnixTimestampMillis: number?,
     maxUnixTimestampMillis: number?,
     wholeSecondsOnly: boolean?,
-    withinRobloxRange: boolean?,
-} & Base.TSchema & Types.InnerType<DateTime> & Types.NamedType<"DateTime">
+    robloxRangeOnly: boolean?,
+} & Kind.Schema<DateTime> & Types.NamedType<"DateTime">
 export type TDateTimeOptions = Types.Merge<{
     minUnixTimestampMillis: number?,
     maxUnixTimestampMillis: number?,
     wholeSecondsOnly: boolean?,
-    withinRobloxRange: boolean?,
-}, Base.TSchemaOptions>
-
-const function DateTimeType(options: TDateTimeOptions?): TDateTime
-    options = options or ({} :: TDateTimeOptions)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    Util.checkOrder(
-        "minUnixTimestampMillis",
-        options.minUnixTimestampMillis,
-        "maxUnixTimestampMillis",
-        options.maxUnixTimestampMillis
-    )
-    return Base.SchemaFactory<<TDateTime>>("DateTime", options, {
-        minUnixTimestampMillis = options.minUnixTimestampMillis,
-        maxUnixTimestampMillis = options.maxUnixTimestampMillis,
-        wholeSecondsOnly = options.wholeSecondsOnly,
-        withinRobloxRange = options.withinRobloxRange,
-    })
-end
+    robloxRangeOnly: boolean?,
+}, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TDateTime): string
     return "DateTime"
@@ -89,7 +72,7 @@ const function runtimeConstraintChecker(schema: TDateTime, value: DateTime): (()
         end
     end
 
-    if schema.withinRobloxRange then
+    if schema.robloxRangeOnly then
         if millis > MAX_UNIX_TIMESTAMP_MILLIS or millis < MIN_UNIX_TIMESTAMP_MILLIS then
             return function()
                 return `datetime out of roblox supported range ({MIN_UNIX_TIMESTAMP_MILLIS} ~ {MAX_UNIX_TIMESTAMP_MILLIS} unix timestamp millis)`
@@ -100,9 +83,28 @@ const function runtimeConstraintChecker(schema: TDateTime, value: DateTime): (()
     return nil
 end
 
-return Base.TypeDefFactory("DateTime", DateTimeType, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const DateTimeKind = Kind.Kind("DateTime", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function DateTimeType(options: TDateTimeOptions?): TDateTime
+    options = options or ({} :: TDateTimeOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder(
+        "minUnixTimestampMillis",
+        options.minUnixTimestampMillis,
+        "maxUnixTimestampMillis",
+        options.maxUnixTimestampMillis
+    )
+    return Kind.New<<TDateTime>>(DateTimeKind, options, {
+        minUnixTimestampMillis = options.minUnixTimestampMillis,
+        maxUnixTimestampMillis = options.maxUnixTimestampMillis,
+        wholeSecondsOnly = options.wholeSecondsOnly,
+        robloxRangeOnly = options.robloxRangeOnly,
+    })
+end
+
+return Kind.toTypeDef(DateTimeKind, DateTimeType)

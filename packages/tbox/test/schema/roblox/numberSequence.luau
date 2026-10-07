@@ -39,7 +39,7 @@ Helper.expectFail(
     "keypoint 1 envelope too big. maximum allowed value is 0.2"
 )
 
-const strict = Type.NumberSequence({ strictKeypointOrder = true })
+const strict = Type.NumberSequence({ sortedKeypointsOnly = true })
 Helper.expectFail(
     Def.runtimeConstraintChecker(strict, { Keypoints = { mockKeypoint(0, 0) } }),
     "number sequence must have at least 2 keypoints, but got 1"

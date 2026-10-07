@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 필드는 float32 로 저장되므로 숫자 경계를 Util.toFloat32 로 맞춰 비교한다 (util.luau 참고)
 const Util = require("../../util")
@@ -12,8 +12,8 @@ export type TNumberSequenceKeypoint = {
     maxValue: number?,
     minEnvelope: number?,
     maxEnvelope: number?,
-    envelopeMustBeZero: boolean?,
-} & Base.TSchema & Types.InnerType<NumberSequenceKeypoint> & Types.NamedType<"NumberSequenceKeypoint">
+    zeroEnvelopeOnly: boolean?,
+} & Kind.Schema<NumberSequenceKeypoint> & Types.NamedType<"NumberSequenceKeypoint">
 export type TNumberSequenceKeypointOptions = Types.Merge<{
     minTime: number?,
     maxTime: number?,
@@ -21,28 +21,8 @@ export type TNumberSequenceKeypointOptions = Types.Merge<{
     maxValue: number?,
     minEnvelope: number?,
     maxEnvelope: number?,
-    envelopeMustBeZero: boolean?,
-}, Base.TSchemaOptions>
-
-const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?): TNumberSequenceKeypoint
-    options = options or ({} :: TNumberSequenceKeypointOptions)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
-    Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
-    Util.checkOrder("minEnvelope", options.minEnvelope, "maxEnvelope", options.maxEnvelope)
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
-    Util.checkNonNegative("minEnvelope", options.minEnvelope)
-    Util.checkNonNegative("maxEnvelope", options.maxEnvelope)
-    return Base.SchemaFactory<<TNumberSequenceKeypoint>>("NumberSequenceKeypoint", options, {
-        minTime = options.minTime,
-        maxTime = options.maxTime,
-        minValue = options.minValue,
-        maxValue = options.maxValue,
-        minEnvelope = options.minEnvelope,
-        maxEnvelope = options.maxEnvelope,
-        envelopeMustBeZero = options.envelopeMustBeZero,
-    })
-end
+    zeroEnvelopeOnly: boolean?,
+}, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TNumberSequenceKeypoint): string
     return "NumberSequenceKeypoint"
@@ -64,7 +44,7 @@ end
 
 const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: NumberSequenceKeypoint): (() -> string)?
     -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 그 필드에 경계를 지정했다면 NaN 은
-    -- 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). envelopeMustBeZero 는 NaN ~= 0 이라
+    -- 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). zeroEnvelopeOnly 는 NaN ~= 0 이라
     -- 이미 NaN 을 거부하므로 조건에 넣지 않는다.
     if (schema.minTime or schema.maxTime) and value.Time ~= value.Time then
         return function()
@@ -122,7 +102,7 @@ const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: 
         end
     end
 
-    if schema.envelopeMustBeZero and value.Envelope ~= 0 then
+    if schema.zeroEnvelopeOnly and value.Envelope ~= 0 then
         return function()
             return `envelope must be zero, but got {value.Envelope}`
         end
@@ -131,9 +111,31 @@ const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: 
     return nil
 end
 
-return Base.TypeDefFactory("NumberSequenceKeypoint", NumberSequenceKeypoint, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const NumberSequenceKeypointKind = Kind.Kind("NumberSequenceKeypoint", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?): TNumberSequenceKeypoint
+    options = options or ({} :: TNumberSequenceKeypointOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
+    Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
+    Util.checkOrder("minEnvelope", options.minEnvelope, "maxEnvelope", options.maxEnvelope)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("minEnvelope", options.minEnvelope)
+    Util.checkNonNegative("maxEnvelope", options.maxEnvelope)
+    return Kind.New<<TNumberSequenceKeypoint>>(NumberSequenceKeypointKind, options, {
+        minTime = options.minTime,
+        maxTime = options.maxTime,
+        minValue = options.minValue,
+        maxValue = options.maxValue,
+        minEnvelope = options.minEnvelope,
+        maxEnvelope = options.maxEnvelope,
+        zeroEnvelopeOnly = options.zeroEnvelopeOnly,
+    })
+end
+
+return Kind.toTypeDef(NumberSequenceKeypointKind, NumberSequenceKeypoint)

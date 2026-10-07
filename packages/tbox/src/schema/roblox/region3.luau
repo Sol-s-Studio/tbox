@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 const Util = require("../../util")
 
@@ -8,38 +8,12 @@ export type TRegion3 = {
     minSize: Vector3?,
     maxSize: Vector3?,
     maxVolume: number?,
-} & Base.TSchema & Types.InnerType<Region3> & Types.NamedType<"Region3">
+} & Kind.Schema<Region3> & Types.NamedType<"Region3">
 export type TRegion3Options = Types.Merge<{
     minSize: Vector3?,
     maxSize: Vector3?,
     maxVolume: number?,
-}, Base.TSchemaOptions>
-
-const function Region3(options: TRegion3Options?): TRegion3
-    options = options or ({} :: TRegion3Options)
-    -- 검사는 Size 의 크기(절댓값)로 하므로 경계도 음이 아니어야 의미가 있다. 음수 maxSize/maxVolume 은 모든 영역을
-    -- 거부하고, 음수 minSize 는 아무것도 막지 못한다 (agy 리뷰 regress RISK-3)
-    const minSize, maxSize = options.minSize, options.maxSize
-    for _, bound in { { "minSize", minSize }, { "maxSize", maxSize } } do
-        const name, size = bound[1] :: string, bound[2] :: Vector3?
-        if size and not (size.X >= 0 and size.Y >= 0 and size.Z >= 0) then
-            error(`{name} components must be non-negative, but got ({size.X}, {size.Y}, {size.Z})`, 2)
-        end
-    end
-    if minSize and maxSize then
-        Util.checkOrder("minSize.x", minSize.X, "maxSize.x", maxSize.X)
-        Util.checkOrder("minSize.y", minSize.Y, "maxSize.y", maxSize.Y)
-        Util.checkOrder("minSize.z", minSize.Z, "maxSize.z", maxSize.Z)
-    end
-    if options.maxVolume ~= nil and not (options.maxVolume >= 0) then
-        error(`maxVolume must be non-negative, but got {options.maxVolume}`, 2)
-    end
-    return Base.SchemaFactory<<TRegion3>>("Region3", options, {
-        minSize = options.minSize,
-        maxSize = options.maxSize,
-        maxVolume = options.maxVolume,
-    })
-end
+}, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TRegion3): string
     return "Region3"
@@ -140,9 +114,37 @@ const function runtimeConstraintChecker(schema: TRegion3, value: Region3): (() -
     return nil
 end
 
-return Base.TypeDefFactory("Region3", Region3, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const Region3Kind = Kind.Kind("Region3", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function Region3(options: TRegion3Options?): TRegion3
+    options = options or ({} :: TRegion3Options)
+    -- 검사는 Size 의 크기(절댓값)로 하므로 경계도 음이 아니어야 의미가 있다. 음수 maxSize/maxVolume 은 모든 영역을
+    -- 거부하고, 음수 minSize 는 아무것도 막지 못한다 (agy 리뷰 regress RISK-3)
+    const minSize, maxSize = options.minSize, options.maxSize
+    for _, bound in { { "minSize", minSize }, { "maxSize", maxSize } } do
+        const name, size = bound[1] :: string, bound[2] :: Vector3?
+        if size and not (size.X >= 0 and size.Y >= 0 and size.Z >= 0) then
+            error(`{name} components must be non-negative, but got ({size.X}, {size.Y}, {size.Z})`, 2)
+        end
+    end
+    if minSize and maxSize then
+        Util.checkOrder("minSize.x", minSize.X, "maxSize.x", maxSize.X)
+        Util.checkOrder("minSize.y", minSize.Y, "maxSize.y", maxSize.Y)
+        Util.checkOrder("minSize.z", minSize.Z, "maxSize.z", maxSize.Z)
+    end
+    if options.maxVolume ~= nil and not (options.maxVolume >= 0) then
+        error(`maxVolume must be non-negative, but got {options.maxVolume}`, 2)
+    end
+    return Kind.New<<TRegion3>>(Region3Kind, options, {
+        minSize = options.minSize,
+        maxSize = options.maxSize,
+        maxVolume = options.maxVolume,
+    })
+end
+
+return Kind.toTypeDef(Region3Kind, Region3)

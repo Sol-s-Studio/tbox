@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 필드는 float32 로 저장되므로 숫자 경계를 Util.toFloat32 로 맞춰 비교한다 (util.luau 참고)
 const Util = require("../../util")
@@ -13,7 +13,7 @@ export type TUDim = {
     integerOffsetOnly: boolean?,
     scaleOnly: boolean?,
     offsetOnly: boolean?,
-} & Base.TSchema & Types.InnerType<UDim> & Types.NamedType<"UDim">
+} & Kind.Schema<UDim> & Types.NamedType<"UDim">
 export type TUDimOptions = Types.Merge<{
     minScale: number?,
     maxScale: number?,
@@ -22,28 +22,7 @@ export type TUDimOptions = Types.Merge<{
     integerOffsetOnly: boolean?,
     scaleOnly: boolean?,
     offsetOnly: boolean?,
-}, Base.TSchemaOptions>
-
-const function UDim(options: TUDimOptions?): TUDim
-    options = options or ({} :: TUDimOptions)
-    -- scaleOnly 와 offsetOnly 를 함께 켜면 두 성분이 모두 0 인 값만 통과하는데, 그런 의도라면 Singleton 등으로
-    -- 표현해야 할 모순된 조합이므로 만드는 시점에 거부한다
-    if options.scaleOnly and options.offsetOnly then
-        error("scaleOnly and offsetOnly cannot be used together", 2)
-    end
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    Util.checkOrder("minScale", options.minScale, "maxScale", options.maxScale)
-    Util.checkOrder("minOffset", options.minOffset, "maxOffset", options.maxOffset)
-    return Base.SchemaFactory<<TUDim>>("UDim", options, {
-        minScale = options.minScale,
-        maxScale = options.maxScale,
-        minOffset = options.minOffset,
-        maxOffset = options.maxOffset,
-        integerOffsetOnly = options.integerOffsetOnly,
-        scaleOnly = options.scaleOnly,
-        offsetOnly = options.offsetOnly,
-    })
-end
+}, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TUDim): string
     return "UDim"
@@ -125,9 +104,32 @@ const function runtimeConstraintChecker(schema: TUDim, value: UDim): (() -> stri
     return nil
 end
 
-return Base.TypeDefFactory("UDim", UDim, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const UDimKind = Kind.Kind("UDim", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function UDim(options: TUDimOptions?): TUDim
+    options = options or ({} :: TUDimOptions)
+    -- scaleOnly 와 offsetOnly 를 함께 켜면 두 성분이 모두 0 인 값만 통과하는데, 그런 의도라면 Singleton 등으로
+    -- 표현해야 할 모순된 조합이므로 만드는 시점에 거부한다
+    if options.scaleOnly and options.offsetOnly then
+        error("scaleOnly and offsetOnly cannot be used together", 2)
+    end
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minScale", options.minScale, "maxScale", options.maxScale)
+    Util.checkOrder("minOffset", options.minOffset, "maxOffset", options.maxOffset)
+    return Kind.New<<TUDim>>(UDimKind, options, {
+        minScale = options.minScale,
+        maxScale = options.maxScale,
+        minOffset = options.minOffset,
+        maxOffset = options.maxOffset,
+        integerOffsetOnly = options.integerOffsetOnly,
+        scaleOnly = options.scaleOnly,
+        offsetOnly = options.offsetOnly,
+    })
+end
+
+return Kind.toTypeDef(UDimKind, UDim)

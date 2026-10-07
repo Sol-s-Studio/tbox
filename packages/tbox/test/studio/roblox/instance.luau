@@ -1,7 +1,7 @@
 --!strict
 
 -- test/schema/roblox/instance.luau 의 mock 시나리오를 실제 Instance 로 다시 돌리고, mock 으로는 도달할 수 없었던
--- 타입 검사 안의 클래스 판별(IsA / exactClassName) 분기를 확인한다.
+-- 타입 검사 안의 클래스 판별(IsA / exactClassOnly) 분기를 확인한다.
 -- 모든 Instance 는 Common.withInstances 로 부모 nil 상태에서 만들고 끝나면 Destroy 한다.
 const Type = require("../../../src")
 const Helper = require("../../helper")
@@ -34,12 +34,12 @@ Common.withInstances(function(make)
     Helper.expectOk(Common.check(anyInstance, part))
     Helper.expectOk(Common.check(anyInstance, folder))
 
-    -- exactClassName 은 ClassName 이 정확히 같아야 한다. 하위 클래스도, 추상 상위 클래스 이름도 거부한다
-    const exactPart = Type.Instance("Part", { exactClassName = true })
+    -- exactClassOnly 는 ClassName 이 정확히 같아야 한다. 하위 클래스도, 추상 상위 클래스 이름도 거부한다
+    const exactPart = Type.Instance("Part", { exactClassOnly = true })
     Helper.expectOk(Common.check(exactPart, part))
     Helper.expectFail(Type:runtimeTypeCheck(exactPart, wedge), "Instance of class 'Part' expected, but got 'WedgePart'")
     Helper.expectFail(
-        Type:runtimeTypeCheck(Type.Instance("BasePart", { exactClassName = true }), part),
+        Type:runtimeTypeCheck(Type.Instance("BasePart", { exactClassOnly = true }), part),
         "Instance of class 'BasePart' expected, but got 'Part'"
     )
 

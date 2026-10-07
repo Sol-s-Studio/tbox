@@ -1,34 +1,17 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 const Util = require("../../util")
 
 export type TColor3 =
     { min: Color3?, max: Color3?, clampedOnly: boolean?, notNan: boolean? }
-    & Base.TSchema
-    & Types.InnerType<Color3>
+    & Kind.Schema<Color3>
     & Types.NamedType<"Color3">
 export type TColor3Options = Types.Merge<
     { min: Color3?, max: Color3?, clampedOnly: boolean?, notNan: boolean? },
-    Base.TSchemaOptions
+    Kind.SchemaOptions
 >
-
-const function Color3(options: TColor3Options?): TColor3
-    options = options or ({} :: TColor3Options)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
-    const min, max = options.min, options.max
-    Util.checkOrder("min.r", min and min.R, "max.r", max and max.R)
-    Util.checkOrder("min.g", min and min.G, "max.g", max and max.G)
-    Util.checkOrder("min.b", min and min.B, "max.b", max and max.B)
-    return Base.SchemaFactory<<TColor3>>("Color3", options, {
-        min = options.min,
-        max = options.max,
-        clampedOnly = options.clampedOnly,
-        notNan = options.notNan,
-    })
-end
 
 const function luauBuilder(_schema: TColor3): string
     return "Color3"
@@ -118,9 +101,27 @@ const function runtimeConstraintChecker(schema: TColor3, value: Color3): (() -> 
     return nil
 end
 
-return Base.TypeDefFactory("Color3", Color3, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const Color3Kind = Kind.Kind("Color3", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function Color3(options: TColor3Options?): TColor3
+    options = options or ({} :: TColor3Options)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
+    const min, max = options.min, options.max
+    Util.checkOrder("min.r", min and min.R, "max.r", max and max.R)
+    Util.checkOrder("min.g", min and min.G, "max.g", max and max.G)
+    Util.checkOrder("min.b", min and min.B, "max.b", max and max.B)
+    return Kind.New<<TColor3>>(Color3Kind, options, {
+        min = options.min,
+        max = options.max,
+        clampedOnly = options.clampedOnly,
+        notNan = options.notNan,
+    })
+end
+
+return Kind.toTypeDef(Color3Kind, Color3)

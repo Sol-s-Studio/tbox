@@ -59,7 +59,7 @@ Helper.expectOk(
     )
 )
 
-const zeroEnvelope = Type.NumberSequenceKeypoint({ envelopeMustBeZero = true })
+const zeroEnvelope = Type.NumberSequenceKeypoint({ zeroEnvelopeOnly = true })
 Helper.expectOk(Def.runtimeConstraintChecker(zeroEnvelope, { Time = 0, Value = 0, Envelope = 0 }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(zeroEnvelope, { Time = 0, Value = 0, Envelope = 0.2 }),

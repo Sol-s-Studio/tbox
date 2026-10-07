@@ -26,8 +26,8 @@ Helper.expectFail(
     "too many keypoints. maximum allowed keypoint count is 3"
 )
 
--- strictKeypointOrder 는 엔진이 이미 강제하는 규칙이라 기본은 꺼져 있고, 켰을 때만 검사한다
-const strict = Type.ColorSequence({ strictKeypointOrder = true })
+-- sortedKeypointsOnly 는 엔진이 이미 강제하는 규칙이라 기본은 꺼져 있고, 켰을 때만 검사한다
+const strict = Type.ColorSequence({ sortedKeypointsOnly = true })
 Helper.expectOk(Def.runtimeConstraintChecker(strict, { Keypoints = { mockKeypoint(0), mockKeypoint(1) } }))
 Helper.expectFail(
     Def.runtimeConstraintChecker(strict, { Keypoints = { mockKeypoint(0.1), mockKeypoint(1) } }),

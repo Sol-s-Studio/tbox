@@ -48,7 +48,7 @@ Helper.expectFail(
 -- 봉투(envelope) 생략 시 0 이다
 Helper.expectEqual(NumberSequenceKeypoint.new(0.5, 0.5).Envelope, 0)
 
-const zeroEnvelope = Type.NumberSequenceKeypoint({ envelopeMustBeZero = true })
+const zeroEnvelope = Type.NumberSequenceKeypoint({ zeroEnvelopeOnly = true })
 Helper.expectOk(Common.check(zeroEnvelope, NumberSequenceKeypoint.new(0, 0, 0)))
 -- mock 과 달리 실제 Envelope 는 32비트 float 로 저장되므로 0.2 가 0.20000000298023224 로 보고된다
 -- (Studio 에서 확인). 값을 그대로 보여주는 에러 메시지라 문구가 mock 버전과 다르다.

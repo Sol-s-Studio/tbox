@@ -42,14 +42,14 @@ Helper.expectFail(
 Helper.expectEqual(DateTime.fromUnixTimestamp(1.5).UnixTimestampMillis, 1000)
 Helper.expectOk(Common.check(wholeSecondsSchema, DateTime.fromUnixTimestamp(1.5)))
 
--- 지원 범위 경계값은 실제로 만들 수 있고 withinRobloxRange 를 통과한다
-const rangedSchema = Type.DateTime({ withinRobloxRange = true })
+-- 지원 범위 경계값은 실제로 만들 수 있고 robloxRangeOnly 를 통과한다
+const rangedSchema = Type.DateTime({ robloxRangeOnly = true })
 Helper.expectOk(Common.check(rangedSchema, DateTime.fromUnixTimestampMillis(0)))
 Helper.expectOk(Common.check(rangedSchema, DateTime.fromUnixTimestampMillis(253402300799999)))
 Helper.expectOk(Common.check(rangedSchema, DateTime.fromUnixTimestampMillis(-17987443200000)))
 
 -- mock 의 "범위 밖 DateTime" 은 실제로 만들 수 없다. 엔진이 생성 시점에 거부하므로
--- withinRobloxRange 의 실패 분기는 실제 DateTime 에 대해 도달 불가능하다.
+-- robloxRangeOnly 의 실패 분기는 실제 DateTime 에 대해 도달 불가능하다.
 const rangeError = "UnixTimestampMillis should be between -17987443200000 and 253402300799999."
 Helper.expectError(function()
     DateTime.fromUnixTimestampMillis(300000000000000)

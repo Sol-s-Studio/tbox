@@ -1,37 +1,19 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 필드는 float32 로 저장되므로 숫자 경계를 Util.toFloat32 로 맞춰 비교한다 (util.luau 참고)
 const Util = require("../../util")
 
 -- Min/Max 는 32비트 float 로 저장되므로, 아주 큰 정수는 정밀도가 손실될 수 있다.
 export type TNumberRange =
-    { min: number?, max: number?, minSpan: number?, maxSpan: number?, disallowEmpty: boolean? }
-    & Base.TSchema
-    & Types.InnerType<NumberRange>
+    { min: number?, max: number?, minSpan: number?, maxSpan: number?, nonEmptyOnly: boolean? }
+    & Kind.Schema<NumberRange>
     & Types.NamedType<"NumberRange">
 export type TNumberRangeOptions = Types.Merge<
-    { min: number?, max: number?, minSpan: number?, maxSpan: number?, disallowEmpty: boolean? },
-    Base.TSchemaOptions
+    { min: number?, max: number?, minSpan: number?, maxSpan: number?, nonEmptyOnly: boolean? },
+    Kind.SchemaOptions
 >
-
-const function NumberRange(options: TNumberRangeOptions?): TNumberRange
-    options = options or ({} :: TNumberRangeOptions)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    Util.checkOrder("min", options.min, "max", options.max)
-    Util.checkOrder("minSpan", options.minSpan, "maxSpan", options.maxSpan)
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
-    Util.checkNonNegative("minSpan", options.minSpan)
-    Util.checkNonNegative("maxSpan", options.maxSpan)
-    return Base.SchemaFactory<<TNumberRange>>("NumberRange", options, {
-        min = options.min,
-        max = options.max,
-        minSpan = options.minSpan,
-        maxSpan = options.maxSpan,
-        disallowEmpty = options.disallowEmpty,
-    })
-end
 
 const function luauBuilder(_schema: TNumberRange): string
     return "NumberRange"
@@ -53,7 +35,7 @@ end
 
 const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange): (() -> string)?
     -- 엔진이 Min <= Max 를 이미 보장하므로 순서 검사는 하지 않는다
-    if schema.disallowEmpty and value.Min == value.Max then
+    if schema.nonEmptyOnly and value.Min == value.Max then
         return function()
             return `range must not be empty. min and max must not be equal`
         end
@@ -103,9 +85,28 @@ const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange
     return nil
 end
 
-return Base.TypeDefFactory("NumberRange", NumberRange, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const NumberRangeKind = Kind.Kind("NumberRange", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function NumberRange(options: TNumberRangeOptions?): TNumberRange
+    options = options or ({} :: TNumberRangeOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("min", options.min, "max", options.max)
+    Util.checkOrder("minSpan", options.minSpan, "maxSpan", options.maxSpan)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("minSpan", options.minSpan)
+    Util.checkNonNegative("maxSpan", options.maxSpan)
+    return Kind.New<<TNumberRange>>(NumberRangeKind, options, {
+        min = options.min,
+        max = options.max,
+        minSpan = options.minSpan,
+        maxSpan = options.maxSpan,
+        nonEmptyOnly = options.nonEmptyOnly,
+    })
+end
+
+return Kind.toTypeDef(NumberRangeKind, NumberRange)

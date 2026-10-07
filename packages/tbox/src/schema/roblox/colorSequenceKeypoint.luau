@@ -1,26 +1,15 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 필드는 float32 로 저장되므로 숫자 경계를 Util.toFloat32 로 맞춰 비교한다 (util.luau 참고)
 const Util = require("../../util")
 
 export type TColorSequenceKeypoint =
     { minTime: number?, maxTime: number? }
-    & Base.TSchema
-    & Types.InnerType<ColorSequenceKeypoint>
+    & Kind.Schema<ColorSequenceKeypoint>
     & Types.NamedType<"ColorSequenceKeypoint">
-export type TColorSequenceKeypointOptions = Types.Merge<{ minTime: number?, maxTime: number? }, Base.TSchemaOptions>
-
-const function ColorSequenceKeypoint(options: TColorSequenceKeypointOptions?): TColorSequenceKeypoint
-    options = options or ({} :: TColorSequenceKeypointOptions)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
-    return Base.SchemaFactory<<TColorSequenceKeypoint>>("ColorSequenceKeypoint", options, {
-        minTime = options.minTime,
-        maxTime = options.maxTime,
-    })
-end
+export type TColorSequenceKeypointOptions = Types.Merge<{ minTime: number?, maxTime: number? }, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TColorSequenceKeypoint): string
     return "ColorSequenceKeypoint"
@@ -64,9 +53,21 @@ const function runtimeConstraintChecker(schema: TColorSequenceKeypoint, value: C
     return nil
 end
 
-return Base.TypeDefFactory("ColorSequenceKeypoint", ColorSequenceKeypoint, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const ColorSequenceKeypointKind = Kind.Kind("ColorSequenceKeypoint", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function ColorSequenceKeypoint(options: TColorSequenceKeypointOptions?): TColorSequenceKeypoint
+    options = options or ({} :: TColorSequenceKeypointOptions)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
+    return Kind.New<<TColorSequenceKeypoint>>(ColorSequenceKeypointKind, options, {
+        minTime = options.minTime,
+        maxTime = options.maxTime,
+    })
+end
+
+return Kind.toTypeDef(ColorSequenceKeypointKind, ColorSequenceKeypoint)

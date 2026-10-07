@@ -56,15 +56,15 @@
 | --- | --- | --- |
 | `cframe.luau` | — | `minPosition`, `maxPosition`, `minPositionMagnitude`, `maxPositionMagnitude`, `notNan`, `notInf`, `orthonormalOnly`, `orthonormalEpsilon`, `rightHandedOnly` |
 | `color3.luau` | — | `min`, `max`, `clampedOnly`, `notNan` |
-| `colorSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `strictKeypointOrder` |
+| `colorSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `sortedKeypointsOnly` |
 | `colorSequenceKeypoint.luau` | — | `minTime`, `maxTime` |
-| `dateTime.luau` | — | `minUnixTimestampMillis`, `maxUnixTimestampMillis`, `wholeSecondsOnly`, `withinRobloxRange` |
+| `dateTime.luau` | — | `minUnixTimestampMillis`, `maxUnixTimestampMillis`, `wholeSecondsOnly`, `robloxRangeOnly` |
 | `enum.luau` | — | — |
 | `enumItem.luau` | `enumType` | `allowedItems` |
-| `instance.luau` | `className` | `exactClassName`, `nameMatch`, `requiredChildren` |
-| `numberRange.luau` | — | `min`, `max`, `minSpan`, `maxSpan`, `disallowEmpty` |
-| `numberSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `strictKeypointOrder` |
-| `numberSequenceKeypoint.luau` | — | `minTime`, `maxTime`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `envelopeMustBeZero` |
+| `instance.luau` | `className` | `exactClassOnly`, `nameMatch`, `requiredChildren` |
+| `numberRange.luau` | — | `min`, `max`, `minSpan`, `maxSpan`, `nonEmptyOnly` |
+| `numberSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `sortedKeypointsOnly` |
+| `numberSequenceKeypoint.luau` | — | `minTime`, `maxTime`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `zeroEnvelopeOnly` |
 | `rect.luau` | — | `min`, `max`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `normalizedOnly` |
 | `region3.luau` | — | `minSize`, `maxSize`, `maxVolume` |
 | `udim.luau` | — | `minScale`, `maxScale`, `minOffset`, `maxOffset`, `integerOffsetOnly`, `scaleOnly`, `offsetOnly` |
@@ -179,7 +179,7 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 
 - 생성자: `NumberSequenceKeypoint.new(time, value)`, `NumberSequenceKeypoint.new(time, value, envelope)`
 - 프로퍼티: `Time` (0~1), `Value` (number), `Envelope` (number, 값의 허용 변동폭)
-- 제약 옵션 후보: `minValue`/`maxValue`, `minEnvelope`/`maxEnvelope`, `envelopeMustBeZero`.
+- 제약 옵션 후보: `minValue`/`maxValue`, `minEnvelope`/`maxEnvelope`, `zeroEnvelopeOnly`.
   단독 키포인트는 음수 봉투도 저장하지만 `NumberSequence.new` 는 거부하므로(4절), 시퀀스에 넣을 키포인트라면
   `minEnvelope = 0` 으로 미리 거를 수 있습니다 (구현됨)
 
@@ -199,7 +199,7 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   — `minimum <= maximum` 이어야 하며 아니면 에러
 - 프로퍼티: `Min`, `Max`
 - 주의: Min/Max 는 **32비트 float** 로 저장됩니다. 아주 큰 정수는 정밀도가 손실됩니다.
-- 제약 옵션 후보: `min`/`max` (전체 범위 한계), `maxSpan` (Max - Min 상한), `disallowEmpty` (Min == Max 금지)
+- 제약 옵션 후보: `min`/`max` (전체 범위 한계), `maxSpan` (Max - Min 상한), `nonEmptyOnly` (Min == Max 금지)
 
 ### Rect
 
@@ -263,7 +263,7 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 - 제약 옵션 후보:
   - `className` — `IsA` 기반 (공변 허용, 기본 권장). luauBuild 결과에 그대로 들어가므로 팩토리는 평범한 식별자
     (`^[%a_][%w_]*$`, 예약어·`typeof` 제외)만 받습니다 (구현됨)
-  - `exactClassName` — `ClassName ==` 기반. 클래스명을 생략하면 추상 클래스 `Instance` 라 모든 값을 거부하게 되므로
+  - `exactClassOnly` — `ClassName ==` 기반. 클래스명을 생략하면 추상 클래스 `Instance` 라 모든 값을 거부하게 되므로
     명시적인 className 없이 켜면 팩토리가 에러를 냅니다 (구현됨)
   - `mustBeInDataModel` / `requireParent` — `value:IsDescendantOf(game)` 로 검사
   - `requiredChildren` (구현됨) — **이름만** 봅니다 (`FindFirstChild(name)`). 이름이 같으면 클래스가 달라도
@@ -340,7 +340,7 @@ mock 테스트(`test/schema/roblox/`)가 가정한 것과 다른 부분 위주�
   에러로 강제합니다 (`ColorSequence: requires at least 2 keypoints`, `... must start at time=0.0`,
   `... must end at time=1.0`, `...: all keypoints must be ordered by time`). 같은 Time 이 연속되는 것은 허용됩니다.
   `NumberSequence` 는 음수 봉투도 거부합니다 (`NumberSequence: envelope must be non-negative`).
-  따라서 실제 값으로는 `strictKeypointOrder` 의 실패 분기에 도달할 수 없습니다. 반면 시퀀스 밖에서 단독으로 만든
+  따라서 실제 값으로는 `sortedKeypointsOnly` 의 실패 분기에 도달할 수 없습니다. 반면 시퀀스 밖에서 단독으로 만든
   키포인트는 Time 범위(예: 1.5)도, 음수 봉투도 막지 않습니다.
 - **NumberRange**: `NumberRange.new(5, 1)` 은 `NumberRange: invalid range` 에러.
 - **Region3**: `Rect` 와 달리 뒤집힌 모서리를 정규화하지 않고 음수 `Size` 로 저장합니다
@@ -350,7 +350,7 @@ mock 테스트(`test/schema/roblox/`)가 가정한 것과 다른 부분 위주�
 - **UDim / UDim2**: `Offset` 은 32비트 정수입니다. `UDim.new(0, 1.5).Offset == 1` (버림), `UDim.new(0, 3e9).Offset ==
   -2147483648` (오버플로). 따라서 `integerOffsetOnly` 는 실제 값에 대해 항상 통과합니다.
 - **DateTime**: 지원 범위 밖은 생성 시점에 에러입니다 (`... UnixTimestampMillis should be between -17987443200000
-  and 253402300799999.`). 즉 `withinRobloxRange` 의 실패 분기는 실제 DateTime 으로 도달할 수 없습니다.
+  and 253402300799999.`). 즉 `robloxRangeOnly` 의 실패 분기는 실제 DateTime 으로 도달할 수 없습니다.
   `DateTime.fromUnixTimestamp(1.5)` 는 소수 초를 버려 `UnixTimestampMillis == 1000`, `fromUnixTimestampMillis(1.7)` 은 1.
   `DateTime.fromIsoDate` 는 실패 시 nil 을 돌려줍니다 (확인).
 - **Instance**: 존재하지 않는 클래스명에 대한 `IsA("NotARealClass")` 는 에러 없이 false 입니다.

@@ -9,7 +9,7 @@ Helper.expectFail(Type:runtimeTypeCheck(Type.NumberRange(), 123), "NumberRange e
 Helper.expectEqual(Type:luauBuild(Type.NumberRange()), "NumberRange")
 Helper.expectEqual(Type:format(Type.NumberRange()), "TNumberRange")
 
-const schema = Type.NumberRange({ min = 0, max = 10, minSpan = 1, maxSpan = 5, disallowEmpty = true })
+const schema = Type.NumberRange({ min = 0, max = 10, minSpan = 1, maxSpan = 5, nonEmptyOnly = true })
 
 Helper.expectOk(Def.runtimeConstraintChecker(schema, { Min = 1, Max = 4 }))
 Helper.expectFail(

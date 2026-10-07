@@ -1,17 +1,16 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 const Util = require("../../util")
 
 export type TColorSequence =
-    { minKeypoints: number?, maxKeypoints: number?, strictKeypointOrder: boolean? }
-    & Base.TSchema
-    & Types.InnerType<ColorSequence>
+    { minKeypoints: number?, maxKeypoints: number?, sortedKeypointsOnly: boolean? }
+    & Kind.Schema<ColorSequence>
     & Types.NamedType<"ColorSequence">
 export type TColorSequenceOptions = Types.Merge<
-    { minKeypoints: number?, maxKeypoints: number?, strictKeypointOrder: boolean? },
-    Base.TSchemaOptions
+    { minKeypoints: number?, maxKeypoints: number?, sortedKeypointsOnly: boolean? },
+    Kind.SchemaOptions
 >
 
 -- 엔진이 생성 시점에 강제하는 키포인트 개수 범위 (Studio 에서 확인: 2개 미만이나 21개 이상이면 생성자가 에러를 낸다)
@@ -26,22 +25,6 @@ const function checkKeypointLimit(name: string, value: number?)
             3
         )
     end
-end
-
-const function ColorSequence(options: TColorSequenceOptions?): TColorSequence
-    options = options or ({} :: TColorSequenceOptions)
-    -- 엔진은 키포인트 2~20개짜리 ColorSequence 만 만들 수 있다 (RobloxApi.md 4절). 이 범위 밖의 개수 경계는 모든 값을
-    -- 거부하거나(min 21 이상, max 1 이하) 엔진이 만들 수 없는 개수를 허용한다고 오해하게 만들므로 만드는 시점에 거부한다
-    Util.checkCount("minKeypoints", options.minKeypoints)
-    Util.checkCount("maxKeypoints", options.maxKeypoints)
-    Util.checkOrder("minKeypoints", options.minKeypoints, "maxKeypoints", options.maxKeypoints)
-    checkKeypointLimit("minKeypoints", options.minKeypoints)
-    checkKeypointLimit("maxKeypoints", options.maxKeypoints)
-    return Base.SchemaFactory<<TColorSequence>>("ColorSequence", options, {
-        minKeypoints = options.minKeypoints,
-        maxKeypoints = options.maxKeypoints,
-        strictKeypointOrder = options.strictKeypointOrder,
-    })
 end
 
 const function luauBuilder(_schema: TColorSequence): string
@@ -78,7 +61,7 @@ const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequ
         end
     end
 
-    if schema.strictKeypointOrder then
+    if schema.sortedKeypointsOnly then
         -- 아래 규칙들은 엔진이 생성 시점에 이미 강제하지만, 명시적으로 켜졌을 때만 다시 확인한다
         if len < 2 then
             return function()
@@ -118,9 +101,27 @@ const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequ
     return nil
 end
 
-return Base.TypeDefFactory("ColorSequence", ColorSequence, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const ColorSequenceKind = Kind.Kind("ColorSequence", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function ColorSequence(options: TColorSequenceOptions?): TColorSequence
+    options = options or ({} :: TColorSequenceOptions)
+    -- 엔진은 키포인트 2~20개짜리 ColorSequence 만 만들 수 있다 (RobloxApi.md 4절). 이 범위 밖의 개수 경계는 모든 값을
+    -- 거부하거나(min 21 이상, max 1 이하) 엔진이 만들 수 없는 개수를 허용한다고 오해하게 만들므로 만드는 시점에 거부한다
+    Util.checkCount("minKeypoints", options.minKeypoints)
+    Util.checkCount("maxKeypoints", options.maxKeypoints)
+    Util.checkOrder("minKeypoints", options.minKeypoints, "maxKeypoints", options.maxKeypoints)
+    checkKeypointLimit("minKeypoints", options.minKeypoints)
+    checkKeypointLimit("maxKeypoints", options.maxKeypoints)
+    return Kind.New<<TColorSequence>>(ColorSequenceKind, options, {
+        minKeypoints = options.minKeypoints,
+        maxKeypoints = options.maxKeypoints,
+        sortedKeypointsOnly = options.sortedKeypointsOnly,
+    })
+end
+
+return Kind.toTypeDef(ColorSequenceKind, ColorSequence)

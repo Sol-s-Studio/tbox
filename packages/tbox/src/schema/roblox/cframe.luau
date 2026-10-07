@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 값은 float32 로 저장되므로, 그 값으로 계산한 크기(magnitude/너비/span 등)도 숫자 경계를 Util.toFloat32 로
 -- 맞춰 비교한다. 성분 하나로 정해지는 경우(축에 평행한 벡터, 원점에 붙은 Rect 등)는 이것으로 정확해지고, 일반적인
@@ -20,7 +20,7 @@ export type TCFrame = {
     orthonormalOnly: boolean?,
     orthonormalEpsilon: number?,
     rightHandedOnly: boolean?,
-} & Base.TSchema & Types.InnerType<CFrame> & Types.NamedType<"CFrame">
+} & Kind.Schema<CFrame> & Types.NamedType<"CFrame">
 export type TCFrameOptions = Types.Merge<{
     minPosition: Vector3?,
     maxPosition: Vector3?,
@@ -31,47 +31,7 @@ export type TCFrameOptions = Types.Merge<{
     orthonormalOnly: boolean?,
     orthonormalEpsilon: number?,
     rightHandedOnly: boolean?,
-}, Base.TSchemaOptions>
-
-const function CFrameType(options: TCFrameOptions?): TCFrame
-    options = options or ({} :: TCFrameOptions)
-    -- 허용 오차가 음수면 모든 값을, NaN 이면(비교가 항상 거짓) 역시 모든 값을 거부하는 스키마가 된다.
-    -- orthonormalOnly 없이 준 허용 오차는 아무 데도 쓰이지 않으므로 (number.luau 의 multipleOfOffset 처럼) 함께 거부한다
-    const orthonormalEpsilon = options.orthonormalEpsilon
-    if orthonormalEpsilon ~= nil then
-        if not (orthonormalEpsilon >= 0) then
-            error(`orthonormalEpsilon must be a non-negative number, but got {orthonormalEpsilon}`, 2)
-        end
-        if not options.orthonormalOnly then
-            error("orthonormalEpsilon requires orthonormalOnly", 2)
-        end
-    end
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
-    Util.checkOrder(
-        "minPositionMagnitude",
-        options.minPositionMagnitude,
-        "maxPositionMagnitude",
-        options.maxPositionMagnitude
-    )
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
-    Util.checkNonNegative("maxPositionMagnitude", options.maxPositionMagnitude)
-    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
-    const minPos, maxPos = options.minPosition, options.maxPosition
-    Util.checkOrder("minPosition.x", minPos and minPos.X, "maxPosition.x", maxPos and maxPos.X)
-    Util.checkOrder("minPosition.y", minPos and minPos.Y, "maxPosition.y", maxPos and maxPos.Y)
-    Util.checkOrder("minPosition.z", minPos and minPos.Z, "maxPosition.z", maxPos and maxPos.Z)
-    return Base.SchemaFactory<<TCFrame>>("CFrame", options, {
-        minPosition = options.minPosition,
-        maxPosition = options.maxPosition,
-        minPositionMagnitude = options.minPositionMagnitude,
-        maxPositionMagnitude = options.maxPositionMagnitude,
-        notNan = options.notNan,
-        notInf = options.notInf,
-        orthonormalOnly = options.orthonormalOnly,
-        orthonormalEpsilon = options.orthonormalEpsilon,
-        rightHandedOnly = options.rightHandedOnly,
-    })
-end
+}, Kind.SchemaOptions>
 
 const function luauBuilder(_schema: TCFrame): string
     return "CFrame"
@@ -234,9 +194,51 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
     return nil
 end
 
-return Base.TypeDefFactory("CFrame", CFrameType, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const CFrameKind = Kind.Kind("CFrame", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function CFrameType(options: TCFrameOptions?): TCFrame
+    options = options or ({} :: TCFrameOptions)
+    -- 허용 오차가 음수면 모든 값을, NaN 이면(비교가 항상 거짓) 역시 모든 값을 거부하는 스키마가 된다.
+    -- orthonormalOnly 없이 준 허용 오차는 아무 데도 쓰이지 않으므로 (number.luau 의 multipleOfOffset 처럼) 함께 거부한다
+    const orthonormalEpsilon = options.orthonormalEpsilon
+    if orthonormalEpsilon ~= nil then
+        if not (orthonormalEpsilon >= 0) then
+            error(`orthonormalEpsilon must be a non-negative number, but got {orthonormalEpsilon}`, 2)
+        end
+        if not options.orthonormalOnly then
+            error("orthonormalEpsilon requires orthonormalOnly", 2)
+        end
+    end
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    Util.checkOrder(
+        "minPositionMagnitude",
+        options.minPositionMagnitude,
+        "maxPositionMagnitude",
+        options.maxPositionMagnitude
+    )
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("maxPositionMagnitude", options.maxPositionMagnitude)
+    -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
+    const minPos, maxPos = options.minPosition, options.maxPosition
+    Util.checkOrder("minPosition.x", minPos and minPos.X, "maxPosition.x", maxPos and maxPos.X)
+    Util.checkOrder("minPosition.y", minPos and minPos.Y, "maxPosition.y", maxPos and maxPos.Y)
+    Util.checkOrder("minPosition.z", minPos and minPos.Z, "maxPosition.z", maxPos and maxPos.Z)
+    return Kind.New<<TCFrame>>(CFrameKind, options, {
+        minPosition = options.minPosition,
+        maxPosition = options.maxPosition,
+        minPositionMagnitude = options.minPositionMagnitude,
+        maxPositionMagnitude = options.maxPositionMagnitude,
+        notNan = options.notNan,
+        notInf = options.notInf,
+        orthonormalOnly = options.orthonormalOnly,
+        orthonormalEpsilon = options.orthonormalEpsilon,
+        rightHandedOnly = options.rightHandedOnly,
+    })
+end
+
+return Kind.toTypeDef(CFrameKind, CFrameType)

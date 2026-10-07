@@ -58,10 +58,10 @@ Helper.expectError(function()
     ColorSequence.new(keypoints(twentyOne))
 end, "ColorSequence.new(): table is too long.")
 
--- strictKeypointOrder 가 잡으려는 규칙(첫 Time 0 / 마지막 Time 1 / 비내림차순 / 최소 2개)은 전부 엔진이
+-- sortedKeypointsOnly 가 잡으려는 규칙(첫 Time 0 / 마지막 Time 1 / 비내림차순 / 최소 2개)은 전부 엔진이
 -- 생성 시점에 이미 강제한다. 즉 실제 ColorSequence 값으로는 strict 검사의 실패 분기에 도달할 수 없고,
 -- mock 시나리오 대신 엔진이 같은 입력을 거부한다는 것을 확인한다.
-const strict = Type.ColorSequence({ strictKeypointOrder = true })
+const strict = Type.ColorSequence({ sortedKeypointsOnly = true })
 Helper.expectOk(Common.check(strict, ColorSequence.new(black, white)))
 -- 같은 Time 이 연속되는 것(비내림차순)은 엔진도 허용하고 strict 도 통과해야 한다
 Helper.expectOk(Common.check(strict, ColorSequence.new(keypoints({ 0, 0.5, 0.5, 1 }))))

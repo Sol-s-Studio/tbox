@@ -1,6 +1,6 @@
 --!strict
 
-const Base = require("../../base")
+const Kind = require("../../kind")
 const Types = require("../../types")
 -- 이 타입의 필드는 float32 로 저장되므로 숫자 경계를 Util.toFloat32 로 맞춰 비교한다 (util.luau 참고)
 const Util = require("../../util")
@@ -12,8 +12,8 @@ export type TNumberSequence = {
     maxValue: number?,
     minEnvelope: number?,
     maxEnvelope: number?,
-    strictKeypointOrder: boolean?,
-} & Base.TSchema & Types.InnerType<NumberSequence> & Types.NamedType<"NumberSequence">
+    sortedKeypointsOnly: boolean?,
+} & Kind.Schema<NumberSequence> & Types.NamedType<"NumberSequence">
 export type TNumberSequenceOptions = Types.Merge<{
     minKeypoints: number?,
     maxKeypoints: number?,
@@ -21,8 +21,8 @@ export type TNumberSequenceOptions = Types.Merge<{
     maxValue: number?,
     minEnvelope: number?,
     maxEnvelope: number?,
-    strictKeypointOrder: boolean?,
-}, Base.TSchemaOptions>
+    sortedKeypointsOnly: boolean?,
+}, Kind.SchemaOptions>
 
 -- 엔진이 생성 시점에 강제하는 키포인트 개수 범위 (Studio 에서 확인: 2개 미만이나 21개 이상이면 생성자가 에러를 낸다)
 const ENGINE_MIN_KEYPOINTS = 2
@@ -36,31 +36,6 @@ const function checkKeypointLimit(name: string, value: number?)
             3
         )
     end
-end
-
-const function NumberSequence(options: TNumberSequenceOptions?): TNumberSequence
-    options = options or ({} :: TNumberSequenceOptions)
-    -- 엔진은 키포인트 2~20개짜리 NumberSequence 만 만들 수 있다 (RobloxApi.md 4절). 이 범위 밖의 개수 경계는 모든 값을
-    -- 거부하거나(min 21 이상, max 1 이하) 엔진이 만들 수 없는 개수를 허용한다고 오해하게 만들므로 만드는 시점에 거부한다
-    Util.checkCount("minKeypoints", options.minKeypoints)
-    Util.checkCount("maxKeypoints", options.maxKeypoints)
-    Util.checkOrder("minKeypoints", options.minKeypoints, "maxKeypoints", options.maxKeypoints)
-    checkKeypointLimit("minKeypoints", options.minKeypoints)
-    checkKeypointLimit("maxKeypoints", options.maxKeypoints)
-    Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
-    Util.checkOrder("minEnvelope", options.minEnvelope, "maxEnvelope", options.maxEnvelope)
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
-    Util.checkNonNegative("minEnvelope", options.minEnvelope)
-    Util.checkNonNegative("maxEnvelope", options.maxEnvelope)
-    return Base.SchemaFactory<<TNumberSequence>>("NumberSequence", options, {
-        minKeypoints = options.minKeypoints,
-        maxKeypoints = options.maxKeypoints,
-        minValue = options.minValue,
-        maxValue = options.maxValue,
-        minEnvelope = options.minEnvelope,
-        maxEnvelope = options.maxEnvelope,
-        strictKeypointOrder = options.strictKeypointOrder,
-    })
 end
 
 const function luauBuilder(_schema: TNumberSequence): string
@@ -99,7 +74,7 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
 
     -- 최소 2개 / Time 비내림차순 / 첫 Time == 0 / 마지막 Time == 1 은 엔진이 생성 시점에
     -- 이미 강제하는 규칙이므로, 명시적으로 켰을 때만 검사한다
-    if schema.strictKeypointOrder then
+    if schema.sortedKeypointsOnly then
         if count < 2 then
             return function()
                 return `number sequence must have at least 2 keypoints, but got {count}`
@@ -180,9 +155,36 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
     return nil
 end
 
-return Base.TypeDefFactory("NumberSequence", NumberSequence, {
-    runtimeTypeChecker = runtimeTypeChecker,
-    runtimeConstraintChecker = runtimeConstraintChecker,
-    luauBuilder = luauBuilder,
-    formatter = formatter,
+const NumberSequenceKind = Kind.Kind("NumberSequence", {
+    checkType = runtimeTypeChecker,
+    checkConstraints = runtimeConstraintChecker,
+    luau = luauBuilder,
+    format = formatter,
 })
+
+const function NumberSequence(options: TNumberSequenceOptions?): TNumberSequence
+    options = options or ({} :: TNumberSequenceOptions)
+    -- 엔진은 키포인트 2~20개짜리 NumberSequence 만 만들 수 있다 (RobloxApi.md 4절). 이 범위 밖의 개수 경계는 모든 값을
+    -- 거부하거나(min 21 이상, max 1 이하) 엔진이 만들 수 없는 개수를 허용한다고 오해하게 만들므로 만드는 시점에 거부한다
+    Util.checkCount("minKeypoints", options.minKeypoints)
+    Util.checkCount("maxKeypoints", options.maxKeypoints)
+    Util.checkOrder("minKeypoints", options.minKeypoints, "maxKeypoints", options.maxKeypoints)
+    checkKeypointLimit("minKeypoints", options.minKeypoints)
+    checkKeypointLimit("maxKeypoints", options.maxKeypoints)
+    Util.checkOrder("minValue", options.minValue, "maxValue", options.maxValue)
+    Util.checkOrder("minEnvelope", options.minEnvelope, "maxEnvelope", options.maxEnvelope)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    Util.checkNonNegative("minEnvelope", options.minEnvelope)
+    Util.checkNonNegative("maxEnvelope", options.maxEnvelope)
+    return Kind.New<<TNumberSequence>>(NumberSequenceKind, options, {
+        minKeypoints = options.minKeypoints,
+        maxKeypoints = options.maxKeypoints,
+        minValue = options.minValue,
+        maxValue = options.maxValue,
+        minEnvelope = options.minEnvelope,
+        maxEnvelope = options.maxEnvelope,
+        sortedKeypointsOnly = options.sortedKeypointsOnly,
+    })
+end
+
+return Kind.toTypeDef(NumberSequenceKind, NumberSequence)
