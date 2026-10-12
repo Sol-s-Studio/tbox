@@ -140,7 +140,7 @@ const VectorKind = Kind.Kind("Vector", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "max", "maxMagnitude", "min", "minMagnitude", "notInf", "notNan" })
 
 const function Vector(options: TVectorOptions?): TVector
     options = options or ({} :: TVectorOptions)

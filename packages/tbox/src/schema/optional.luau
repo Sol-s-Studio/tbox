@@ -46,7 +46,7 @@ const function runtimeConstraintChecker(schema: TOptional<any>, value: any): (()
     return schema.inner:checkConstraints(value)
 end
 
-const function inspectInner(schema: TOptional<any>): { Kind.Schema<any> }?
+const function inspectInner(schema: TOptional<any>): { Kind.Schema<any> }
     return { schema.inner }
 end
 
@@ -57,7 +57,7 @@ const OptionalKind = Kind.Kind("Optional", {
     format = formatter,
     canBeNil = canBeNil,
     children = inspectInner,
-})
+}, {})
 
 const function Optional<InnerSchema>(target: InnerSchema, options: TOptionalOptions?): TOptional<InnerSchema>
     options = options or ({} :: TOptionalOptions)

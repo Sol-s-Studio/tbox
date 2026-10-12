@@ -150,7 +150,7 @@ const RectKind = Kind.Kind("Rect", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "max", "maxHeight", "maxWidth", "min", "minHeight", "minWidth", "normalizedOnly" })
 
 const function Rect(options: TRectOptions?): TRect
     options = options or ({} :: TRectOptions)

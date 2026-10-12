@@ -91,7 +91,7 @@ const InstanceKind = Kind.Kind("Instance", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "exactClassOnly", "nameMatch", "requiredChildren" })
 
 const function Instance<InstanceType>(className: string?, options: TInstanceOptions?): TInstance<InstanceType>
     options = options or ({} :: TInstanceOptions)

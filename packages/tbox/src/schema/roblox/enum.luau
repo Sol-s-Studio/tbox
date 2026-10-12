@@ -31,7 +31,7 @@ const EnumKind = Kind.Kind("Enum", {
     checkType = runtimeTypeChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, {})
 
 const function Enum(options: TEnumOptions?): TEnum
     options = options or ({} :: TEnumOptions)

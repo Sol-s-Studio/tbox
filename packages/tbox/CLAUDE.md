@@ -92,7 +92,7 @@ src/
 스키마 **인스턴스**는 `{ tag, id?, title?, description?, ...타입별 필드 }` 테이블에 그 종류의 메타테이블이 붙은 것입니다.
 `tag` 와 필드는 여전히 평범한 데이터라 tbox_squish 처럼 `schema.tag` 로 분기하는 코드는 그대로 동작합니다.
 
-각 `src/schema/*.luau` 모듈은 `Kind.Kind(tag, methods)` 로 종류를 정의하고, 팩토리에서 `Kind.New<<TFoo>>(FooKind, options, data)`
+각 `src/schema/*.luau` 모듈은 `Kind.Kind(tag, methods, optionNames)` 로 종류를 정의하고, 팩토리에서 `Kind.New<<TFoo>>(FooKind, options, data)`
 로 인스턴스를 만들며, `table.freeze({ factory = Foo, kind = FooKind })` 를 반환합니다. 종류를 정의할 때 넘기는 메서드:
 
 | 메서드 | 필수 | 역할 |
@@ -113,6 +113,17 @@ src/
 - **데이터 필드 이름이 메서드 이름과 겹치면 안 됩니다** — 인스턴스 필드가 `__index` 보다 먼저 보여 메서드를 가립니다.
   `New` 가 거부합니다. 그래서 Number 의 옵션은 `format` 이 아니라 `encoding`, Unsafe 는 `canBeNil` 이 아니라 `nilable` 입니다.
 - 스키마 판정은 `Kind.isSchema` (Kind 가 만든 메타테이블인지)로 합니다. `tag` 필드를 가진 아무 테이블은 스키마가 아닙니다.
+  신뢰 경계는 아닙니다: 메타테이블을 일부러 흉내 내면(`__metatable`) 속일 수 있고, 그건 호출하는 코드의 버그입니다.
+- **인스턴스는 얼립니다** (`New` 가 `table.freeze`). 만든 뒤 필드를 바꾸거나 메서드를 가리는 필드를 대입할 수 없습니다.
+  파생 데이터가 필요하면 약한 키 캐시에 둡니다 (`object.luau` 의 `checkOrderCache`).
+- **모르는 옵션은 `New` 가 거부합니다** (`unknown option 'isFinite' for Number`). `Kind.Kind` 의 세 번째 인자가 그 종류의
+  팩토리가 받는 옵션 이름 전부입니다 — 옵션을 추가하면 이 목록에도 넣어야 합니다 (빠뜨리면 그 옵션을 쓰는 테스트가 바로 실패).
+  정적 타입은 옵션 테이블의 모르는 키를 잡지 못합니다 (`Types.Merge` 가 만드는 테이블 타입이 닫혀 있지 않음).
+- 사용자용 `Type.Kind` 는 `Kind.UserKind` 입니다. 내장 tag 를 거부하고, 메서드의 반환값이 규약(`checkType` 은 nil 또는 함수,
+  `luau`/`format` 은 문자열 등)과 다르면 그 자리에서 에러를 냅니다 — `checkType` 이 `false` 를 돌려주면 모든 값이 조용히
+  통과하기 때문입니다. 내장 종류에는 이 확인을 씌우지 않습니다 (검사마다 함수 호출이 하나 더 생김).
+- `children()` 은 "검사할 때 내려가는 안쪽 스키마"입니다. Merge 는 구성 요소 Object 들이 아니라 합쳐진 필드의 스키마를
+  돌려줍니다 (구성 요소는 `schema.components`). Object 는 `children()` 이 비어 있지 않은 필드를 컨테이너로 보고 나중에 검사합니다.
 
 **타입 검사와 제약 검사를 나눈 이유**가 이 설계의 핵심입니다. `TUnion` 은 분기를 고를 때
 `checkType` 만 사용합니다 — 제약 조건까지 섞으면 "길이가 안 맞아서 다른 분기가 선택되는"
@@ -191,12 +202,13 @@ const function runtimeConstraintChecker(schema: TFoo, value: Foo): (() -> string
     return nil
 end
 
+-- 세 번째 인자는 팩토리가 받는 옵션 이름 전부다 (New 가 그 밖의 옵션을 거부한다)
 const FooKind = Kind.Kind("Foo", {
     checkType = runtimeTypeChecker,
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "someOption" })
 
 -- 팩토리는 Kind 를 참조하므로 파일 끝에 둔다. 모순된 옵션은 여기서 거부한다 (Util.checkOrder 등)
 const function Foo(options: TFooOptions?): TFoo

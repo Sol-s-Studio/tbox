@@ -90,7 +90,7 @@ const NumberRangeKind = Kind.Kind("NumberRange", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "max", "maxSpan", "min", "minSpan", "nonEmptyOnly" })
 
 const function NumberRange(options: TNumberRangeOptions?): TNumberRange
     options = options or ({} :: TNumberRangeOptions)

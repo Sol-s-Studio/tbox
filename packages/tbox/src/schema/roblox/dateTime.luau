@@ -88,7 +88,7 @@ const DateTimeKind = Kind.Kind("DateTime", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "maxUnixTimestampMillis", "minUnixTimestampMillis", "robloxRangeOnly", "wholeSecondsOnly" })
 
 const function DateTimeType(options: TDateTimeOptions?): TDateTime
     options = options or ({} :: TDateTimeOptions)

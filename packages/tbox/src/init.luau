@@ -154,7 +154,7 @@ const Type = {
     Enum = Enum.factory,
     EnumItem = EnumItem.factory,
     Tuple = Types.Tuple,
-    Kind = Kind.Kind,
+    Kind = Kind.UserKind,
     New = Kind.New,
     isSchema = Kind.isSchema,
 }

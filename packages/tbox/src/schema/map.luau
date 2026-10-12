@@ -93,7 +93,7 @@ const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: 
     return nil
 end
 
-const function inspectInner(schema: TMap<any, any>): { Kind.Schema<any> }?
+const function inspectInner(schema: TMap<any, any>): { Kind.Schema<any> }
     return { schema.key, schema.value }
 end
 
@@ -103,7 +103,7 @@ const MapKind = Kind.Kind("Map", {
     luau = luauBuilder,
     format = formatter,
     children = inspectInner,
-})
+}, { "maxItems", "minItems" })
 
 const function Map<KeySchema, ValueSchema>(key: KeySchema, value: ValueSchema, options: TMapOptions?): TMap<KeySchema, ValueSchema>
     options = options or ({} :: TMapOptions)

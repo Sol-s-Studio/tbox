@@ -79,7 +79,7 @@
 - 프로퍼티: `X`, `Y` (number), `Magnitude` (number), `Unit` (Vector2)
 - 메서드: `Cross`, `Abs`, `Ceil`, `Floor`, `Sign`, `Angle(other, isSigned)`, `Dot`, `Lerp`, `Max`, `Min`, `FuzzyEq`
 - 제약 옵션 후보: `min`/`max` (Vector2 또는 성분별), `minMagnitude`/`maxMagnitude`, `integerOnly`,
-  `notNan`/`isFinite` (성분별 NaN/inf 검사)
+  `notNan`/`notInf` (성분별 NaN/inf 검사)
 - 참고: `src/schema/vector.luau` 의 magnitude/성분 min·max 검사 로직을 그대로 따라 하면 일관성이 유지됩니다.
 
 ### Vector3

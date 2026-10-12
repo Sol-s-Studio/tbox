@@ -169,6 +169,31 @@ end
 Helper.expectOk(tagged:checkType(taggedValue))
 Helper.expectTrue(tagChecks < 200, `nested tagged union type check should be linear, but took {tagChecks} tag checks`)
 
+-- 안쪽 스키마를 가진 사용자 정의 종류는 내장 컨테이너처럼 단순한 필드보다 나중에 검사된다 (agy regress4 REG-03).
+-- 이름순으로는 box 가 먼저지만, 판별용 필드 kind 가 먼저 틀렸다고 보고돼야 한다
+const BoxKind = Type.Kind("Box", {
+    checkType = function(self, value)
+        return self.inner:checkType(value)
+    end,
+    luau = function(self)
+        return self.inner:luau()
+    end,
+    format = function(self)
+        return `TBox<{self.inner:format()}>`
+    end,
+    children = function(self)
+        return { self.inner }
+    end,
+})
+const boxed = Type.Object({
+    box = Type.New<<Type.Schema<number>>>(BoxKind, nil, { inner = Type.Number() }),
+    kind = Type.Singleton("a" :: "a"),
+})
+Helper.expectFail(
+    boxed:checkType({ box = "wrong", kind = "wrong" }),
+    `object property 'kind' type check failed.\n  "a" expected, but got "wrong"`
+)
+
 ----------------------------------------------------------------------------------------------------
 -- nil 허용 여부와 union 분기 선택
 ----------------------------------------------------------------------------------------------------

@@ -27,7 +27,7 @@ const UnsafeKind = Kind.Kind("Unsafe", {
     luau = luauBuilder,
     format = formatter,
     canBeNil = canBeNil,
-})
+}, { "luauType", "nilable" })
 
 const function Unsafe<T>(options: TUnsafeOptions?): TUnsafe<T>
     options = options or ({} :: TUnsafeOptions)

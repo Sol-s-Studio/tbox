@@ -61,7 +61,7 @@ const StringKind = Kind.Kind("String", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "maxLength", "minLength", "validUtf8Only" })
 
 const function String(options: TStringOptions?): TString
     options = options or ({} :: TStringOptions)

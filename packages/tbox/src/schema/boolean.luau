@@ -28,7 +28,7 @@ const BooleanKind = Kind.Kind("Boolean", {
     checkType = runtimeTypeChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, {})
 
 const function Boolean(options: TBooleanOptions?): TBoolean
     options = options or ({} :: TBooleanOptions)

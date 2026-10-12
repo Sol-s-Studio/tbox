@@ -109,7 +109,7 @@ const UDimKind = Kind.Kind("UDim", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "integerOffsetOnly", "maxOffset", "maxScale", "minOffset", "minScale", "offsetOnly", "scaleOnly" })
 
 const function UDim(options: TUDimOptions?): TUDim
     options = options or ({} :: TUDimOptions)

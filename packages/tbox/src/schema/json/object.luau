@@ -32,7 +32,6 @@ end
 -- 수 있어서, 이런 Union 을 중첩하면 비용이 깊이에 대해 지수적으로 늘었다 (리뷰 A1-10). 같은 그룹 안에서는 키
 -- 이름순이라, 여러 필드가 틀렸을 때 어느 것을 보고할지도 결정적이다.
 -- 스키마는 만든 뒤 바꾸지 않는다는 전제로 props 테이블마다 한 번만 계산해 약한 참조 캐시에 둔다.
-const containerTags = { Object = true, Merge = true, Array = true, Map = true, Union = true, Optional = true }
 const checkOrderCache: { [any]: { string } } = setmetatable({}, { __mode = "k" }) :: any
 const function checkOrder(props: { [string]: Kind.Schema<any> }): { string }
     const cached = checkOrderCache[props]
@@ -42,7 +41,9 @@ const function checkOrder(props: { [string]: Kind.Schema<any> }): { string }
     const order: { string } = {}
     const nested: { string } = {}
     for _, key in sortedKeys(props) do
-        table.insert(if containerTags[props[key].tag] then nested else order, key)
+        -- 안쪽 스키마가 있는 것을 컨테이너로 본다. 내장 tag 목록으로 판단하면 사용자 정의 컨테이너가 단순한 필드로
+        -- 분류되어 판별용 필드보다 먼저 검사됐다 (agy regress4 REG-03)
+        table.insert(if next(props[key]:children()) ~= nil then nested else order, key)
     end
     table.move(nested, 1, #nested, #order + 1, order)
     checkOrderCache[props] = order
@@ -170,7 +171,7 @@ const ObjectKind = Kind.Kind("Object", {
     luau = luauBuilder,
     format = formatter,
     children = inspectInner,
-})
+}, { "allowUnknownProps" })
 
 -- props 를 { [string]: TSchema } & Props 로 받으면 new solver 가 옵션 테이블 리터럴의 타입을 TObjectOptions 로
 -- 맞추지 못해 `Type.Object(props, { allowUnknownProps = true })` 가 타입 에러가 됐다 (리뷰 A3-02). 그래서 Props 를

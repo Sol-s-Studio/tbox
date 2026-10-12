@@ -27,7 +27,7 @@ const AnyKind = Kind.Kind("Any", {
     luau = luauBuilder,
     format = formatter,
     canBeNil = canBeNil,
-})
+}, {})
 
 const function Any(options: TAnyOptions?): TAny
     options = options or ({} :: TAnyOptions)

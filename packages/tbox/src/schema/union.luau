@@ -92,7 +92,7 @@ const UnionKind = Kind.Kind("Union", {
     format = formatter,
     canBeNil = canBeNil,
     children = inspectInner,
-})
+}, {})
 
 -- 멤버를 가변 인자(Components...)로 직접 받을 수도 있지만, new solver 는 pack 을 추론하면서 뒤따르는 인자(options)의
 -- 타입까지 오염시킨다. 그래서 Type.Tuple(...) 로 한 번 감싼 값을 받아 명시적으로 요소를 추출한다.

@@ -58,7 +58,7 @@ const ColorSequenceKeypointKind = Kind.Kind("ColorSequenceKeypoint", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "maxTime", "minTime" })
 
 const function ColorSequenceKeypoint(options: TColorSequenceKeypointOptions?): TColorSequenceKeypoint
     options = options or ({} :: TColorSequenceKeypointOptions)

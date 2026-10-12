@@ -116,7 +116,7 @@ const NumberSequenceKeypointKind = Kind.Kind("NumberSequenceKeypoint", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "maxEnvelope", "maxTime", "maxValue", "minEnvelope", "minTime", "minValue", "zeroEnvelopeOnly" })
 
 const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?): TNumberSequenceKeypoint
     options = options or ({} :: TNumberSequenceKeypointOptions)

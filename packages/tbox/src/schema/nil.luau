@@ -33,7 +33,7 @@ const NilKind = Kind.Kind("Nil", {
     luau = luauBuilder,
     format = formatter,
     canBeNil = canBeNil,
-})
+}, {})
 
 const function Nil(options: TNilOptions?): TNil
     options = options or ({} :: TNilOptions)

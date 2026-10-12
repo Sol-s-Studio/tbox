@@ -69,7 +69,7 @@ const SingletonKind = Kind.Kind("Singleton", {
     checkType = runtimeTypeChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, {})
 
 const function Singleton<ConstType>(singleton: ConstType, options: TSingletonOptions?): TSingleton<CheckIsSingleton<ConstType>>
     -- nil 싱글톤은 Object 필드에서 만족시킬 수 없고(canBeNil 이 거짓) luauBuild 도 unknown 이 된다. NaN 은 자기 자신과도

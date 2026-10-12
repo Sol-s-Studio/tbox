@@ -11,6 +11,14 @@ Helper.expectOk(unionTest:checkType(1))
 Helper.expectOk(unionTest:checkType("str"))
 Helper.expectOk(unionTest:checkType(nil))
 Helper.expectTrue(unionTest:canBeNil(), "a union containing an Optional branch should accept nil")
+Helper.expectEqual(unionTest:format(), "TUnion<TNumber, TOptional<TString>>")
+Helper.expectEqual(tostring(unionTest), "TUnion<TNumber, TOptional<TString>>")
+-- children 은 분기 스키마를 선언한 순서대로 돌려준다
+const unionChildren = unionTest:children()
+Helper.expectEqual(#unionChildren, 2)
+Helper.expectEqual(unionChildren[1]:format(), "TNumber")
+Helper.expectEqual(unionChildren[2]:format(), "TOptional<TString>")
+Helper.expectTrue(not Type.Union(Type.Tuple(Type.Number(), Type.String())):canBeNil(), "union without a nil branch")
 
 -- 오브젝트 유니온: 어떤 분기와도 일치하지 않으면 각 분기별 실패 사유를 모두 보여준다
 const objectUnionTest = Type.Union(

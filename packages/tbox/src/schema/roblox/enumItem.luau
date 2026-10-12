@@ -67,7 +67,7 @@ const EnumItemKind = Kind.Kind("EnumItem", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "allowedItems" })
 
 const function EnumItem<ItemType>(enumType: any?, options: TEnumItemOptions?): TEnumItem<ItemType>
     options = options or ({} :: TEnumItemOptions)

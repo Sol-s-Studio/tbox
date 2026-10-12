@@ -99,7 +99,7 @@ const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): ((
     return nil
 end
 
-const function inspectInner(schema: TArray<any>): { Kind.Schema<any> }?
+const function inspectInner(schema: TArray<any>): { Kind.Schema<any> }
     return { schema.inner }
 end
 
@@ -109,7 +109,7 @@ const ArrayKind = Kind.Kind("Array", {
     luau = luauBuilder,
     format = formatter,
     children = inspectInner,
-})
+}, { "exactItems", "maxItems", "minItems" })
 
 const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?): TArray<InnerSchema>
     options = options or ({} :: TArrayOptions)

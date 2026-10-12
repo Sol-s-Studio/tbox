@@ -119,7 +119,7 @@ const Region3Kind = Kind.Kind("Region3", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "maxSize", "maxVolume", "minSize" })
 
 const function Region3(options: TRegion3Options?): TRegion3
     options = options or ({} :: TRegion3Options)

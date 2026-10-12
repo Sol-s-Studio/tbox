@@ -61,7 +61,7 @@ const MergeKind = Kind.Kind("Merge", {
     luau = objectMethods.luau,
     format = formatter,
     children = objectMethods.children,
-})
+}, { "allowUnknownProps" })
 
 const function Merge<Tuple>(tuple: Tuple, options: TMergeOptions?): TMerge<Tuple>
     options = options or ({} :: TMergeOptions)

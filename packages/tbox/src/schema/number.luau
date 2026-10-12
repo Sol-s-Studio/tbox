@@ -133,7 +133,7 @@ const NumberKind = Kind.Kind("Number", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "encoding", "max", "min", "multipleOf", "multipleOfOffset", "notInf", "notNan" })
 
 const function Number(options: TNumberOptions?): TNumber
     options = options or ({} :: TNumberOptions)

@@ -31,7 +31,19 @@ Helper.expectFail(
     "object property 'b' constraint check failed.\n  number too big. maximum allowed value is 10"
 )
 
--- Merge 는 Object 와 동일한 훅(runtimeTypeChecker/runtimeConstraintChecker/...)을 그대로 재사용한다
+Helper.expectEqual(tostring(mergedObjectTest), mergedObjectTest:format())
+Helper.expectTrue(not mergedObjectTest:canBeNil(), "merge cannot be nil")
+-- children 은 Object 와 같이 합쳐진 필드의 스키마다 (구성 요소 Object 들이 아니다): 실제로 검사되는 것이 합친 props
+-- 이기 때문이다. 구성 요소는 schema.components 에 남아 있고 format() 이 그것을 보여준다 (agy regress4 REG-01)
+const mergedChildren = {}
+for _, child in mergedObjectTest:children() do
+    table.insert(mergedChildren, child:format())
+end
+table.sort(mergedChildren)
+Helper.expectEqual(table.concat(mergedChildren, ", "), "TNumber, TNumber, TOptional<TNumber>")
+Helper.expectEqual(mergedObjectTest.components.n, 3)
+
+-- Merge 는 Object 의 메서드(Object.kind.methods)를 그대로 재사용한다. 그래서 필드 실패 메시지도 "object property" 다
 Helper.expectFail(mergedObjectTest:checkType({ a = 1, b = 1, extra = true }), "object property 'extra' is not allowed")
 
 const permissive = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() })), { allowUnknownProps = true })

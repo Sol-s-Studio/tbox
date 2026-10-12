@@ -106,7 +106,7 @@ const Color3Kind = Kind.Kind("Color3", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-})
+}, { "clampedOnly", "max", "min", "notNan" })
 
 const function Color3(options: TColor3Options?): TColor3
     options = options or ({} :: TColor3Options)

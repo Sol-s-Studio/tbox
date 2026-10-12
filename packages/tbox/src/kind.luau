@@ -33,6 +33,7 @@ export type Schema<T> = {
     -- nil 을 받는가. Object 가 필수 필드를 판단할 때 쓴다
     canBeNil: (self: any) -> boolean,
     -- 안쪽 스키마 목록. 없으면 빈 배열
+    -- ({ Schema<unknown> } 로 쓰면 Luau 가 "recursive type being used with different parameters" 로 거부한다)
     children: (self: any) -> { any },
 }
 export type SchemaOptions = {
@@ -56,6 +57,8 @@ export type Kind = {
     read meta: any,
     -- 이 종류의 메서드 테이블. 다른 종류가 메서드를 재사용할 때 쓴다 (Merge 가 Object 의 검사를 그대로 씀)
     read methods: KindMethods,
+    -- 팩토리가 받는 옵션 이름 집합 (공통 메타 포함). 있으면 New 가 모르는 옵션을 거부한다
+    read options: { [string]: boolean }?,
 }
 
 -- 스키마 판정. 덕 타이핑(typeof(v.tag) == "string") 대신 Kind 가 만든 메타테이블인지 본다 (quad 의 Brand 방식).
@@ -86,16 +89,10 @@ const function is(self: any, value: unknown): boolean
     return self:check(value) == nil
 end
 
--- 새 종류를 정의한다. 내장 타입도 사용자 정의 타입도 이 함수 하나로 만든다
-const function Kind(tag: string, methods: KindMethods): Kind
-    if type(tag) ~= "string" or tag == "" then
-        error(`kind tag must be a non-empty string, but got {tag}`, 2)
-    end
-    for _, name in { "checkType", "luau", "format" } do
-        if type((methods :: any)[name]) ~= "function" then
-            error(`kind '{tag}' requires method '{name}'`, 2)
-        end
-    end
+-- 내장 종류의 tag. 사용자 정의 종류가 같은 tag 를 쓰면 tag 로 분기하는 쪽(tbox_squish 등)이 내장 타입으로 오해한다
+const builtinTags: { [string]: boolean } = {}
+
+const function define(tag: string, methods: KindMethods, optionNames: { string }?): Kind
     const index = table.freeze({
         check = check,
         checkType = methods.checkType,
@@ -111,24 +108,105 @@ const function Kind(tag: string, methods: KindMethods): Kind
         __tostring = methods.format,
     })
     kindMetas[meta] = true
-    return table.freeze({ tag = tag, meta = meta, methods = index :: any })
+    local options: { [string]: boolean }? = nil
+    if optionNames then
+        const allowed: { [string]: boolean } = { id = true, title = true, description = true }
+        for _, name in optionNames do
+            allowed[name] = true
+        end
+        options = table.freeze(allowed)
+    end
+    return table.freeze({ tag = tag, meta = meta, methods = index :: KindMethods, options = options })
+end
+
+-- 내장 종류를 정의한다 (src/schema/* 전용). optionNames 는 팩토리가 받는 옵션 이름 전부다: 오타나 사라진 옛 이름
+-- (`isFinite`, `fixedLength` 등)을 조용히 무시하면 제약이 빠진 스키마가 만들어지므로 New 가 거부한다 (agy regress4 OPT-02)
+const function Kind(tag: string, methods: KindMethods, optionNames: { string }): Kind
+    builtinTags[tag] = true
+    return define(tag, methods, optionNames)
+end
+
+-- 사용자 메서드의 반환값을 확인하는 래퍼. 규약을 어긴 값은 조용히 통과하거나(checkType 이 false 를 돌려주면 모든 값이
+-- 통과한다) 한참 뒤 엉뚱한 곳에서 터지므로, 돌려준 자리에서 바로 알린다 (agy regress4 HOLE-01, HOLE-02).
+-- 내장 종류에는 씌우지 않는다 (검사마다 함수 호출이 하나 더 생기므로).
+const function checkedMethod(tag: string, name: string, method: any, expected: string, allowNil: boolean): any
+    return function(self: any, value: any): any
+        const result = method(self, value)
+        if result == nil then
+            if allowNil then
+                return nil
+            end
+        elseif type(result) == expected then
+            return result
+        end
+        const wanted = if allowNil then `nil or a {expected}` else `a {expected}`
+        error(`kind '{tag}' method '{name}' must return {wanted}, but got {typeof(result)}`, 0)
+    end
+end
+
+-- 사용자 정의 종류를 만든다 (Type.Kind). 내장 타입과 같은 구조지만 메서드의 반환값을 확인한다.
+-- optionNames 를 주면 New 가 그 밖의 옵션을 거부한다 (주지 않으면 확인하지 않는다).
+const function UserKind(tag: string, methods: KindMethods, optionNames: { string }?): Kind
+    if type(tag) ~= "string" or tag == "" then
+        error(`kind tag must be a non-empty string, but got {tag}`, 2)
+    end
+    if builtinTags[tag] then
+        error(`kind tag '{tag}' is reserved for a built-in schema`, 2)
+    end
+    if type(methods) ~= "table" then
+        error(`kind '{tag}' requires a table of methods`, 2)
+    end
+    for _, name in { "checkType", "luau", "format" } do
+        if type((methods :: any)[name]) ~= "function" then
+            error(`kind '{tag}' requires method '{name}'`, 2)
+        end
+    end
+    for _, name in { "checkConstraints", "canBeNil", "children" } do
+        const method = (methods :: any)[name]
+        if method ~= nil and type(method) ~= "function" then
+            error(`kind '{tag}' method '{name}' must be a function`, 2)
+        end
+    end
+    return define(tag, {
+        checkType = checkedMethod(tag, "checkType", methods.checkType, "function", true),
+        checkConstraints = if methods.checkConstraints
+            then checkedMethod(tag, "checkConstraints", methods.checkConstraints, "function", true)
+            else nil,
+        luau = checkedMethod(tag, "luau", methods.luau, "string", false),
+        format = checkedMethod(tag, "format", methods.format, "string", false),
+        canBeNil = if methods.canBeNil then checkedMethod(tag, "canBeNil", methods.canBeNil, "boolean", false) else nil,
+        children = if methods.children then checkedMethod(tag, "children", methods.children, "table", false) else nil,
+    }, optionNames)
 end
 
 -- 종류와 데이터 필드로 스키마 인스턴스를 만든다. T 는 만들어질 스키마의 전체 타입이다 (New<<TNumber>>(...) 로 명시).
--- options 의 공통 메타(id/title/description)를 옮겨 담는다
+-- options 는 팩토리가 받은 옵션 테이블 그대로다: 공통 메타(id/title/description)를 옮겨 담고, 종류가 옵션 이름을
+-- 선언했다면 모르는 옵션을 거부한다. 에러 레벨 3 은 팩토리를 부른 사용자 코드를 가리킨다.
+-- 만든 인스턴스는 얼린다: 스키마는 만든 뒤 바꾸지 않는다는 전제(검사 순서 캐시 등)가 있고, 인스턴스에 메서드와 같은
+-- 이름의 필드를 나중에 대입하면 그 메서드가 가려지기 때문이다 (agy regress4 HOLE-04)
 const function New<T>(kind: Kind, options: SchemaOptions?, data: { [string]: any }): T
+    const allowed = kind.options
+    if options and allowed then
+        for key in options :: any do
+            if not allowed[key] then
+                error(`unknown option '{tostring(key)}' for {kind.tag}`, 3)
+            end
+        end
+    end
+    -- 얼린 테이블을 받아도 동작하도록 복사한다 (아래에서 tag 등을 채운다)
+    const fields: { [string]: any } = if table.isfrozen(data) then table.clone(data) else data
     for _, name in METHOD_NAMES do
-        if data[name] ~= nil then
+        if fields[name] ~= nil then
             error(`schema field '{name}' of kind '{kind.tag}' shadows the method of the same name`, 2)
         end
     end
-    data.tag = kind.tag
+    fields.tag = kind.tag
     if options then
-        data.id = options.id
-        data.title = options.title
-        data.description = options.description
+        fields.id = options.id
+        fields.title = options.title
+        fields.description = options.description
     end
-    return setmetatable(data, kind.meta) :: any
+    return table.freeze(setmetatable(fields, kind.meta)) :: any
 end
 
 const function isSchema(value: unknown): boolean
@@ -137,6 +215,7 @@ end
 
 return {
     Kind = Kind,
+    UserKind = UserKind,
     New = New,
     isSchema = isSchema,
 }

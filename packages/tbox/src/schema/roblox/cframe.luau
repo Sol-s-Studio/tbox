@@ -199,6 +199,16 @@ const CFrameKind = Kind.Kind("CFrame", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
+}, {
+    "maxPosition",
+    "maxPositionMagnitude",
+    "minPosition",
+    "minPositionMagnitude",
+    "notInf",
+    "notNan",
+    "orthonormalEpsilon",
+    "orthonormalOnly",
+    "rightHandedOnly",
 })
 
 const function CFrameType(options: TCFrameOptions?): TCFrame
