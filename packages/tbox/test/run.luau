@@ -56,6 +56,9 @@ require("./schema/json/array")
 print("[test] Merge")
 require("./schema/json/merge")
 
+print("[test] Partial")
+require("./schema/json/partial")
+
 print("[test] Vector2")
 require("./schema/roblox/vector2")
 

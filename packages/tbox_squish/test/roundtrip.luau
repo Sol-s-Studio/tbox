@@ -93,6 +93,10 @@ expectRoundTrip(Item, { id = 7, name = "sword", tags = { "sharp" } }, "object")
 expectRoundTrip(Item, { id = 7, name = "sword" }, "object with missing optional field")
 expectRoundTrip(Type.Array(Item), { { id = 1, name = "a" }, { id = 2, name = "b", tags = {} } }, "array of objects")
 
+-- Partial 의 결과는 Object 라서 그대로 컴파일된다
+expectRoundTrip(Type.Partial(Item), { name = "sword" }, "partial")
+expectRoundTrip(Type.Partial(Item), {}, "empty partial")
+
 const Merged = Type.Merge(Type.Tuple(Item, (Type.Object({ price = Type.Number() }))))
 expectRoundTrip(Merged, { id = 1, name = "a", price = 9.5 }, "merge")
 

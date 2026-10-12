@@ -104,7 +104,8 @@ src/
 | `canBeNil(self)` | X | nil 을 허용하는가. `TObject` 가 필수 필드 여부를 판단할 때 사용 |
 | `children(self)` | X | 안쪽 스키마 목록 (없으면 빈 배열) |
 
-`check`(타입 → 제약)와 `is`(불리언) 는 Kind 가 모든 종류에 공통으로 붙입니다. 컨테이너는 안쪽 스키마의 메서드를
+`check`(타입 → 제약)와 `is`(불리언) 는 Kind 가 모든 종류에 공통으로 붙입니다. `Type.Partial` 처럼 새 종류 없이 기존 종류의
+스키마를 만들어 돌려주는 팩토리도 있습니다 (`src/schema/json/partial.luau`, 결과의 tag 는 `"Object"`). 컨테이너는 안쪽 스키마의 메서드를
 직접 부릅니다 (`schema.inner:checkType(v)`). 그래서 사용자가 `Type.Kind` 로 만든 종류도 아무 등록 없이 컨테이너 안에서
 동작합니다. Merge 처럼 다른 종류의 동작을 재사용할 땐 `Object.kind.methods` 를 씁니다.
 

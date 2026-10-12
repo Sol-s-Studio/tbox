@@ -136,6 +136,22 @@ const evenField = Type.Object({ value = Even() })
 const _evenFieldOk: Type.Static<typeof(evenField)> = { value = 2 }
 const _evenFieldBad: Type.Static<typeof(evenField)> = { value = "2" } --! expect-error
 
+-- Partial: 모든 필드가 T? 가 된다. 값이 있으면 원래 타입을 따라야 한다
+const partialSource = Type.Object({ id = Type.Number(), name = Type.String(), note = Type.Optional(Type.String()) })
+const partialSchema = Type.Partial(partialSource)
+type PartialValue = Type.Static<typeof(partialSchema)>
+const _partialEmpty: PartialValue = {}
+const _partialSome: PartialValue = { id = 1, note = "n" }
+const _partialBad: PartialValue = { id = "x" } --! expect-error
+const _sourceNeedsAll: Type.Static<typeof(partialSource)> = {} --! expect-error
+-- Partial 의 결과는 Object 이므로 Merge 의 멤버가 될 수 있다
+const partialMerged = Type.Merge(Type.Tuple(Type.Object({ key = Type.String() }), partialSchema))
+type PartialMerged = Type.Static<typeof(partialMerged)>
+const _partialMergedOk: PartialMerged = { key = "k" }
+const _partialMergedFull: PartialMerged = { key = "k", id = 1 }
+const _partialMergedBad: PartialMerged = { id = 1 } --! expect-error
+const _partialMergedBadField: PartialMerged = { key = "k", id = "x" } --! expect-error
+
 -- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다, agy regress2 NEW-02)
 const _unknownStatic: Type.Static<unknown> = "anything"
 -- 다른 타입 함수들도 unknown 을 분해하려다 죽지 않는다 (agy regress3 BUG-05)
