@@ -25,6 +25,23 @@ description = "tbox 테스트 스위트를 luau 와 lute 에서 실행"
 dir = "{{config_root}}/packages/tbox"
 run = ["luau test/run.luau", "lute run test/run.luau"]
 
+[tasks.test-squish]
+description = "tbox_squish 테스트 스위트를 luau 와 lute 에서 실행 (워크스페이스 링크를 실제 파일로 풀어 복사한 임시 디렉터리에서)"
+dir = "{{config_root}}/packages/tbox_squish"
+# pesde 는 워크스페이스 의존성(tbox)을 심볼릭 링크로 거는데 luau 와 lute 는 링크를 따라가지 못한다. 그래서 src, test,
+# roblox_packages 를 링크를 풀어(cp -L) 임시 디렉터리에 복사하고 거기서 돌린다. 저장소의 링크는 건드리지 않는다.
+# 에러 메시지의 파일 경로는 임시 디렉터리 기준으로 나온다 (test/, src/ 이하 상대 경로는 같다).
+run = """
+if [ ! -e roblox_packages/tbox.luau ]; then
+    echo "packages/tbox_squish/roblox_packages 가 없습니다. 저장소 루트에서 pesde install 을 먼저 실행하세요." >&2
+    exit 1
+fi
+stage=$(mktemp -d)
+trap 'chmod -R u+w "$stage"; rm -rf "$stage"' EXIT
+cp -rL src test roblox_packages "$stage/"
+luau "$stage/test/run.luau" && lute run "$stage/test/run.luau"
+"""
+
 [tasks.analyze]
 description = "src 와 test/static 을 luau-lsp 로 정적 분석 (정적 타입 회귀 테스트 포함)"
 dir = "{{config_root}}/packages/tbox"
@@ -32,7 +49,7 @@ run = "lute run scripts/analyze.luau"
 
 [tasks.check]
 description = "커밋 전 전체 검사: 런타임 테스트, 정적 분석, 포매팅"
-depends = ["test", "analyze", "format-check"]
+depends = ["test", "test-squish", "analyze", "format-check"]
 
 [tasks.format]
 description = "stylua 로 전체 패키지 포매팅 (실행 후 f<<T>> 가 시프트 연산자로 바뀌지 않았는지 diff 확인)"

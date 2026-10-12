@@ -116,24 +116,22 @@ push/pop·합성 빌더 사이로 그대로 전달만 하므로, 특정 라이�
 (Rojo/실제 Roblox 환경에서 이 문제가 재현되는지는 별개로 확인이 필요합니다 — Rojo 는 Luau require
 리졸버를 쓰지 않으므로 무관할 가능성이 높습니다.)
 
-**이 문제는 여전히 근본적으로 해결되지 않았습니다.** 다만 `compile()` 실제 구현을 검증할 때 다음과
-같은 **임시 우회**로 직접 돌려봤습니다: `src/init.luau` 를 스크래치 디렉터리에 복사해 `require("./
-roblox_packages/tbox")` 한 줄만 `require("../tbox/src")` (워크스페이스 심볼릭 링크를 거치지 않는
-sibling 패키지 실경로) 로 바꾸고, 같은 방식으로 `anexpia/squish` (dev_dependency 라 애초에
-`roblox_packages/.pesde/anexpia+squish/...` 밑에 심볼릭 링크 없이 실제 소스로 설치되어 있음) 를
-직접 require 해서 전체 스키마 태그(Number/String/Boolean/Singleton/Optional/Array/exactItems
-Array/Object/Merge/Union(table 타입 branch 2개 포함)/Map, 중첩 Array<Object>)에 대해 실제 값을
-buffer 로 왕복시켜 확인했고 전부 통과했습니다. 이 과정에서 컨테이너를 합성 빌더에 위임하는
-리팩터(위 "코덱 조합 규약" 절)도 같이 검증했고, 서로 다른 두 top-level 값을 같은 cursor 에 연속
-push 하면 그 사이에서는 squish 자체의 스택 규약이 여전히 그대로 보인다는 것(tbox_squish 의 책임
-범위 밖이라는 것)도 재현해 확인했습니다.
+### 우회: 링크를 풀어 복사한 임시 디렉터리에서 실행 (`mise run test-squish`)
 
-이 우회는 **검증용 스크립트에서만** 썼고 커밋하지 않았습니다 — `src/init.luau` 자체의
-`require("./roblox_packages/tbox")` 는 pesde 워크스페이스 규약대로 그대로 둡니다. 정식 `test/`
-스위트를 tbox 의 다른 패키지들처럼 갖추려면 이 우회를 상시화할지(예: 테스트 전용 require 별칭)
-아니면 다른 방법을 쓸지 다시 논의가 필요합니다 (lune 버전을 올리는 방법은 0.10.5 도 `const` 를
-못 읽어서 현재로선 불가능합니다). `const` 를
-`local` 로 바꿔서 회피하지 마세요 (코드 스타일 위반).
+`test/` 스위트는 저장소에서 직접 실행할 수 없으므로, 루트 `mise.toml` 의 `test-squish` 태스크가 `src`, `test`,
+`roblox_packages` 를 **심볼릭 링크를 풀어서**(`cp -rL`) 임시 디렉터리에 복사하고 그곳에서 `luau`/`lute` 로 돌립니다.
+저장소의 링크는 건드리지 않으며, `mise run check` 에 포함돼 있습니다.
+
+- `roblox_packages/` 가 없으면 먼저 저장소 루트에서 `pesde install` 을 실행해야 합니다.
+- 에러 메시지의 파일 경로는 임시 디렉터리 기준으로 나옵니다 (`test/`, `src/` 이하 상대 경로는 같음).
+- 테스트는 `require("../roblox_packages/tbox")`, `require("../roblox_packages/squish")`, `require("../src")` 로
+  의존성을 가져옵니다 (`test/*.luau` 는 init.luau 가 아니므로 파일 기준 상대 경로).
+- `src/init.luau` 의 `require("./roblox_packages/tbox")` 는 pesde 워크스페이스 규약대로 그대로 둡니다.
+- 테스트 구성: `test/roundtrip.luau`(지원하는 모든 타입을 `squishCodecs(anexpia/squish)` 로 buffer 에 왕복, 고정 폭
+  encoding 의 바이트 수, Union 분기 번호 검증), `test/errors.luau`(미지원 타입·사용자 정의 종류·스키마 아닌 값 거부).
+- luau-lsp 정적 분석(`mise run analyze`)은 아직 이 패키지를 보지 않습니다.
+
+`const` 를 `local` 로 바꿔서 lune 으로 돌리려 하지 마세요 (코드 스타일 위반).
 
 ## 코드 스타일
 

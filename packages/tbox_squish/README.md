@@ -7,11 +7,36 @@ squash 를 직접 의존성으로 두지 않는지는 `CLAUDE.md` 를 보세요.
 
 `compile(schema, codecs)` 가 tbox 스키마를 순회하며 `Codec<Cursor, Value>` 를 만들어줍니다.
 `Number`/`String`/`Boolean`/`Singleton`/`Optional`/`Array`(가변·고정 길이)/`Object`/`Merge`/`Union`/`Map`
-을 지원합니다. `Any`/`Nil`/`Unsafe`/`Vector`/Roblox 데이터타입은 아직 지원하지 않고 compile 시점에
-에러를 냅니다 (TODO). `Optional`/`Array`/`Object`/`Map` 은 `codecs` 에 주입된 `record`/`array`/`map`/
+을 지원합니다. `Any`/`Nil`/`Unsafe`/`Vector`/Roblox 데이터타입과 사용자 정의 종류(`Type.Kind`)는 아직 지원하지 않고
+compile 시점에 에러를 냅니다 (TODO). `Optional`/`Array`/`Object`/`Map` 은 `codecs` 에 주입된 `record`/`array`/`map`/
 `optional` 합성 빌더에 그대로 위임하고(스키마 트리 전체가 한 번의 ser/des 로 묶입니다), `Union` 만
 분기 태그+payload 를 직접 다룹니다 - 자세한 이유와 코덱 조합 규약은 `src/init.luau` 와 `CLAUDE.md`
 에 설명되어 있습니다.
+
+## anexpia/squish 와 함께 쓰기
+
+`squishCodecs(Squish)` 가 [anexpia/squish](https://pesde.dev/packages/anexpia/squish) (6.x) 모듈에서 `codecs` 를 만들어줍니다.
+이 패키지는 squish 를 require 하지 않고 호출측이 가진 모듈을 인자로 받습니다.
+
+```luau
+local Squish = require(path.to.squish)
+local Type = require(path.to.tbox)
+local TboxSquish = require(path.to.tbox_squish)
+
+local Item = Type.Object({ id = Type.Number({ encoding = "u16le" }), name = Type.String() })
+local codec = TboxSquish.compile(Item, TboxSquish.squishCodecs(Squish))
+
+-- 보내는 쪽: 검증한 뒤 push 하고 buffer 로 꺼낸다
+local cursor = Squish.cursor()
+codec.push(cursor, { id = 7, name = "sword" })
+local buf = Squish.tobuffer(cursor)
+
+-- 받는 쪽: buffer 에서 pop 하고, 신뢰할 수 없는 입력이면 검증한다
+local value = codec.pop(Squish.frombuffer(buf))
+assert(Item:check(value) == nil)
+```
+
+`Number` 는 `encoding` 이 있으면 그 고정 폭(`u8` → 1바이트 등)으로, 없으면 `Squish.number()` 의 가변 표현으로 씁니다.
 
 ## 사용 계약
 

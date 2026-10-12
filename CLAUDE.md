@@ -18,12 +18,12 @@ TBox 는 Roblox 엔진 언어인 **Luau** 용 스키마 라이브러리입니다
 pesde.toml              워크스페이스 루트 매니페스트 (private = true, workspace_members = ["packages/*"])
 packages/
   tbox/                 qwreey/tbox         — 핵심 스키마 라이브러리 (구현 완료)
-  tbox_squish/          qwreey/tbox_squish  — buffer 압축 직렬화 (compile() 구현됨, 테스트·squish 어댑터 없음)
+  tbox_squish/          qwreey/tbox_squish  — buffer 압축 직렬화 (compile() + squishCodecs 어댑터, test/ 있음)
   tbox_remote/          qwreey/tbox_remote  — RemoteEvent/RemoteFunction 페이로드 검증 (스캐폴드만 존재)
 ```
 
-각 패키지는 독립된 `pesde.toml` 과 `src/` 를 가지는 **하나의 pesde 패키지**입니다. `test/` 와 (Rojo 용)
-`default.project.json` 은 현재 `packages/tbox` 에만 있습니다 (나머지 둘은 크로스 패키지 테스트가 막혀 있어 아직 없음). `tbox_squish`, `tbox_remote` 는 `tbox` 를 워크스페이스 의존성으로 참조합니다.
+각 패키지는 독립된 `pesde.toml` 과 `src/` 를 가지는 **하나의 pesde 패키지**입니다. `test/` 는 `packages/tbox` 와
+`packages/tbox_squish` 에 있고, (Rojo 용) `default.project.json` 은 `packages/tbox` 에만 있습니다. `tbox_squish`, `tbox_remote` 는 `tbox` 를 워크스페이스 의존성으로 참조합니다.
 
 ```toml
 # packages/tbox_squish/pesde.toml 발췌
@@ -60,12 +60,12 @@ pesde install     # 저장소 루트에서. 워크스페이스 전체(모든 pac
   이하를 쓰고 있는 것입니다. 부가적인 타입 스텁 추출기가 `const` 문법을 못 읽어서였고 0.7.4 에서 고쳐졌습니다
   (`mise.toml` 의 고정 버전). 설치 자체는 그때도 정상이었습니다. `const` 를 `local` 로 바꿔서 없애려 하지
   마세요 — 코드 스타일 위반입니다.
-- **알려진 이슈: 로컬 크로스 패키지 테스트가 막혀 있습니다.** `tbox_squish`, `tbox_remote` 처럼 다른
-  워크스페이스 패키지를 실제 require 하는 코드는 지금 이 환경에서 실행/테스트할 수 없습니다. pesde 가
+- **알려진 이슈: 크로스 패키지 코드는 저장소에서 직접 실행할 수 없습니다.** `tbox_squish`, `tbox_remote` 처럼 다른
+  워크스페이스 패키지를 실제 require 하는 코드는 제자리에서 실행/테스트할 수 없습니다 (우회: 아래 `mise run test-squish`). pesde 가
   워크스페이스 의존성을 심볼릭 링크로 연결하는데, `luau` CLI 와 `lute`(1.0.0) 는 심볼릭 링크를 못 따라가고
-  (`could not resolve child component`), `lune` 은 `const` 문법을 못 읽습니다(0.10.5 까지 확인). 다른 프로젝트
-  (`~/Projects/quad` 의 `scripts/relink.sh`)는 테스트 전에 링크를 실제 복사본으로 바꾸는 방식으로 우회합니다.
-  의도적으로 보류된 상태이니
+  (`could not resolve child component`), `lune` 은 `const` 문법을 못 읽습니다(0.10.5 까지 확인). 그래서
+  `mise run test-squish` 는 `src`/`test`/`roblox_packages` 를 링크를 풀어(`cp -rL`) 임시 디렉터리에 복사한 뒤 거기서
+  돌립니다 (저장소의 링크는 건드리지 않음). 새 크로스 패키지 테스트도 같은 방식을 쓰세요.
   이 상태를 "고치려고" 코드 스타일을 바꾸지 마세요. 자세한 내용과 재현 방법은
   `packages/tbox_squish/CLAUDE.md` 의 "알려진 이슈" 절을 보세요.
 
@@ -109,11 +109,11 @@ Luau 의 require-by-string 은 `init.luau` 를 **그 파일이 들어있는 디�
   (실제로 `packages/tbox_squish/src/init.luau` 가 이 실수로 깨져 있었습니다).
 - **자기 패키지 내부 모듈은 `@self/...`** 로 씁니다 (`packages/tbox/src/init.luau` 가 올바른 예시).
 - `init.luau` **가 아닌** 파일(`src/schema/*.luau`, `test/*.luau` 등)은 평범한 "파일이 있는 디렉터리
-  기준" 상대 경로입니다. 즉 `src/schema/number.luau` 의 `require("../base")` 는 맞는 코드이니
+  기준" 상대 경로입니다. 즉 `src/schema/number.luau` 의 `require("../kind")` 는 맞는 코드이니
   일괄 치환하지 마세요. 이 규칙은 **오직 `init.luau` 에만** 특별하게 적용됩니다.
-- 워크스페이스 간 require 는 심볼릭 링크 문제로 로컬에서 실행 검증이 불가능합니다
-  (`packages/tbox_squish/CLAUDE.md` 의 "알려진 이슈" 절). 즉 경로가 틀려도 실행 중에 안 걸리므로
-  **눈으로 검토해야 합니다.** 규칙 자체를 확인하고 싶으면 스크래치 디렉터리에 `pkg/src/init.luau` +
+- 워크스페이스 간 require 는 심볼릭 링크 문제로 제자리에서 실행 검증이 불가능합니다
+  (`packages/tbox_squish/CLAUDE.md` 의 "알려진 이슈" 절). `tbox_squish` 는 `mise run test-squish` 가 실제 require 를
+  돌리므로 경로가 틀리면 거기서 걸립니다. 테스트가 없는 패키지(`tbox_remote`)는 **눈으로 검토해야 합니다.** 규칙 자체를 확인하고 싶으면 스크래치 디렉터리에 `pkg/src/init.luau` +
   `pkg/roblox_packages/x.luau` 를 만들어 `luau` 로 직접 돌려보면 즉시 재현됩니다.
 
 ## 실행 / 검증
@@ -123,8 +123,9 @@ Luau 의 require-by-string 은 `init.luau` 를 **그 파일이 들어있는 디�
 실패하면 어서션이 그냥 `error()` 로 중단시킵니다 (`packages/tbox/test/helper.luau` 참고) — 별도 테스트 프레임워크를 억지로 두지 않았습니다.
 
 ```bash
-mise run check           # 커밋 전 전체 검사: 아래 test + analyze + format-check
+mise run check           # 커밋 전 전체 검사: 아래 test + test-squish + analyze + format-check
 mise run test            # packages/tbox 스위트를 luau 와 lute 양쪽에서 실행
+mise run test-squish     # packages/tbox_squish 스위트 (링크를 풀어 복사한 임시 디렉터리에서, pesde install 필요)
 mise run analyze         # luau-lsp 정적 분석: src 무에러 + test/static 정적 타입 회귀 테스트
 mise run format-check    # stylua --check packages (고칠 땐 mise run format, 이후 f<<T>> diff 확인)
 luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
@@ -174,10 +175,8 @@ luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
   (컨테이너는 주입된 `record`/`array`/`map`/`optional` 합성 빌더에 위임, `Union` 만 태그+payload 직접
   처리, `Squish.variant` 를 쓸 수 없는 이유)는 `packages/tbox_squish/CLAUDE.md` 를 보세요.
 - `packages/tbox_remote` 는 여전히 스캐폴드만 있고 구현은 없습니다 (다음 후보 작업).
-- 로컬에서 워크스페이스 간 실제 `require` 를 실행하는 표준 방법이 없다는 문제(위 "알려진 이슈"
-  참고)는 아직 해결되지 않았습니다. `tbox_squish` 의 `compile()` 은 이 문제를 우회하는 임시
-  스크립트(커밋 안 함, `packages/tbox_squish/CLAUDE.md` "알려진 이슈" 절에 재현 방법 있음)로만
-  검증했습니다.
+- 워크스페이스 간 실제 `require` 는 제자리에서 실행할 수 없어서(위 "알려진 이슈"), `tbox_squish` 의 `compile()` 과
+  `squishCodecs` 는 `mise run test-squish`(링크를 풀어 복사한 임시 디렉터리에서 실행)로 검증합니다.
 
 ## 하지 말 것
 

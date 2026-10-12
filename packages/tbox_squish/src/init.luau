@@ -28,7 +28,7 @@ export type Codec<Cursor, Value> = {
 -- ser/des 호출로 왕복시키는" 합성 SerDes 를 이미 정확히 구현하고 있으므로, tbox_squish 는 그 내부
 -- 배치 방식을 전혀 알 필요가 없습니다.
 --
--- 유일한 예외는 Union 입니다. Union 의 분기는 값 자체를 보고(runtimeTypeCheck) 나서야 어떤 분기인지
+-- 유일한 예외는 Union 입니다. Union 의 분기는 값 자체를 보고(schema:checkType) 나서야 어떤 분기인지
 -- 정해지는 동적 구조라서, record 처럼 고정된 필드 집합으로 미리 묶어둘 수 없습니다. 그래서 Union
 -- 만은 이 파일이 직접 raw push 를 두 번(payload, 분기 번호) 호출합니다 - 그 순서를 결정하는 규약이
 -- 아래에 있습니다. 이전에는 Object/Array/Map 도 raw push/pop 을 직접 나열해 이 규약에 맞춰 순서를
@@ -64,13 +64,15 @@ export type Codecs<Cursor> = {
     optional: (innerCodec: Codec<Cursor, any>) -> Codec<Cursor, any>,
 }
 
--- compile() 이 재귀적으로 순회하는 스키마 인스턴스의 최소 형태입니다. tbox 는 스키마 인스턴스가
--- "tag + 타입별 필드로 이루어진 평범한 테이블"이라는 걸 공개 계약으로 문서화하고 있습니다
--- (packages/tbox/CLAUDE.md 참고). Base.TSchema 자체는 tbox 의 공개 API 가 아니라서 여기서
--- 필요한 만큼만 다시 선언합니다.
+-- compile() 이 재귀적으로 순회하는 스키마 인스턴스의 최소 형태입니다. tbox 는 스키마 인스턴스의 tag 와
+-- 타입별 필드가 평범한 데이터 필드라는 걸 공개 계약으로 문서화하고 있습니다 (packages/tbox/CLAUDE.md 참고).
 type AnySchema = { tag: string, [string]: any }
 
 const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, any>
+    -- tag 필드만 흉내 낸 테이블은 스키마가 아니다 (Union 분기를 고를 때 schema:checkType 을 부른다)
+    if not Tbox.isSchema(schema) then
+        error("tbox_squish: compile expects a tbox schema", 0)
+    end
     const tag = schema.tag
 
     if tag == "Number" then
@@ -145,8 +147,8 @@ const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, an
         }
     end
 
-    -- 아직 지원하지 않는 태그: Any/Nil/Unsafe/Vector 와 Roblox 데이터타입 (README 참고)
-    error(`tbox_squish: unsupported schema tag '{tag}' in compile`)
+    -- 아직 지원하지 않는 태그: Any/Nil/Unsafe/Vector 와 Roblox 데이터타입, 사용자 정의 종류 (README 참고)
+    error(`tbox_squish: unsupported schema tag '{tag}' in compile`, 0)
 end
 
 -- tbox 스키마 하나를 codecs 조합으로 컴파일해 그 스키마 전용 Codec 을 돌려줍니다. Number/String/
@@ -156,6 +158,80 @@ const function compile<Schema, Cursor>(schema: Schema, codecs: Codecs<Cursor>): 
     return (compileAny(schema :: any, codecs :: any) :: any) :: Codec<Cursor, Tbox.Static<Schema>>
 end
 
+-- anexpia/squish 모듈에서 squishCodecs 가 쓰는 부분만 적은 최소 형태입니다. SerDes 는 { ser, des } 쌍입니다.
+type SquishSerDes = { read ser: (cursor: any, value: any) -> (), read des: (cursor: any) -> any }
+export type SquishLike = {
+    number: () -> any,
+    string: () -> any,
+    boolean: () -> any,
+    vlq: () -> any,
+    i8: () -> any,
+    u8: () -> any,
+    i16: () -> any,
+    u16: () -> any,
+    i32: () -> any,
+    u32: () -> any,
+    f32: () -> any,
+    f64: () -> any,
+    record: (fields: any) -> any,
+    array: (element: any, length: number?) -> any,
+    map: (key: any, value: any) -> any,
+    opt: (inner: any) -> any,
+}
+
+-- anexpia/squish (6.x) 모듈을 받아 compile() 에 넘길 Codecs 를 만듭니다. 이 패키지는 squish 를 require 하지 않고
+-- 호출측이 가진 모듈을 인자로 받습니다 - 특정 직렬화 라이브러리에 의존성으로 묶이지 않기 위해서입니다 (파일 머리말).
+-- Cursor 는 squish 의 것을 그대로 씁니다: Squish.cursor() 로 만들어 push 하고 Squish.tobuffer 로 꺼내며,
+-- 받을 때는 Squish.frombuffer(buf) 로 만든 cursor 에서 pop 합니다.
+const function squishCodecs(squish: SquishLike): Codecs<any>
+    -- des 는 (cursor, 재사용할 결과 테이블) 을 받으므로 pop 에서 cursor 만 넘기도록 감쌉니다
+    const function toCodec(serdes: SquishSerDes): Codec<any, any>
+        return {
+            push = serdes.ser,
+            pop = function(cursor: any): any
+                return serdes.des(cursor)
+            end,
+        }
+    end
+    const function toSerDes(codec: Codec<any, any>): SquishSerDes
+        return { ser = codec.push, des = codec.pop }
+    end
+
+    return {
+        number = toCodec(squish.number()),
+        string = toCodec(squish.string()),
+        boolean = toCodec(squish.boolean()),
+        uint = toCodec(squish.vlq()),
+        numberEncodings = {
+            i8 = toCodec(squish.i8()),
+            u8 = toCodec(squish.u8()),
+            i16le = toCodec(squish.i16()),
+            u16le = toCodec(squish.u16()),
+            i32le = toCodec(squish.i32()),
+            u32le = toCodec(squish.u32()),
+            f32le = toCodec(squish.f32()),
+            f64le = toCodec(squish.f64()),
+        },
+        record = function(fields: { [string]: Codec<any, any> }): Codec<any, { [string]: any }>
+            const serdesFields = {} :: { [string]: SquishSerDes }
+            for key, codec in fields do
+                serdesFields[key] = toSerDes(codec)
+            end
+            return toCodec(squish.record(serdesFields))
+        end,
+        array = function(elementCodec: Codec<any, any>, length: number?): Codec<any, { any }>
+            return toCodec(squish.array(toSerDes(elementCodec), length))
+        end,
+        map = function(keyCodec: Codec<any, any>, valueCodec: Codec<any, any>): Codec<any, { [any]: any }>
+            return toCodec(squish.map(toSerDes(keyCodec), toSerDes(valueCodec)))
+        end,
+        optional = function(innerCodec: Codec<any, any>): Codec<any, any>
+            return toCodec(squish.opt(toSerDes(innerCodec)))
+        end,
+    }
+end
+
 return {
     compile = compile,
+    squishCodecs = squishCodecs,
 }
