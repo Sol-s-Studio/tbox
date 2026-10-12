@@ -439,3 +439,30 @@
 | NIT-01 | 확인 | `f31d5cd` |
 
 3차에서도 새 bug 가 나왔으므로(대부분 이전 수정의 형제 누락) 4차를 돌릴 가치가 있습니다.
+
+## Gemini(agy) 리뷰 — 4차 (base `c9f90a4`, 2026-10-12, 메서드 기반 이식 검증)
+
+| ID | 판정 | 처리 |
+| --- | --- | --- |
+| REG-01 Merge `children()` 이 구성 요소가 아니라 합친 필드를 돌려줌 | 이식 전과 같은 동작 (회귀 아님) | 의미를 문서화하고 테스트로 고정 (`d6ee746`). 구성 요소는 `schema.components` |
+| REG-02 Merge 필드 실패 메시지가 "object property" | 기각 (Object 메서드를 재사용하는 의도된 결과) | 테스트 주석에 명시 |
+| REG-03 Object 검사 순서가 내장 tag 목록에 고정 | 확인 | `d6ee746` `children()` 유무로 판단 |
+| REG-04 `inspectInner` 반환 타입의 `?` | 확인 (nit) | `d6ee746` |
+| HOLE-01 사용자 Kind 의 `checkType` 이 `false` 를 돌려주면 전부 통과 | 확인 (bug) | `d6ee746` `Type.Kind` 가 반환값 확인 |
+| HOLE-02 메서드가 잘못된 타입을 돌려주면 엉뚱한 곳에서 크래시 | 확인 | `d6ee746` 같은 래퍼 |
+| HOLE-03 `New` 에 얼린 data | 확인 | `d6ee746` 복사해서 사용 |
+| HOLE-04 인스턴스가 얼려 있지 않음 | 확인 | `d6ee746` `New` 가 `table.freeze` |
+| HOLE-05 `__metatable` 로 `isSchema` 위조 | 기각 | 신뢰 경계가 아님 (스키마는 원격 입력이 아니라 개발자 코드가 만든다). 인스턴스마다 등록하면 막을 수 있지만 생성 비용이 든다. CLAUDE.md 에 명시 |
+| HOLE-06 내장 tag 로 사용자 Kind 생성 | 확인 | `d6ee746` 내장 tag 예약. 사용자 Kind 끼리의 중복은 허용 (레지스트리가 없음) |
+| HOLE-07 다른 Kind 의 메서드에 스키마를 넘기면 크래시 | 기각 | 오용. `kind.methods` 는 내부 재사용용 |
+| TEST-01 삭제된 base/registry 테스트가 지키던 성질 | 확인 | `d6ee746` 메타 전파, 선택 메서드 오버라이드, nil 을 받는 사용자 Kind 의 컨테이너 연동 |
+| TEST-02 Union/Merge 메서드 단언 누락 | 확인 | `d6ee746` |
+| OPT-01 문서에 남은 옛 이름 | 확인 | `d6ee746` (루트 CLAUDE.md 는 `5ae6d5f` 에서 이미 수정) |
+| OPT-02 모르는 옵션이 조용히 무시됨 | 확인 (risk) | `d6ee746` 런타임에서 거부. 정적으로는 여전히 잡히지 않음 (`Types.Merge` 가 만드는 테이블 타입이 닫혀 있지 않음) — 남은 과제 |
+| TYPE-01 `New<<T>>` 의 T 미검증 | 기각 | Luau 에 제네릭 상한이 없음. 명시적 타입 인자의 한계 |
+| TYPE-02 `children()` 을 `{ Schema<unknown> }` 로 | 기각 (불가능) | 시도 결과 "Recursive type being used with different parameters" |
+| TYPE-03 `checkConstraints` 의 인자를 `T` 로 | 기각 | T 가 인자 위치에 들어가면 `Schema<T>` 의 공변성이 깨진다 (`Schema<number>` 를 `Schema<unknown>` 자리에 못 넘김) |
+| tbox_squish 대조 | 문제 없음 | — |
+
+런타임 결함(HOLE-01)이 하나 나왔고 나머지는 방어·테스트 보강입니다. 이식 자체의 동작 회귀는 발견되지 않았습니다.
+남은 과제: 옵션 테이블의 모르는 키를 정적으로도 잡기 (OPT-02).
