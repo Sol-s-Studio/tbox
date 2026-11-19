@@ -295,13 +295,24 @@ const function checkedMethod(tag: string, name: string, method: any, expected: s
 end
 
 -- 검사 메서드용. 예전 규약(메시지를 만드는 클로저)을 그대로 돌려주는 종류도 여기서 걸린다
-const function checkedFailureMethod(tag: string, name: string, method: any): any
+-- phase 도 메서드와 맞아야 한다: checkType 이 ConstraintFailure 를 돌려주면 check() 결과의 phase 가 실제로 실패한 단계와
+-- 달라진다. 내장 종류는 메서드마다 맞는 생성자를 쓰지만, 사용자 종류는 그것을 강제할 곳이 여기뿐이다
+const function checkedFailureMethod(tag: string, name: string, method: any, phase: Phase): any
     return function(self: any, value: any): any
         const result = method(self, value)
-        if result == nil or isFailure(result) then
-            return result
+        if result == nil then
+            return nil
         end
-        error(`kind '{tag}' method '{name}' must return nil or a failure, but got {typeof(result)}`, 0)
+        if not isFailure(result) then
+            error(`kind '{tag}' method '{name}' must return nil or a failure, but got {typeof(result)}`, 0)
+        end
+        if result.phase ~= phase then
+            error(
+                `kind '{tag}' method '{name}' must return a {phase} failure, but got a {tostring(result.phase)} failure`,
+                0
+            )
+        end
+        return result
     end
 end
 
@@ -329,9 +340,9 @@ const function UserKind(tag: string, methods: KindMethods, optionNames: { string
         end
     end
     return define(tag, {
-        checkType = checkedFailureMethod(tag, "checkType", methods.checkType),
+        checkType = checkedFailureMethod(tag, "checkType", methods.checkType, "type"),
         checkConstraints = if methods.checkConstraints
-            then checkedFailureMethod(tag, "checkConstraints", methods.checkConstraints)
+            then checkedFailureMethod(tag, "checkConstraints", methods.checkConstraints, "constraint")
             else nil,
         luau = checkedMethod(tag, "luau", methods.luau, "string"),
         format = checkedMethod(tag, "format", methods.format, "string"),

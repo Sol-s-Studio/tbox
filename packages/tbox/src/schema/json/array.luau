@@ -55,12 +55,12 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.Failure
         end
     end
     if count ~= maxKey then
+        -- 빈 자리는 지금 찾는다: message() 를 나중에 부를 때 찾으면 그사이 바뀐 배열을 보고 엉뚱한 자리를 말한다
+        local missing = 1
+        while rawget(value, missing) ~= nil do
+            missing += 1
+        end
         return Kind.TypeFailure(function()
-            -- 실패했을 때만 첫 번째 빈 자리를 찾는다
-            local missing = 1
-            while rawget(value, missing) ~= nil do
-                missing += 1
-            end
             return `array must not have holes, but index {missing} is missing`
         end)
     end

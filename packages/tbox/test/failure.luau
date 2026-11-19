@@ -310,4 +310,39 @@ Helper.expectError(function()
     Type.Object({ a = Type.New<<Type.Schema<number>>>(OldStyleKind, nil, {}) }):check({ a = 1 })
 end, "kind 'FailureOldStyle' method 'checkType' must return nil or a failure, but got function")
 
+-- 사용자 종류는 메서드에 맞는 phase 의 실패를 돌려줘야 한다. 어기면 check() 의 phase 가 실제로 실패한 단계와 달라진다
+const SwappedKind = Type.Kind("FailureSwapped", {
+    checkType = function(_self, value)
+        if value == "type" then
+            return Type.ConstraintFailure("wrong phase")
+        end
+        return nil
+    end,
+    checkConstraints = function(_self, value)
+        if value == "constraint" then
+            return Type.TypeFailure("wrong phase")
+        end
+        return nil
+    end,
+    luau = function()
+        return "string"
+    end,
+    format = function()
+        return "FailureSwapped"
+    end,
+})
+const swapped = Type.New<<Type.Schema<string>>>(SwappedKind, nil, {})
+Helper.expectError(function()
+    swapped:check("type")
+end, "kind 'FailureSwapped' method 'checkType' must return a type failure, but got a constraint failure")
+Helper.expectError(function()
+    swapped:check("constraint")
+end, "kind 'FailureSwapped' method 'checkConstraints' must return a constraint failure, but got a type failure")
+
+-- 메시지는 검사한 시점의 값을 말한다: 실패를 받은 뒤 배열을 고쳐도 빈 자리가 바뀌지 않는다
+const holed = { 1, nil, 3 } :: { any }
+const holeFailure = Type.Array(Type.Number()):check(holed) :: Type.Failure
+holed[2] = 2
+Helper.expectEqual(holeFailure:message(), "array must not have holes, but index 2 is missing")
+
 return true

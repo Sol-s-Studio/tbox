@@ -67,8 +67,10 @@ const function runtimeConstraintChecker(schema: TInstance<any>, value: any): Kin
             end)
         end
         if not matched then
+            -- Name 은 바뀔 수 있으므로 검사한 시점의 이름을 담는다 (message() 는 나중에 불릴 수 있다)
+            const name = value.Name
             return Kind.ConstraintFailure(function()
-                return `instance name '{value.Name}' does not match pattern '{namePattern}'`
+                return `instance name '{name}' does not match pattern '{namePattern}'`
             end)
         end
     end
