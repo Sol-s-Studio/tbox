@@ -81,6 +81,8 @@ pesde install     # 저장소 루트에서. 워크스페이스 전체(모든 pac
   **반드시 저장소 루트에서 실행하세요.** stylua 는 현재 디렉터리의 설정 파일만 찾기 때문에, 패키지
   디렉터리 안에서 돌리면 에러 없이 기본 설정(탭, Lua 문법)으로 포매팅됩니다.
 - `.vscode/settings.json` (luau-lsp new solver 설정) 도 루트에서 워크스페이스 전체에 적용됩니다.
+  Claude 세션의 luau-lsp 플러그인은 `.claude/settings.json` 의 `LUAU_LSP_PLATFORM=roblox` 로 Roblox 정의를 싣습니다
+  (저장소 루트에 Rojo 프로젝트가 없어 자동 감지가 안 됨, 빠지면 Roblox 모듈에 `Unknown type 'Vector3'` 같은 거짓 진단).
 - **위험: 설정이 적용되지 않은 stylua 는 `f<<T>>(...)` 를 망가뜨립니다.** 루트의 `stylua.toml`
   (`syntax = "Luau"`)이 적용되면 명시적 타입 인자 호출은 그대로 보존됩니다. 설정 없이 돌면(패키지 폴더 안에서 실행 등)
   `<<`/`>>` 를 시프트 연산자로 읽어 인자 하나짜리 호출을 **exit code 0 으로 조용히**

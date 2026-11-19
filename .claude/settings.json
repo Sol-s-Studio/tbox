@@ -1,0 +1,8 @@
+{
+  "enabledPlugins": {
+    "luau-kb@qwreey-harness": true
+  },
+  "env": {
+    "LUAU_LSP_PLATFORM": "roblox"
+  }
+}
