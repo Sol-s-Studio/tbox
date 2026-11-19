@@ -32,9 +32,9 @@ Helper.expectEqual(exact:luau(), "Part")
 -- 주의: IsA/ClassName 을 사용한 클래스 판별은 runtimeTypeChecker 안에서
 -- typeof(value) == "Instance" 를 먼저 확인한 뒤에 이뤄진다. 목(mock) 테이블의 typeof 는 항상
 -- "table" 이라 이 분기는 standalone luau 에서 재현할 수 없다 (repo CLAUDE.md 참고).
--- nameMatch/requiredChildren 은 runtimeConstraintChecker 에 있고 typeof 를 보지 않으므로
+-- namePattern/requiredChildren 은 runtimeConstraintChecker 에 있고 typeof 를 보지 않으므로
 -- 여기서 직접 확인할 수 있다.
-const constrained = Type.Instance("BasePart", { nameMatch = "^Part%d+$", requiredChildren = { "Highlight" } })
+const constrained = Type.Instance("BasePart", { namePattern = "^Part%d+$", requiredChildren = { "Highlight" } })
 const isBasePart = function()
     return true
 end
@@ -63,22 +63,22 @@ end, "exactClassOnly requires an explicit className")
 -- exactClassOnly = false 는 기본 동작과 같으므로 클래스명 없이도 허용된다
 Helper.expectEqual(Type.Instance(nil, { exactClassOnly = false }):luau(), "Instance")
 
--- nameMatch 는 앵커 없는 Lua 패턴이다. ^/$ 를 붙이지 않으면 이름의 일부만 맞아도 통과한다
-const unanchored = Type.Instance("BasePart", { nameMatch = "Part" })
+-- namePattern 는 앵커 없는 Lua 패턴이다. ^/$ 를 붙이지 않으면 이름의 일부만 맞아도 통과한다
+const unanchored = Type.Instance("BasePart", { namePattern = "Part" })
 Helper.expectOk(unanchored:checkConstraints(mockInstance("Part", "SpawnPartX", isBasePart)))
 
 -- 잘못된 패턴은 검사 중에 예외로 터지는 대신 만드는 시점에 거부된다
 Helper.expectError(function()
-    Type.Instance("BasePart", { nameMatch = "[a" })
-end, "nameMatch is not a valid lua pattern: malformed pattern (missing ']')")
+    Type.Instance("BasePart", { namePattern = "[a" })
+end, "namePattern is not a valid lua pattern: malformed pattern (missing ']')")
 Helper.expectError(function()
-    Type.Instance("BasePart", { nameMatch = "%" })
-end, "nameMatch is not a valid lua pattern: malformed pattern (ends with '%')")
+    Type.Instance("BasePart", { namePattern = "%" })
+end, "namePattern is not a valid lua pattern: malformed pattern (ends with '%')")
 -- 빈 문자열에서는 앞의 'a' 에서 매칭이 멈춰 팩토리 확인을 빠져나가는 패턴도, 검사 때 예외 대신 실패로 보고된다
-const lateError = Type.Instance("BasePart", { nameMatch = "a[b" })
+const lateError = Type.Instance("BasePart", { namePattern = "a[b" })
 Helper.expectFail(
     lateError:checkConstraints(mockInstance("Part", "ab", isBasePart)),
-    "nameMatch is not a valid lua pattern: malformed pattern (missing ']')"
+    "namePattern is not a valid lua pattern: malformed pattern (missing ']')"
 )
 
 return true

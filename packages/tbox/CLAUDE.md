@@ -263,7 +263,7 @@ Roblox 타입을 다룰 때 알아야 할 것:
   `Type.Instance<<BasePart>>("BasePart")`, `Type.EnumItem<<Enum.Material>>(Enum.Material)`.
   런타임 판별에 필요한 정보(클래스명, Enum 객체)는 별도로 첫 인자로 넘깁니다.
 - `Instance` 의 클래스 판별(`IsA`/`ClassName`)과 `EnumItem` 의 `EnumType` 판별은 **타입 검사**에 있습니다.
-  유니온 분기 선택에 쓰여야 하기 때문입니다. `nameMatch`, `requiredChildren`, `allowedItems` 는 제약 검사입니다.
+  유니온 분기 선택에 쓰여야 하기 때문입니다. `namePattern`, `requiredChildren`, `allowedItems` 는 제약 검사입니다.
 - 시퀀스 타입의 `sortedKeypointsOnly` 는 기본 꺼짐입니다. 엔진이 생성 시점에 이미 강제하는 규칙이라
   명시적으로 켰을 때만 검사합니다.
 

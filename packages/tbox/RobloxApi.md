@@ -61,7 +61,7 @@
 | `dateTime.luau` | — | `minUnixTimestampMillis`, `maxUnixTimestampMillis`, `wholeSecondsOnly`, `robloxRangeOnly` |
 | `enum.luau` | — | — |
 | `enumItem.luau` | `enumType` | `allowedItems` |
-| `instance.luau` | `className` | `exactClassOnly`, `nameMatch`, `requiredChildren` |
+| `instance.luau` | `className` | `exactClassOnly`, `namePattern`, `requiredChildren` |
 | `numberRange.luau` | — | `min`, `max`, `minSpan`, `maxSpan`, `nonEmptyOnly` |
 | `numberSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `sortedKeypointsOnly` |
 | `numberSequenceKeypoint.luau` | — | `minTime`, `maxTime`, `minValue`, `maxValue`, `minEnvelope`, `maxEnvelope`, `zeroEnvelopeOnly` |
@@ -269,7 +269,7 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   - `requiredChildren` (구현됨) — **이름만** 봅니다 (`FindFirstChild(name)`). 이름이 같으면 클래스가 달라도
     통과합니다 (예: `Humanoid` 라는 이름의 Folder). 클래스까지 확인하려면 직접 검사하세요 (리뷰 B2-05)
   - `requiredAttributes`
-  - `nameMatch` (구현됨) — `value.Name` 에 대한 **앵커 없는 Lua 패턴**입니다 (`string.match` 그대로). `"Part"` 는
+  - `namePattern` (구현됨) — `value.Name` 에 대한 **앵커 없는 Lua 패턴**입니다 (`string.match` 그대로). `"Part"` 는
     `"SpawnPartX"` 도 통과시키므로 이름 전체를 맞추려면 `"^Part$"` 처럼 `^`/`$` 를 직접 붙여야 합니다. 잘못된 패턴은
     팩토리가 빈 문자열로 한 번 돌려 보고 에러를 냅니다. 이 확인은 매칭이 멈추는 지점까지만 패턴을 읽으므로
     (`"a[b"` 는 빠져나감) 남은 오류는 검사 시점에 예외 대신 실패로 보고됩니다

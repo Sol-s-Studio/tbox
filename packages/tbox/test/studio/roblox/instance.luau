@@ -51,7 +51,10 @@ Common.withInstances(function(make)
 
     -- 클래스 판별이 타입 검사에 있으므로 유니온 분기 선택에 쓰인다. 제약 검사도 선택된 분기의 것을 따른다.
     const partOrModel = Type.Union(
-        Type.Tuple(Type.Instance("BasePart", { nameMatch = "^Part%d+$" }), Type.Instance("Model", { nameMatch = "^M" }))
+        Type.Tuple(
+            Type.Instance("BasePart", { namePattern = "^Part%d+$" }),
+            Type.Instance("Model", { namePattern = "^M" })
+        )
     )
     Helper.expectOk(Common.check(partOrModel, part))
     Helper.expectOk(Common.check(partOrModel, model))
@@ -64,9 +67,9 @@ Common.withInstances(function(make)
     Helper.expectFail(Common.check(partOrModel, wedge), "instance name 'Wedge' does not match pattern '^Part%d+$'")
 end)
 
--- nameMatch / requiredChildren 을 실제 자식 트리로 확인한다
+-- namePattern / requiredChildren 을 실제 자식 트리로 확인한다
 Common.withInstances(function(make)
-    const constrained = Type.Instance("BasePart", { nameMatch = "^Part%d+$", requiredChildren = { "Highlight" } })
+    const constrained = Type.Instance("BasePart", { namePattern = "^Part%d+$", requiredChildren = { "Highlight" } })
 
     const withChild = make("Part", "Part1")
     make("Highlight", "Highlight", withChild)
