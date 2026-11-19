@@ -1,4 +1,4 @@
-# 구조화된 에러 경로 설계 (종이 설계, 2026-10-12) — 결정 전
+# 구조화된 에러 경로 설계 (종이 설계, 2026-10-12) — (b) 로 결정 (2026-11-19, 데스크 Q7)
 
 리뷰 문서 결정 11 의 "구조화 에러 경로"입니다. 실패의 모양은 공개 API 라서 나중에 바꾸면 breaking 이므로,
 구현 전에 안을 비교합니다. 아직 publish 전이라 지금이 바꾸기 가장 싼 시점입니다.
@@ -94,3 +94,37 @@ export type Failure = {
 - 테스트: `Helper.expectFail` 과 `failure()` 직접 호출부. 기대 문자열은 유지. 경로 단언 테스트 추가.
 - tbox_squish: 실패를 만들지 않으므로 영향 없음 (`checkType` 의 nil 여부만 본다).
 - 결정 9 의 크기 사전 검사도 같은 Failure 를 쓰게 된다.
+
+## 결정과 구현 사양 (2026-11-19)
+
+Q7 에서 (b) 와 위 "같이 정해야 할 것" 의 권장을 모두 골랐습니다: 키는 문자열·숫자 그대로, 그 밖의 Map 키는 `tostring`,
+Map 은 `target` 으로 키·값 구분, 값은 넣지 않음, 여러 실패 수집은 범위 밖.
+
+### 모양
+
+```luau
+export type Failure = {
+    read key: (string | number)?,     -- 이 단계가 내려간 자리. 잎, Optional 처럼 자리가 없는 감싸기는 nil
+    read target: ("key" | "value")?,  -- Map 단계에서만: 키 자체가 틀렸나, 그 키의 값이 틀렸나
+    read cause: Failure?,             -- 안쪽 실패. 잎이면 nil
+    read branches: { Failure }?,      -- Union: 분기 순서대로의 실패
+    read phase: ("type" | "constraint")?,  -- 아래 Q9
+    message: (self: any) -> string,   -- 지금과 글자 하나까지 같은 들여쓰기된 전체 메시지
+    path: (self: any) -> { string | number },  -- key 가 있는 단계만 바깥부터. Union 에서 멈춘다
+    leaf: (self: any) -> Failure,     -- cause 를 끝까지 따라간 실패 (Union 이면 Union 자신)
+}
+```
+
+- 만들기: 잎은 `fail(describe)`, 감싸기는 `failAt(key, cause, describe, target?)` (key 가 nil 이면 경로에 안 들어감),
+  Union 은 내부 전용 `failBranches(branches, describe)`. `describe` 는 문자열 또는 문자열을 돌려주는 함수다.
+  값을 끼워 넣는 메시지는 함수로 넘겨 성공 경로뿐 아니라 Union 의 정상 실패에서도 문자열을 만들지 않는다.
+- 렌더링: 감싸기 단계의 `describe` 는 자기 머리말 한 줄(`object property 'a' type check failed.`)만 만들고, `message()` 가
+  안쪽 메시지를 `Util.indent` 로 붙인다. Union 은 `branch i: <분기 메시지>` 를 줄마다 붙인다. 그래서 테스트의 기대 문자열은 그대로다.
+- 실패는 메타테이블(`message`/`path`/`leaf`)을 단 테이블이다. 판정은 `isFailure` (Kind 의 isSchema 와 같은 방식).
+- `Type.Kind` 의 반환값 확인은 "nil 또는 함수" 에서 "nil 또는 Failure" 로 바뀐다. 평범한 클로저를 돌려주면 그 자리에서 에러.
+- 비용: 지금은 실패마다 클로저 1개. 문자열 describe 면 테이블 1개, 함수 describe 면 테이블+클로저 2개다. 성공 경로는 0 그대로.
+
+### 남은 결정 (데스크)
+
+- Q9 `phase` 를 어디에 둘지.
+- Q10 사용자에게 공개할 생성 함수 이름.
