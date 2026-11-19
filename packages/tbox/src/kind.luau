@@ -15,7 +15,7 @@ export type Failure = () -> string
 export type Schema<T> = {
     read __inner: T,
     tag: string,
-    -- 예약: 명세·문서화 도구가 스키마를 참조 이름으로 쓰는 자리 ($id 처럼). tbox 는 검사에 쓰지 않는다
+    -- 예약: 명세, 문서화 도구가 스키마를 참조 이름으로 쓰는 자리 ($id 처럼). tbox 는 검사에 쓰지 않는다
     id: string?,
     title: string?,
     description: string?,
