@@ -81,14 +81,11 @@ pesde install     # 저장소 루트에서. 워크스페이스 전체(모든 pac
   **반드시 저장소 루트에서 실행하세요.** stylua 는 현재 디렉터리의 설정 파일만 찾기 때문에, 패키지
   디렉터리 안에서 돌리면 에러 없이 기본 설정(탭, Lua 문법)으로 포매팅됩니다.
 - `.vscode/settings.json` (luau-lsp new solver 설정) 도 루트에서 워크스페이스 전체에 적용됩니다.
-- **위험: 이 환경의 stylua(2.5.2, `syntax = "Luau"`)는 `f<<T>>(...)` 명시적 타입 인자 호출 문법을
-  모릅니다.** `<<`/`>>` 를 시프트 연산자로 오해해서, 뒤따르는 나머지 토큰이 우연히도 시프트 식으로
-  파싱 가능하면 **에러 없이 조용히** `f<<T>>(...)` 를 `f << T >> (...)` 로 잘못 재작성해버립니다
-  (예: `Type.Unsafe<<number>>({...})` → `Type.Unsafe << number >> {...}`, 의미가 완전히 깨짐).
-  파싱이 안 되는 경우에만(예: 인자가 여러 개인 함수 호출) 정상적으로 파싱 에러를 냅니다. 즉 **exit
-  code 0 도 안전을 보장하지 않습니다.** `f<<T>>` 를 쓰는 파일(현재 `src/` 전역, `test/schema/unsafe.luau`
-  등)에 stylua 를 돌린 뒤에는 diff 를 직접 확인해서 `<<`/`>>` 가 시프트 연산자로 바뀌지 않았는지
-  확인하세요. 이 문제 자체를 "고치려고" 코드 스타일(`f<<T>>` 문법)을 바꾸지 마세요.
+- **위험: 설정이 적용되지 않은 stylua 는 `f<<T>>(...)` 를 망가뜨립니다.** 루트의 `stylua.toml`
+  (`syntax = "Luau"`)이 적용되면 명시적 타입 인자 호출은 그대로 보존됩니다. 설정 없이 돌면(패키지 폴더 안에서 실행 등)
+  `<<`/`>>` 를 시프트 연산자로 읽어 인자 하나짜리 호출을 **exit code 0 으로 조용히**
+  `Type.Unsafe << number >> {...}` 처럼 바꾸고, 인자가 여럿이면 파싱 에러를 냅니다 (stylua 2.5.2).
+  그러니 반드시 루트에서 `mise run format` 으로 돌리세요. 이 문제를 "고치려고" `f<<T>>` 문법을 바꾸지 마세요.
 
 패키지별 타입 네이밍 규칙(`T` 접두사 등)이나 아키텍처는 해당 패키지의 `CLAUDE.md` 를 보세요.
 
@@ -138,13 +135,13 @@ luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
 - `lute`(1.0.0)는 `const` 를 파싱하므로 `fs`/`process` 가 필요한 도구 스크립트(`packages/tbox/scripts/*.luau`)는
   Lute 로 작성합니다. Lute 에는 전역 `loadstring` 이 없어서, 테스트는 소스 컴파일을 `Helper.loadChunk` 로
   거칩니다 (`@lute/luau` 로 대체).
-- **테스트 엔트리 파일을 `init.luau` 로 이름 짓지 마세요.** 이 저장소의 `luau` 빌드는 `init.luau` 를
-  디렉터리 인덱스 모듈로 특별 취급하는데, 엔트리 파일도 `init.luau` 라면 그 파일이 재귀적으로 require
-  하는 `src/init.luau` 와 이름이 겹쳐 `could not reset to requiring context (ambiguous)` 같은 오류를
-  일으킵니다. `test/run.luau` 처럼 다른 이름을 쓰세요.
+- **테스트 엔트리 파일을 `init.luau` 로 이름 짓지 마세요.** 위 require 경로 규칙대로 `test/init.luau` 는
+  `test/` 폴더 자체로 취급되어, 그 안의 상대 경로가 한 단계 위(패키지 루트) 기준이 됩니다. 다른 테스트 파일과 같은
+  `require("../src")` 가 `could not resolve child component "src"` 로 실패합니다.
+  `test/run.luau` 처럼 다른 이름을 쓰세요.
 - 패키지를 추가/수정하면 `test/schema/` 아래에 대응 파일을 추가/갱신하고 `test/run.luau` 의
-  require 목록에도 반영하세요 (`packages/tbox` 는 `test/luauBuild.luau` 의 `samples` 에도). require 대상은 항상 문자열 리터럴로 적습니다 (동적 경로도 같은
-  "ambiguous" 오류를 유발할 수 있습니다).
+  require 목록에도 반영하세요 (`packages/tbox` 는 `test/luauBuild.luau` 의 `samples` 에도). require 대상은 항상 문자열 리터럴로 적습니다 (동적 경로는
+  `could not reset to requiring context (ambiguous)` 같은 오류를 유발할 수 있습니다).
 
 ### 중요: 실행 환경은 Roblox 가 아닙니다
 

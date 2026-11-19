@@ -17,7 +17,9 @@
     `types.luau` 의 타입 함수와 new solver 의 상호작용에서 매 라운드 새 항목(A4-01, A5-01)이 나왔습니다. 이 계열은
     정적 회귀 테스트 기반(A2-05)을 먼저 만든 뒤 별도로 점검하는 편이 효율적이라 여기서 멈췄습니다.
 - 런타임으로 관찰 가능한 항목은 `luau` 0.734 스크래치 스크립트로 재현했고, 정적 타입 항목은
-  `luau-analyze --fflags=LuauDoNotExportBrokenTypeFunction=false` 로 확인했습니다. 주요 버그 일부는 리뷰어와 별개로
+  `luau-analyze --fflags=LuauDoNotExportBrokenTypeFunction=false` 로 확인했습니다 (2026-11-19 정정: 이 플래그는
+  `luau-analyze` 에서 효과가 없어 플래그 없이 돌린 것과 같습니다. 그 뒤 정적 항목 중 A4-01·A5-01 등은 `test/static` 에 들어가
+  `mise run analyze`(luau-lsp)가 매번 다시 확인합니다). 주요 버그 일부는 리뷰어와 별개로
   다시 재현했습니다 (표시 ✔). Studio 확인이 필요한 항목은 그렇게 표시했습니다.
 - 이미 의도된 것으로 문서화된 사항(Default/Never/Intersect 없음, 재귀는 기본 네임스페이스, 다중 실패 시 보고 순서,
   `TSchema.id` 미사용, `collect.luau` 스텁 등)은 제외했습니다.
@@ -458,11 +460,11 @@
 | TEST-01 삭제된 base/registry 테스트가 지키던 성질 | 확인 | `d6ee746` 메타 전파, 선택 메서드 오버라이드, nil 을 받는 사용자 Kind 의 컨테이너 연동 |
 | TEST-02 Union/Merge 메서드 단언 누락 | 확인 | `d6ee746` |
 | OPT-01 문서에 남은 옛 이름 | 확인 | `d6ee746` (루트 CLAUDE.md 는 `5ae6d5f` 에서 이미 수정) |
-| OPT-02 모르는 옵션이 조용히 무시됨 | 확인 (risk) | `d6ee746` 런타임에서 거부. 정적으로는 여전히 잡히지 않음 (`Types.Merge` 가 만드는 테이블 타입이 닫혀 있지 않음) — 남은 과제 |
+| OPT-02 모르는 옵션이 조용히 무시됨 | 확인 (risk) | `d6ee746` 런타임에서 거부. 정적으로는 잡을 수 없음: new solver 가 테이블 리터럴의 남는 키를 검사하지 않는다 (Merge 결과·교집합·직접 쓴 테이블 타입 모두, 2026-11-19 정정). 런타임 거부가 유일한 방어 |
 | TYPE-01 `New<<T>>` 의 T 미검증 | 기각 | Luau 에 제네릭 상한이 없음. 명시적 타입 인자의 한계 |
 | TYPE-02 `children()` 을 `{ Schema<unknown> }` 로 | 기각 (불가능) | 시도 결과 "Recursive type being used with different parameters" |
 | TYPE-03 `checkConstraints` 의 인자를 `T` 로 | 기각 | T 가 인자 위치에 들어가면 `Schema<T>` 의 공변성이 깨진다 (`Schema<number>` 를 `Schema<unknown>` 자리에 못 넘김) |
 | tbox_squish 대조 | 문제 없음 | — |
 
 런타임 결함(HOLE-01)이 하나 나왔고 나머지는 방어·테스트 보강입니다. 이식 자체의 동작 회귀는 발견되지 않았습니다.
-남은 과제: 옵션 테이블의 모르는 키를 정적으로도 잡기 (OPT-02).
+OPT-02 의 정적 검사는 위 이유로 불가능해 과제에서 뺍니다 (2026-11-19).
