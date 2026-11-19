@@ -102,8 +102,8 @@ export type function TObjectPropsFlatten(inner: type): type
     return types.newtable(propList)
 end
 
--- ({} & {}) | nil 상황에서 내부 & 조인을 Merge 하지 않으면
--- 문제가 발생합니다. 따라서 합쳐 문제를 해결합니다.
+-- 여러 테이블 타입을 테이블 하나로 합칩니다 (같은 키는 뒤의 것이 이깁니다). TMerge 의 Static 이 이 덮어쓰기에 기댑니다.
+-- 옵션 타입에도 쓰지만 거기서는 교집합(`A & B`)과 진단이 같습니다. `(A & B)?` 가 깨진다는 예전 이유는 재현되지 않습니다.
 export type function MergeInner(tupty: type): type
     if tupty:is("any") then
         return types.any

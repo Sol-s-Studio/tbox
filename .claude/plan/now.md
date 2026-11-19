@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 15단계(끝 1), 하는 중 S2 사실 정정 문서 반영
+description: 책상의 지금 계획 15단계(끝 2), 다음 S3 (A & B)? 실측
 status: active
 ---
 
@@ -9,7 +9,7 @@ status: active
 
 - [x] S1 인계 문서 검증
   주장 9건 실측. 1건(luau-lsp 1.70.1)은 미측정
-- [~] S2 사실 정정 문서 반영
+- [x] S2 사실 정정 문서 반영
   stylua 경고, fflag 확인 무효 표시, init.luau 원인, Merge 원인 (재현 완료분만)
 - [ ] S3 (A & B)? 실측
   MergeInner 를 빼고 analyze 해서 깨지는 꼴이 있는지 찾고, 없으면 문구를 좁힌다

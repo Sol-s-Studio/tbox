@@ -35,8 +35,8 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
   컨테이너 중첩, `test/luauBuild.luau` 는 모든 타입의 `luauBuild` 결과가 실제로 파싱되는지를 봅니다.
   **새 스키마 타입을 추가하면 `test/schema/` 에 대응 파일을 추가하고 `test/run.luau` 의 require 목록과
   `test/luauBuild.luau` 의 `samples` 에도 반영하세요** (samples 에 빠진 등록 타입이 있으면 실패합니다).
-- `test/run.luau` 를 `init.luau` 로 이름 짓지 마세요 — `src/init.luau` 와 이름이 겹쳐 require 가
-  `could not reset to requiring context (ambiguous)` 오류를 냅니다 (저장소 루트 CLAUDE.md 참고).
+- `test/run.luau` 를 `init.luau` 로 이름 짓지 마세요 — `test/init.luau` 안의 상대 경로는 패키지 루트 기준이 되어
+  `require("../src")` 가 실패합니다 (저장소 루트 CLAUDE.md 참고).
 - **정적 타입**은 `test/static/*.luau` 가 회귀 테스트입니다 (실행하지 않고 `mise run analyze` 가 luau-lsp 로 분석만 함).
   맞는 값과 틀린 값을 짝으로 쓰고, 타입 에러가 나야 하는 줄은 줄 끝에 `--! expect-error` 를 붙입니다. 표시한 줄에
   에러가 없거나 표시하지 않은 줄에 에러가 나면 실패합니다. src 는 에러가 하나도 없어야 합니다. 아직 고치지 않은
@@ -147,7 +147,8 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 - `Kind.Schema<T>` 의 `read __inner: T` — `Static<S>` 가 여기서 실제 Luau 타입을 꺼냅니다 (`read` 라서 공변).
 - `Types.NamedType<"Object">` = `{ __name: "Object" }` — 타입 함수가 스키마 종류를 판별할 때 씁니다
   (`TMerge` 가 병합 대상이 Object/Merge 인지 컴파일 타임에 검사).
-- `Types.Merge<A, B>` — 옵션 테이블 타입 합성용. Luau 교집합(`&`)이 `?` 와 섞이면 깨지는 문제를 우회합니다.
+- `Types.Merge<A, B>` — 테이블 타입을 하나로 합칩니다 (같은 키는 뒤가 이김). TMerge 의 Static 이 이 덮어쓰기에 기댑니다.
+  옵션 타입 합성에도 쓰지만 거기서는 교집합(`&`)과 진단이 같습니다 (`(A & B)?` 가 깨진다는 예전 설명은 재현되지 않음).
 - `Types.Tuple<T...>` / `Types.TupleType<T...>` — 가변 스키마 인자를 받는 통로.
   `TUnion`, `TMerge` 는 `Components...` 대신 `Tuple` 을 받습니다. new solver 가 pack 을 추론하면
   뒤따르는 인자(`options`)까지 오염되기 때문입니다. 그래서 사용부가 `Type.Union(Type.Tuple(a, b), opts)` 형태입니다.
