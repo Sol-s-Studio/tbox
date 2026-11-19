@@ -177,6 +177,16 @@ luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
 - 워크스페이스 간 실제 `require` 는 제자리에서 실행할 수 없어서(위 "알려진 이슈"), `tbox_squish` 의 `compile()` 과
   `squishCodecs` 는 `mise run test-squish`(링크를 풀어 복사한 임시 디렉터리에서 실행)로 검증합니다.
 
+## 작업 방식
+
+- 테스트를 쓰다 찾은 src 버그는 기록만 하지 말고 회귀 테스트와 함께 바로 고칩니다.
+- 끝난 항목마다 `mise run check` 를 통과시킨 뒤 main 에 따로 커밋합니다. push 는 하지 않습니다.
+- 물어볼 것은 작업 항목을 시작할 때 한 번에 묻고, 그 뒤로는 권장안으로 진행해서 끝에 보고합니다.
+- 서브에이전트는 동시에 3개까지, sonnet/opus 만, 아껴서 씁니다. 다른 모델 계열(agy, codex)은 qwreey-delegate 플러그인으로만 부르고
+  모든 주장을 직접 검증합니다.
+- 나중에 breaking change 를 부를 수 있는 기능(예: 스키마 hydration)은 종이 설계를 먼저 하고, 지금 모양을 정해야 하는 부분만
+  구현합니다. 나머지는 나중에 덧붙이는 로직으로 둡니다 (`docs/hydration-design.md` 가 그 예).
+
 ## 하지 말 것
 
 - `Default`, `Never`, `Intersect` 타입을 추가하지 마세요 (의도적으로 제외됨, 이유는

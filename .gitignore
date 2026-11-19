@@ -7,3 +7,6 @@ core.*
 roblox_packages/
 luau_packages/
 lune_packages/
+
+# Claude Code 가 만드는 worktree (git worktree, 에이전트 격리용)
+.claude/worktrees/
