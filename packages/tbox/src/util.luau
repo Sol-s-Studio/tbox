@@ -79,7 +79,7 @@ function module.describeKey(key: any): string
     return `{tostring(key)} ({typeof(key)})`
 end
 
--- 컨테이너 팩토리가 받은 값이 스키마인지 확인한다. 스키마가 아닌 값(숫자, Type.Tuple 같은 인자 묶음 등)은 만들 때는
+-- 컨테이너 팩토리가 받은 값이 스키마인지 확인한다. 스키마가 아닌 값(숫자, Type.Pack 같은 인자 묶음 등)은 만들 때는
 -- 통과했다가 검사할 때 "type schema 'nil' does not exist" 나 "attempt to index number" 같은 내부 에러로 터진다
 -- (agy adversary B-2, regress3 API-02). error level 3 은 팩토리를 부른 사용자 코드를 가리킨다.
 function module.checkSchema(name: string, value: any)

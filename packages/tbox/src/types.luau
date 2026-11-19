@@ -138,7 +138,7 @@ export type function MergeInner(tupty: type): type
 
     return tbl
 end
-export type Merge<T...> = MergeInner<TupleType<T...>>
+export type Merge<T...> = MergeInner<PackType<T...>>
 
 -- 타입 요소들을 받아 유니온으로 반환합니다
 export type function UnionInner(tupty: type): type
@@ -153,17 +153,17 @@ export type function UnionInner(tupty: type): type
     const head: { type } = tupty:parameters().head or {}
     return types.unionof(table.unpack(head))
 end
-export type Union<T...> = UnionInner<TupleType<T...>>
+export type Union<T...> = UnionInner<PackType<T...>>
 
--- 함수나 union 등에서 여러 타입을 받기 위한 tuple 구조
--- 내부에 타입을 TupleType 으로 보존하면서, 받은 런타임 인자를
+-- 함수나 union 등에서 여러 타입을 받기 위한 pack 구조 (Luau 타입 팩 T... 과 그 값을 table.pack 으로 함께 담습니다)
+-- 내부에 타입을 PackType 으로 보존하면서, 받은 런타임 인자를
 -- [number]: any 에 저장합니다.
-export type TupleType<Components...> = (Components...) -> ()
-export type Tuple<Components...> = { [number]: any, n: number, _tup: TupleType<Components...> }
-const function Tuple<Components...>(...: Components...): Tuple<Components...>
-    return table.pack<<any>>(...) :: Tuple<Components...>
+export type PackType<Components...> = (Components...) -> ()
+export type Pack<Components...> = { [number]: any, n: number, _tup: PackType<Components...> }
+const function Pack<Components...>(...: Components...): Pack<Components...>
+    return table.pack<<any>>(...) :: Pack<Components...>
 end
-export type function GetTupleType(tup: type): type
+export type function GetPackType(tup: type): type
     if tup:is("any") then
         return types.any
     end
@@ -173,15 +173,15 @@ export type function GetTupleType(tup: type): type
     end
     const inner = tup:readproperty(types.singleton("_tup"))
     if not inner then
-        print("GetTupleType: tup is not tuple")
+        print("GetPackType: tup is not a pack")
         return types.never
     end
     return inner
 end
 
--- TupleType 내부 요소를 Schema 라고 가정 후 __inner: T 를 얻어 새로운
--- TupleType<T...> 를 생성합니다
-export type function StaticTuple(tupty: type): type
+-- PackType 내부 요소를 Schema 라고 가정 후 __inner: T 를 얻어 새로운
+-- PackType<T...> 를 생성합니다
+export type function StaticPack(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
@@ -197,9 +197,9 @@ export type function StaticTuple(tupty: type): type
     return types.newfunction({ head = staticHead })
 end
 
--- TupleType 내부 요소를 Schema 라고 가정 후 __name: T 를 얻어 새로운
--- TupleType<T...> 를 생성합니다
-export type function StaticNameTuple(tupty: type): type
+-- PackType 내부 요소를 Schema 라고 가정 후 __name: T 를 얻어 새로운
+-- PackType<T...> 를 생성합니다
+export type function StaticNamePack(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
@@ -215,4 +215,4 @@ export type function StaticNameTuple(tupty: type): type
     return types.newfunction({ head = staticHead })
 end
 
-return { Tuple = Tuple }
+return { Pack = Pack }

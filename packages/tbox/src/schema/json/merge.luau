@@ -4,13 +4,13 @@ const Kind = require("../../kind")
 const Types = require("../../types")
 const Object = require("./object")
 
-export type TMerge<Tuple> =
+export type TMerge<Pack> =
     {
-        components: Tuple,
-        __check: CheckMergeable<Types.StaticNameTuple<Types.GetTupleType<Tuple>>>,
+        components: Pack,
+        __check: CheckMergeable<Types.StaticNamePack<Types.GetPackType<Pack>>>,
     }
     & Object.TObjectProps
-    & Kind.Schema<Types.MergeInner<Types.StaticTuple<Types.GetTupleType<Tuple>>>>
+    & Kind.Schema<Types.MergeInner<Types.StaticPack<Types.GetPackType<Pack>>>>
     & Types.NamedType<"Merge">
 export type TMergeOptions = Types.Merge<{}, Object.TObjectOptions, Kind.SchemaOptions>
 
@@ -63,13 +63,13 @@ const MergeKind = Kind.Kind("Merge", {
     children = objectMethods.children,
 }, { "allowUnknownProps" })
 
-const function Merge<Tuple>(tuple: Tuple, options: TMergeOptions?): TMerge<Tuple>
+const function Merge<Pack>(tuple: Pack, options: TMergeOptions?): TMerge<Pack>
     options = options or ({} :: TMergeOptions)
     -- 튜플이 아니거나 Object/Merge 가 아닌 멤버는 아래에서 props 를 순회하다 내부 에러로 터지므로 여기서 거부한다
     -- (정적으로는 CheckMergeable 이 막지만, 타입이 없는 코드에서도 같은 보장을 준다)
     const count = (tuple :: any).n
     if typeof(tuple) ~= "table" or typeof(count) ~= "number" then
-        error("merge members must be passed as Type.Tuple(...)", 2)
+        error("merge members must be passed as Type.Pack(...)", 2)
     end
     for index = 1, count do
         const member = (tuple :: any)[index]
@@ -79,14 +79,14 @@ const function Merge<Tuple>(tuple: Tuple, options: TMergeOptions?): TMerge<Tuple
     end
     const props: { [string]: Kind.Schema<any> } = {}
 
-    for idx = 1, (tuple :: Types.Tuple<Kind.Schema<any>>).n do
-        const mergeTarget: Kind.Schema<any> & Object.TObjectProps = (tuple :: Types.Tuple<Kind.Schema<any>>)[idx]
+    for idx = 1, (tuple :: Types.Pack<Kind.Schema<any>>).n do
+        const mergeTarget: Kind.Schema<any> & Object.TObjectProps = (tuple :: Types.Pack<Kind.Schema<any>>)[idx]
         for key, schema in mergeTarget.props do
             props[key] = schema
         end
     end
 
-    return Kind.New<<TMerge<Tuple>>>(MergeKind, options, {
+    return Kind.New<<TMerge<Pack>>>(MergeKind, options, {
         props = props,
         components = tuple,
         -- 구성 요소 Object 들의 allowUnknownProps 는 이어받지 않고 Merge 자신의 옵션만 따른다. 합친 결과가 모르는 필드를

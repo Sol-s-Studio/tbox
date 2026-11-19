@@ -28,14 +28,14 @@ const samples: { any } = {
     Type.Singleton(true :: true),
     Type.Singleton(false :: false),
     Type.Optional(Type.Number()),
-    Type.Union(Type.Tuple(Type.Number())),
-    Type.Union(Type.Tuple(Type.Number(), Type.String(), Type.Nil())),
+    Type.Union(Type.Pack(Type.Number())),
+    Type.Union(Type.Pack(Type.Number(), Type.String(), Type.Nil())),
     Type.Map(Type.String(), Type.Number()),
     Type.Map(Type.Singleton("key" :: "key"), Type.Number()),
     Type.Object({}),
     Type.Object({ a = Type.Number(), ["b c"] = Type.String(), ["and"] = Type.Boolean(), ['"\\\n'] = Type.Nil() }),
     Type.Array(Type.Number()),
-    Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), Type.Object({ ["not ident"] = Type.String() }))),
+    Type.Merge(Type.Pack(Type.Object({ a = Type.Number() }), Type.Object({ ["not ident"] = Type.String() }))),
     Type.Vector2(),
     Type.Vector3(),
     Type.CFrame(),
@@ -68,14 +68,14 @@ for _, schema in samples do
     if not schema:isNilable() then
         Helper.expectParsableType(Untyped.Array(schema):luau())
     end
-    Helper.expectParsableType(Untyped.Union(Untyped.Tuple(schema, schema)):luau())
+    Helper.expectParsableType(Untyped.Union(Untyped.Pack(schema, schema)):luau())
     Helper.expectParsableType(Untyped.Map(Type.String(), schema):luau())
     Helper.expectParsableType(Untyped.Object({ field = schema }):luau())
 end
 
 -- Type 이 공개하는 모든 내장 스키마 팩토리가 위 samples 에 적어도 한 번 나와야 한다 (내장 타입의 tag 는 팩토리 이름과 같다)
 -- Partial 은 새 종류가 아니라 Object 를 만드는 팩토리라 자기 tag 가 없다
-const notFactories = { Tuple = true, Kind = true, New = true, isSchema = true, Partial = true }
+const notFactories = { Pack = true, Kind = true, New = true, isSchema = true, Partial = true }
 for name in Type :: any do
     if not notFactories[name] then
         Helper.expectTrue(covered[name] == true, `test/luauBuild.luau has no sample for built-in schema '{name}'`)

@@ -57,13 +57,13 @@ const withOptions = Type.Object({ a = Type.Number() }, { allowUnknownProps = tru
 const _withOptionsOk: Type.Static<typeof(withOptions)> = { a = 1 }
 const _withOptionsBad: Type.Static<typeof(withOptions)> = { a = "x" } --! expect-error
 
--- Union/Merge 의 Tuple 은 마지막 인자를 괄호로 감싸야 Static 이 풀린다 (아래 "알려진 문제" A4-01 참고)
-const union = Type.Union(Type.Tuple(Type.Number(), (Type.String())))
+-- Union/Merge 의 Pack 은 마지막 인자를 괄호로 감싸야 Static 이 풀린다 (아래 "알려진 문제" A4-01 참고)
+const union = Type.Union(Type.Pack(Type.Number(), (Type.String())))
 const _unionNumber: Type.Static<typeof(union)> = 1
 const _unionString: Type.Static<typeof(union)> = "x"
 const _unionBad: Type.Static<typeof(union)> = true --! expect-error
 
-const merge = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), (Type.Object({ b = Type.String() }))))
+const merge = Type.Merge(Type.Pack(Type.Object({ a = Type.Number() }), (Type.Object({ b = Type.String() }))))
 const _mergeOk: Type.Static<typeof(merge)> = { a = 1, b = "x" }
 const _mergeBad: Type.Static<typeof(merge)> = { a = 1, b = 2 } --! expect-error
 
@@ -91,7 +91,7 @@ const _indexedBad: Type.Static<typeof(indexed)> = { a = "x" } --! expect-error
 
 -- 타입이 any 인 스키마도 Merge 에 넣을 수 있다 (Merge 의 정적 검사가 any 를 거부하면 안 된다, agy regress RISK-4)
 const dynamicObject: any = Type.Object({ b = Type.String() })
-const mergedDynamic = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), dynamicObject))
+const mergedDynamic = Type.Merge(Type.Pack(Type.Object({ a = Type.Number() }), dynamicObject))
 const _mergedDynamic: Type.Static<typeof(mergedDynamic)> = { a = 1 }
 
 -- Unsafe 는 정적 타입을 <<T>> 로 반드시 받는다. 생략하면 옵션 리터럴에서 타입 에러가 나는데, 생략한 Static 은 어차피
@@ -145,7 +145,7 @@ const _partialSome: PartialValue = { id = 1, note = "n" }
 const _partialBad: PartialValue = { id = "x" } --! expect-error
 const _sourceNeedsAll: Type.Static<typeof(partialSource)> = {} --! expect-error
 -- Partial 의 결과는 Object 이므로 Merge 의 멤버가 될 수 있다
-const partialMerged = Type.Merge(Type.Tuple(Type.Object({ key = Type.String() }), partialSchema))
+const partialMerged = Type.Merge(Type.Pack(Type.Object({ key = Type.String() }), partialSchema))
 type PartialMerged = Type.Static<typeof(partialMerged)>
 const _partialMergedOk: PartialMerged = { key = "k" }
 const _partialMergedFull: PartialMerged = { key = "k", id = 1 }
@@ -171,8 +171,8 @@ const _instanceBad: Type.Static<typeof(basePart)> = 1 --! expect-error
 -- 알려진 문제 -------------------------------------------------------------------------------------
 -- 아래는 아직 고치지 않은 정적 타입 결함이다 (docs/code-review-2026-10-05.md). 고치면 해당 줄이 실패한다.
 
--- A4-01: Tuple 의 마지막 인자가 함수 호출이면 Static 이 풀리지 않는다 (맞는 값도 에러)
-const unparenthesized = Type.Union(Type.Tuple(Type.Number(), Type.String())) --! expect-error
+-- A4-01: Pack 의 마지막 인자가 함수 호출이면 Static 이 풀리지 않는다 (맞는 값도 에러)
+const unparenthesized = Type.Union(Type.Pack(Type.Number(), Type.String())) --! expect-error
 const _unparenthesized: Type.Static<typeof(unparenthesized)> = 1 --! expect-error
 
 -- A5-01: Singleton 필드가 스키마 안에서 두 단계 이상 중첩되면, 타입을 붙인 지역 변수에 넣는 리터럴의 "buy" 가

@@ -48,11 +48,11 @@ Helper.expectOk(Type.Partial(Item, { allowUnknownProps = true }):check({ extra =
 Helper.expectEqual(Type.Partial(Item, { title = "patch" }).title, "patch")
 
 -- Merge 도 받고, 결과는 다시 Merge 의 멤버가 될 수 있다
-const merged = Type.Merge(Type.Tuple(Item, (Type.Object({ price = Type.Number() }))))
+const merged = Type.Merge(Type.Pack(Item, (Type.Object({ price = Type.Number() }))))
 const partialMerged = Type.Partial(merged)
 Helper.expectOk(partialMerged:check({ price = 1 }))
 Helper.expectFail(merged:check({ price = 1 }), "required object property 'id' is missing")
-const patch = Type.Merge(Type.Tuple(Type.Object({ key = Type.String() }), partial))
+const patch = Type.Merge(Type.Pack(Type.Object({ key = Type.String() }), partial))
 Helper.expectOk(patch:check({ key = "k" }))
 Helper.expectFail(patch:check({}), "required object property 'key' is missing")
 

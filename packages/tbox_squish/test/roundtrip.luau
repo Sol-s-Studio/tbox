@@ -97,7 +97,7 @@ expectRoundTrip(Type.Array(Item), { { id = 1, name = "a" }, { id = 2, name = "b"
 expectRoundTrip(Type.Partial(Item), { name = "sword" }, "partial")
 expectRoundTrip(Type.Partial(Item), {}, "empty partial")
 
-const Merged = Type.Merge(Type.Tuple(Item, (Type.Object({ price = Type.Number() }))))
+const Merged = Type.Merge(Type.Pack(Item, (Type.Object({ price = Type.Number() }))))
 expectRoundTrip(Merged, { id = 1, name = "a", price = 9.5 }, "merge")
 
 expectRoundTrip(Type.Map(Type.String(), Type.Number()), { a = 1, b = 2 }, "map")
@@ -109,13 +109,13 @@ expectRoundTrip(
 )
 
 -- ── Union ────────────────────────────────────────────────────────────────────────────────────────
-const StringOrNumber = Type.Union(Type.Tuple(Type.String(), (Type.Number())))
+const StringOrNumber = Type.Union(Type.Pack(Type.String(), (Type.Number())))
 expectRoundTrip(StringOrNumber, "text", "union first branch")
 expectRoundTrip(StringOrNumber, 42, "union second branch")
 
 -- 태그 필드로 구분되는 Object 분기. 분기는 tbox 의 타입 검사와 같은 규칙(첫 일치)으로 고른다
 const Event = Type.Union(
-    Type.Tuple(
+    Type.Pack(
         Type.Object({ kind = Type.Singleton("buy" :: "buy"), item = Type.String() }),
         (Type.Object({ kind = Type.Singleton("move" :: "move"), x = Type.Number(), y = Type.Number() }))
     )

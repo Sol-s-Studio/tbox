@@ -51,7 +51,7 @@ Common.withInstances(function(make)
 
     -- 클래스 판별이 타입 검사에 있으므로 유니온 분기 선택에 쓰인다. 제약 검사도 선택된 분기의 것을 따른다.
     const partOrModel = Type.Union(
-        Type.Tuple(
+        Type.Pack(
             Type.Instance("BasePart", { namePattern = "^Part%d+$" }),
             Type.Instance("Model", { namePattern = "^M" })
         )

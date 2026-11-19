@@ -178,7 +178,7 @@ const ObjectKind = Kind.Kind("Object", {
 -- 그대로 받는다. 스키마가 아닌 값을 넣으면 그 필드의 Static 이 never 가 되어 사용하는 쪽에서 드러난다.
 const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Props>
     options = options or ({} :: TObjectOptions)
-    -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Tuple 을 튜플 스키마로 오해해 넣은 경우) 검사할 때
+    -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Pack 을 튜플 스키마로 오해해 넣은 경우) 검사할 때
     -- "type schema 'nil' does not exist" 같은 내부 에러로 터지므로 만드는 시점에 알린다 (agy adversary B-2)
     if typeof(props) ~= "table" then
         error(`object props must be a table, but got {typeof(props)}`, 2)

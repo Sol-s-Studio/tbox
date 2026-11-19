@@ -40,7 +40,7 @@ const Enum = require("@self/schema/roblox/enum")
 const EnumItem = require("@self/schema/roblox/enumItem")
 
 export type Static<T> = Types.Static<T>
-export type Tuple<Components...> = Types.Tuple<Components...>
+export type Pack<Components...> = Types.Pack<Components...>
 
 -- 스키마 공통 타입과 사용자 정의 종류 (docs/api-normalization.md). 커스텀 타입은 Type.Kind 로 종류를 정의하고
 -- Type.New<<T>>(kind, options, data) 로 인스턴스를 만든다. 등록 절차가 없고 컨테이너 안에서도 그대로 동작한다
@@ -56,7 +56,7 @@ export type TStringOptions = String.TStringOptions
 export type TObject<Props> = Object.TObject<Props>
 export type TObjectOptions = Object.TObjectOptions
 export type TObjectProps = Object.TObjectProps
-export type TMerge<Tuple> = Merge.TMerge<Tuple>
+export type TMerge<Pack> = Merge.TMerge<Pack>
 export type TMergeOptions = Merge.TMergeOptions
 export type TPartial<Schema> = Partial.TPartial<Schema>
 export type TNumber = Number.TNumber
@@ -153,7 +153,7 @@ const Type = {
     Instance = Instance.factory,
     Enum = Enum.factory,
     EnumItem = EnumItem.factory,
-    Tuple = Types.Tuple,
+    Pack = Types.Pack,
     Kind = Kind.UserKind,
     New = Kind.New,
     isSchema = Kind.isSchema,

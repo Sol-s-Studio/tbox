@@ -27,9 +27,9 @@ Helper.expectEqual(Type.Array(Type.Array(Type.Number())):format(), "TArray<TArra
 
 -- 모든 union 멤버와 optional 내부는 괄호로 감싸므로, 중첩돼도 우선순위가 섞이지 않는다
 const unionOfUnions = Type.Union(
-    Type.Tuple(
-        Type.Union(Type.Tuple(Type.Number(), Type.String())),
-        Type.Optional(Type.Union(Type.Tuple(Type.Boolean(), Type.Nil())))
+    Type.Pack(
+        Type.Union(Type.Pack(Type.Number(), Type.String())),
+        Type.Optional(Type.Union(Type.Pack(Type.Boolean(), Type.Nil())))
     )
 )
 expectBuild(unionOfUnions, "((number) | (string)) | (((boolean) | (nil))?)")
@@ -41,7 +41,7 @@ const mapOfObjects = Type.Map(
     Type.String(),
     Type.Object({
         list = Type.Optional(Type.Array(Type.Number())),
-        nested = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() }), Type.Object({ b = Type.String() }))),
+        nested = Type.Merge(Type.Pack(Type.Object({ a = Type.Number() }), Type.Object({ b = Type.String() }))),
     })
 )
 expectBuild(mapOfObjects, "{ [string]: { list: ({number})?, nested: { a: number, b: string } } }")
@@ -69,7 +69,7 @@ expectBuild(Type.Array(Type.Object({})), "{{}}")
 
 -- 컨테이너마다 한 단계씩 들여쓰고, union 은 분기 메시지 전체를 한 단계 들여쓴다
 const listOfUnion = Type.Object({
-    list = Type.Array(Type.Union(Type.Tuple(Type.Number(), Type.Object({ x = Type.String() })))),
+    list = Type.Array(Type.Union(Type.Pack(Type.Number(), Type.Object({ x = Type.String() })))),
 })
 Helper.expectFail(
     listOfUnion:checkType({ list = { 1, { x = 5 } } }),
@@ -159,7 +159,7 @@ end
 local tagged: any = Type.Object({ kind = Tag("leaf") })
 for _ = 1, 12 do
     tagged = Type.Union(
-        Type.Tuple(Type.Object({ kind = Tag("a"), next = tagged }), (Type.Object({ kind = Tag("b"), next = tagged })))
+        Type.Pack(Type.Object({ kind = Tag("a"), next = tagged }), (Type.Object({ kind = Tag("b"), next = tagged })))
     )
 end
 local taggedValue: any = { kind = "leaf" }
@@ -200,19 +200,19 @@ Helper.expectFail(
 
 -- isNilable 은 Union/Optional 을 거쳐 전달되어, 해당 Object 필드를 필수가 아니게 만든다
 const nilableFields = Type.Object({
-    viaNil = Type.Union(Type.Tuple(Type.Number(), Type.Nil())),
-    viaOptional = Type.Union(Type.Tuple(Type.String(), Type.Optional(Type.Number()))),
+    viaNil = Type.Union(Type.Pack(Type.Number(), Type.Nil())),
+    viaOptional = Type.Union(Type.Pack(Type.String(), Type.Optional(Type.Number()))),
     viaAny = Type.Any(),
-    required = Type.Union(Type.Tuple(Type.Number(), Type.String())),
+    required = Type.Union(Type.Pack(Type.Number(), Type.String())),
 })
 Helper.expectOk(nilableFields:checkType({ required = 1 }))
 Helper.expectFail(nilableFields:checkType({}), "required object property 'required' is missing")
 
 -- Merge 로 합쳐도 필드의 nil 허용 여부는 유지된다
 const merged = Type.Merge(
-    Type.Tuple(
+    Type.Pack(
         Type.Object({ a = Type.Optional(Type.Number()) }),
-        Type.Merge(Type.Tuple(Type.Object({ b = Type.Number() })))
+        Type.Merge(Type.Pack(Type.Object({ b = Type.Number() })))
     )
 )
 Helper.expectOk(merged:checkType({ b = 1 }))
@@ -221,7 +221,7 @@ Helper.expectFail(merged:checkType({ a = 1 }), "required object property 'b' is 
 -- union 은 타입 검사만으로 분기를 고르고, 제약 검사는 고른 분기에만 한다.
 -- 첫 분기의 타입 검사가 통과하면, 제약 검사에서 실패하더라도 뒤 분기로 넘어가지 않는다
 -- (packages/tbox/CLAUDE.md "타입 검사와 제약 검사를 나눈 이유").
-const unionOfArrays = Type.Union(Type.Tuple(Type.Array(Type.Number({ max = 10 })), Type.Array(Type.String())))
+const unionOfArrays = Type.Union(Type.Pack(Type.Array(Type.Number({ max = 10 })), Type.Array(Type.String())))
 Helper.expectOk(unionOfArrays:checkConstraints({ "long string" }))
 Helper.expectFail(
     unionOfArrays:checkConstraints({ 100 }),
@@ -232,7 +232,7 @@ Helper.expectFail(
 -- 넣을 수 있다. (예전에는 모르는 필드를 제약에서 거부해서, 앞쪽 분기가 항상 선택된 뒤 제약에서 실패했다)
 const optionalA = Type.Object({ a = Type.Optional(Type.Number()) })
 const optionalB = Type.Object({ b = Type.Optional(Type.String()) })
-for _, union in { Type.Union(Type.Tuple(optionalA, optionalB)), Type.Union(Type.Tuple(optionalB, optionalA)) } do
+for _, union in { Type.Union(Type.Pack(optionalA, optionalB)), Type.Union(Type.Pack(optionalB, optionalA)) } do
     for _, value in { { a = 1 }, { b = "x" }, {} } do
         Helper.expectOk(union:checkType(value))
         Helper.expectOk(union:checkConstraints(value))
@@ -242,15 +242,15 @@ end
 
 -- 기반 객체와 그것을 확장한 Merge 를 한 Union 에 넣으면, 확장 필드가 있는 값은 Merge 분기로 간다
 const base = Type.Object({ kind = Type.String() })
-const extended = Type.Merge(Type.Tuple(base, Type.Object({ extra = Type.Number() })))
-const baseOrExtended = Type.Union(Type.Tuple(base, extended))
+const extended = Type.Merge(Type.Pack(base, Type.Object({ extra = Type.Number() })))
+const baseOrExtended = Type.Union(Type.Pack(base, extended))
 Helper.expectOk(baseOrExtended:checkType({ kind = "a", extra = 1 }))
 Helper.expectOk(baseOrExtended:checkConstraints({ kind = "a", extra = 1 }))
 Helper.expectOk(baseOrExtended:checkConstraints({ kind = "a" }))
 
 -- 확장된 객체를 상위 타입으로 받으려면 allowUnknownProps 를 켠다. 그러면 Union 에서는 다시 앞쪽이 이긴다
 const openBase = Type.Object({ kind = Type.String() }, { allowUnknownProps = true })
-const shadowed = Type.Union(Type.Tuple(openBase, extended))
+const shadowed = Type.Union(Type.Pack(openBase, extended))
 Helper.expectOk(shadowed:checkType({ kind = "a", extra = 1 }))
 
 return true

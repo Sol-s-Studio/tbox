@@ -55,7 +55,7 @@ Helper.expectOk(Common.check(restricted, Enum.Material:FromName("Wood")))
 Helper.expectOk(Common.check(restricted, Enum.Material:FromValue(Enum.Material.Plastic.Value)))
 
 -- 유니온에서 서로 다른 Enum 을 분기로 고를 수 있다
-const materialOrKey = Type.Union(Type.Tuple(Type.EnumItem(Enum.Material), Type.EnumItem(Enum.KeyCode)))
+const materialOrKey = Type.Union(Type.Pack(Type.EnumItem(Enum.Material), Type.EnumItem(Enum.KeyCode)))
 Helper.expectOk(Common.check(materialOrKey, Enum.Material.Plastic))
 Helper.expectOk(Common.check(materialOrKey, Enum.KeyCode.A))
 Helper.expectFail(

@@ -11,8 +11,8 @@ local Item = Type.Object({
     id = Type.Number({ min = 1, multipleOf = 1 }),
     name = Type.String({ minBytes = 1, maxBytes = 32 }),
     tags = Type.Optional(Type.Array(Type.String(), { maxItems = 8 })),
-    -- Union/Merge 는 Type.Tuple 로 멤버를 넘깁니다. 마지막 인자는 괄호로 감싸야 정적 타입이 풀립니다
-    kind = Type.Union(Type.Tuple(Type.Singleton("weapon" :: "weapon"), (Type.Singleton("armor" :: "armor")))),
+    -- Union/Merge 는 Type.Pack 로 멤버를 넘깁니다. 마지막 인자는 괄호로 감싸야 정적 타입이 풀립니다
+    kind = Type.Union(Type.Pack(Type.Singleton("weapon" :: "weapon"), (Type.Singleton("armor" :: "armor")))),
 })
 
 type Item = Type.Static<typeof(Item)>
@@ -62,7 +62,7 @@ local Material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = 
 - **빈 칸이 있는 인벤토리**: 배열은 구멍을 허용하지 않습니다 (`Array(Optional(X))` 는 만들 때 에러). 칸 번호를 키로 하는
   Map 을 쓰세요: `Type.Map(Type.Number({ min = 1, max = 10, multipleOf = 1 }), Item, { maxItems = 10 })`.
 - **일부 필드만 보내는 수정 요청(patch)**: `Type.Partial(Item)` 은 Object/Merge 의 모든 필드를 선택으로 바꾼 새 Object 를
-  만듭니다 (원본은 그대로). 꼭 필요한 필드와 합치려면 `Type.Merge(Type.Tuple(Type.Object({ id = ... }), (Type.Partial(Item))))`.
+  만듭니다 (원본은 그대로). 꼭 필요한 필드와 합치려면 `Type.Merge(Type.Pack(Type.Object({ id = ... }), (Type.Partial(Item))))`.
 - **숫자 고정값**: `Type.Singleton(1)` 은 런타임에 정확히 1 만 받지만, Luau 에 숫자 리터럴 타입이 없어 정적 타입은 `number` 입니다.
 
 ### 원격(RemoteEvent) 페이로드를 검증할 때

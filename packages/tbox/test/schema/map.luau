@@ -55,7 +55,7 @@ end, "minItems must not be greater than maxItems, but got minItems = 2 and maxIt
 
 -- 키 자체가 틀리면 어떤 키인지 메시지에 나온다 (예전에는 "map key type check failed." 뿐이라 찾을 수 없었다)
 const sideMap =
-    Type.Map(Type.Union(Type.Tuple(Type.Singleton("buy" :: "buy"), (Type.Singleton("sell" :: "sell")))), Type.Number())
+    Type.Map(Type.Union(Type.Pack(Type.Singleton("buy" :: "buy"), (Type.Singleton("sell" :: "sell")))), Type.Number())
 Helper.expectFail(
     sideMap:checkType({ other = 1 }),
     'map key "other" type check failed.\n  union value check failed. value did not match any of the union members.\n    branch 1: "buy" expected, but got "other"\n    branch 2: "sell" expected, but got "other"'

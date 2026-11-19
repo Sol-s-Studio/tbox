@@ -52,7 +52,7 @@ end, "tbox_squish: compile expects a tbox schema")
 
 -- 어느 분기에도 맞지 않는 값을 push 하면 에러를 낸다
 do
-    const codec = TboxSquish.compile(Type.Union(Type.Tuple(Type.String(), (Type.Number()))), codecs)
+    const codec = TboxSquish.compile(Type.Union(Type.Pack(Type.String(), (Type.Number()))), codecs)
     Helper.expectError(function()
         codec.push(Squish.cursor(), true :: any)
     end, "tbox_squish: value did not match any union branch")

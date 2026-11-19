@@ -77,7 +77,7 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
 src/
   init.luau      공개 모듈 Type (팩토리 + Kind/New/isSchema) + 공개 타입 재수출 (진입점)
   kind.luau      Schema<T> / Kind / New / isSchema — 스키마 종류와 공통 메서드
-  types.luau     타입 함수(type function) 유틸: Static, Merge, Union, Tuple ...
+  types.luau     타입 함수(type function) 유틸: Static, Merge, Union, Pack ...
   util.luau      식별자 검사, 문자열 이스케이프, 들여쓰기, 팩토리 옵션 검증
   collect.luau   미사용 (아이디어 메모만 있음)
   schema/        각 타입 정의 1파일 = 1종류
@@ -151,14 +151,14 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
   (`TMerge` 가 병합 대상이 Object/Merge 인지 컴파일 타임에 검사).
 - `Types.Merge<A, B>` — 테이블 타입을 하나로 합칩니다 (같은 키는 뒤가 이김). TMerge 의 Static 이 이 덮어쓰기에 기댑니다.
   옵션 타입 합성에도 쓰지만 거기서는 교집합(`&`)과 진단이 같습니다 (`(A & B)?` 가 깨진다는 예전 설명은 재현되지 않음).
-- `Types.Tuple<T...>` / `Types.TupleType<T...>` — 가변 스키마 인자를 받는 통로.
-  `TUnion`, `TMerge` 는 `Components...` 대신 `Tuple` 을 받습니다. new solver 가 pack 을 추론하면
-  뒤따르는 인자(`options`)까지 오염되기 때문입니다. 그래서 사용부가 `Type.Union(Type.Tuple(a, b), opts)` 형태입니다.
-- **알려진 정적 한계**: `Type.Tuple(...)` 의 마지막 인자가 함수 호출이면 Union/Merge 의 Static 이 풀리지 않으니
-  마지막 인자를 괄호로 감싸세요 (`Type.Tuple(a, (Type.String()))`, 리뷰 A4-01). Singleton 필드가 두 단계 이상
+- `Types.Pack<T...>` / `Types.PackType<T...>` — 가변 스키마 인자를 받는 통로.
+  `TUnion`, `TMerge` 는 `Components...` 대신 `Pack` 을 받습니다. new solver 가 pack 을 추론하면
+  뒤따르는 인자(`options`)까지 오염되기 때문입니다. 그래서 사용부가 `Type.Union(Type.Pack(a, b), opts)` 형태입니다.
+- **알려진 정적 한계**: `Type.Pack(...)` 의 마지막 인자가 함수 호출이면 Union/Merge 의 Static 이 풀리지 않으니
+  마지막 인자를 괄호로 감싸세요 (`Type.Pack(a, (Type.String()))`, 리뷰 A4-01). Singleton 필드가 두 단계 이상
   중첩된 스키마는 타입을 붙인 지역 변수의 리터럴이 넓혀져 에러가 나므로 `"buy" :: "buy"` 처럼 캐스트하세요 (A5-01).
   둘 다 `test/static/static.luau` 의 "알려진 문제" 에 고정돼 있습니다.
-- `GetTupleType`, `StaticTuple`, `StaticNameTuple`, `UnionInner`, `MergeInner`, `TObjectPropsFlatten`
+- `GetPackType`, `StaticPack`, `StaticNamePack`, `UnionInner`, `MergeInner`, `TObjectPropsFlatten`
   은 위 구조를 다루는 보조 타입 함수입니다.
 
 ## 새 스키마 타입 추가하기

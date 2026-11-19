@@ -117,7 +117,7 @@ Helper.expectError(function()
     broken({ checkType = returns("failed") }):is(1)
 end, "kind 'BrokenReturn' method 'checkType' must return nil or a function, but got string")
 Helper.expectError(function()
-    Type.Union(Type.Tuple(broken({ checkType = returns(false) }), (Type.String()))):check(true)
+    Type.Union(Type.Pack(broken({ checkType = returns(false) }), (Type.String()))):check(true)
 end, "kind 'BrokenReturn' method 'checkType' must return nil or a function, but got boolean")
 Helper.expectError(function()
     broken({ checkConstraints = returns(true) }):check(1)
@@ -167,7 +167,7 @@ for name, schema in
         Array = Type.Array(Type.Number(), { id = "i", title = "t", description = "d" }),
         Object = Type.Object({}, { id = "i", title = "t", description = "d" }),
         Optional = Type.Optional(Type.Number(), { id = "i", title = "t", description = "d" }),
-        Union = Type.Union(Type.Tuple(Type.Number(), (Type.String())), { id = "i", title = "t", description = "d" }),
+        Union = Type.Union(Type.Pack(Type.Number(), (Type.String())), { id = "i", title = "t", description = "d" }),
         Vector3 = Type.Vector3({ id = "i", title = "t", description = "d" }),
     } :: { [string]: any }
 do

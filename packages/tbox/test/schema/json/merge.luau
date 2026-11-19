@@ -3,7 +3,7 @@
 const Type = require("../../../src")
 const Helper = require("../../helper")
 
-const mergedObjectTest = Type.Merge(Type.Tuple(
+const mergedObjectTest = Type.Merge(Type.Pack(
     Type.Object({
         a = Type.Number({ notInf = true, notNan = true }),
     }),
@@ -11,7 +11,7 @@ const mergedObjectTest = Type.Merge(Type.Tuple(
         b = Type.Number({ max = 10 }),
     }),
     -- 중첩된 Merge 도 병합 대상이 될 수 있다
-    Type.Merge(Type.Tuple(Type.Object({
+    Type.Merge(Type.Pack(Type.Object({
         optional = Type.Optional(Type.Number()),
     })))
 ))
@@ -46,16 +46,16 @@ Helper.expectEqual(mergedObjectTest.components.n, 3)
 -- Merge 는 Object 의 메서드(Object.kind.methods)를 그대로 재사용한다. 그래서 필드 실패 메시지도 "object property" 다
 Helper.expectFail(mergedObjectTest:checkType({ a = 1, b = 1, extra = true }), "object property 'extra' is not allowed")
 
-const permissive = Type.Merge(Type.Tuple(Type.Object({ a = Type.Number() })), { allowUnknownProps = true })
+const permissive = Type.Merge(Type.Pack(Type.Object({ a = Type.Number() })), { allowUnknownProps = true })
 Helper.expectOk(permissive:checkType({ a = 1, extra = true }))
 Helper.expectOk(permissive:checkConstraints({ a = 1, extra = true }))
 
 -- 튜플이 아닌 입력이나 Object/Merge 가 아닌 멤버는 거부한다 (리뷰 A1-13)
 Helper.expectError(function()
     (Type.Merge :: any)({ Type.Object({}) })
-end, "merge members must be passed as Type.Tuple(...)")
+end, "merge members must be passed as Type.Pack(...)")
 Helper.expectError(function()
-    (Type.Merge :: any)(Type.Tuple(Type.Object({}), Type.String()))
+    (Type.Merge :: any)(Type.Pack(Type.Object({}), Type.String()))
 end, "merge member 2 must be an Object or Merge schema")
 
 -- 타입 에러 메시지는 Merge 자신의 format 으로 스키마를 보여준다 (예전에는 TObject<...> 로 표시됐다)
