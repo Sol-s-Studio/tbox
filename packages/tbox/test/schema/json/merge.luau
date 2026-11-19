@@ -32,7 +32,7 @@ Helper.expectFail(
 )
 
 Helper.expectEqual(tostring(mergedObjectTest), mergedObjectTest:format())
-Helper.expectTrue(not mergedObjectTest:canBeNil(), "merge cannot be nil")
+Helper.expectTrue(not mergedObjectTest:isNilable(), "merge cannot be nil")
 -- children 은 Object 와 같이 합쳐진 필드의 스키마다 (구성 요소 Object 들이 아니다): 실제로 검사되는 것이 합친 props
 -- 이기 때문이다. 구성 요소는 schema.components 에 남아 있고 format() 이 그것을 보여준다 (agy regress4 REG-01)
 const mergedChildren = {}

@@ -20,8 +20,8 @@ Helper.expectError(function()
     Type.Kind("", { checkType = noFailure, luau = text, format = text })
 end, "kind tag must be a non-empty string, but got ")
 Helper.expectError(function()
-    Type.Kind("Broken", { checkType = noFailure, luau = text, format = text, canBeNil = true } :: any)
-end, "kind 'Broken' method 'canBeNil' must be a function")
+    Type.Kind("Broken", { checkType = noFailure, luau = text, format = text, isNilable = true } :: any)
+end, "kind 'Broken' method 'isNilable' must be a function")
 -- 내장 tag 를 쓰면 tag 로 분기하는 쪽(tbox_squish 등)이 내장 타입으로 오해하므로 거부한다 (agy regress4 HOLE-06)
 Helper.expectError(function()
     Type.Kind("Number", { checkType = noFailure, luau = text, format = text })
@@ -39,7 +39,7 @@ Helper.expectTrue(Type.isSchema(plain), "kind instance should be a schema")
 Helper.expectOk(plain:check(1))
 Helper.expectOk(plain:checkConstraints(1))
 Helper.expectTrue(plain:is(1), "plain accepts anything")
-Helper.expectTrue(not plain:canBeNil(), "default canBeNil should be false")
+Helper.expectTrue(not plain:isNilable(), "default isNilable should be false")
 Helper.expectEqual(#plain:children(), 0)
 Helper.expectEqual(tostring(plain), "x")
 
@@ -75,7 +75,7 @@ const Custom = Type.Kind("Custom", {
     end,
     luau = text,
     format = text,
-    canBeNil = function()
+    isNilable = function()
         return true
     end,
     children = function(self)
@@ -85,7 +85,7 @@ const Custom = Type.Kind("Custom", {
 const custom = Type.New<<Type.Schema<any>>>(Custom, nil, { inner = inner })
 Helper.expectFail(custom:check("bad"), "custom constraint failed")
 Helper.expectTrue(not custom:is("bad"), "constraint failure should make is() false")
-Helper.expectTrue(custom:canBeNil(), "overridden canBeNil should be true")
+Helper.expectTrue(custom:isNilable(), "overridden isNilable should be true")
 Helper.expectEqual(custom:children()[1], inner)
 -- nil 을 받는 사용자 정의 종류는 내장 Optional 과 똑같이 취급된다: Object 에서는 선택 필드, Array 원소로는 거부
 Helper.expectOk(Type.Object({ field = custom }):check({}))
@@ -129,8 +129,8 @@ Helper.expectError(function()
     tostring(broken({ format = returns(1) }))
 end, "kind 'BrokenReturn' method 'format' must return a string, but got number")
 Helper.expectError(function()
-    broken({ canBeNil = returns(nil) }):canBeNil()
-end, "kind 'BrokenReturn' method 'canBeNil' must return a boolean, but got nil")
+    broken({ isNilable = returns(nil) }):isNilable()
+end, "kind 'BrokenReturn' method 'isNilable' must return a boolean, but got nil")
 Helper.expectError(function()
     broken({ children = returns(nil) }):children()
 end, "kind 'BrokenReturn' method 'children' must return a table, but got nil")

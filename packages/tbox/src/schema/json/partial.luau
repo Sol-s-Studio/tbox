@@ -49,7 +49,7 @@ const function Partial<Schema>(target: Schema, options: Object.TObjectOptions?):
     const props: { [string]: Kind.Schema<any> } = {}
     for key, prop in source.props do
         -- 이미 nil 을 받는 필드는 그대로 둔다 (다시 감싸면 `((T)?)?` 같은 타입 문자열이 된다)
-        props[key] = if prop:canBeNil() then prop else Optional.factory(prop)
+        props[key] = if prop:isNilable() then prop else Optional.factory(prop)
     end
     -- 모르는 필드를 허용할지는 원본을 따르되, options 로 바꿀 수 있다
     const merged: Object.TObjectOptions = if options then table.clone(options) else {}

@@ -75,10 +75,10 @@ const function inspectInner(schema: TUnion<any>): { Kind.Schema<any> }
     return innerSchemas
 end
 
-const function canBeNil(schema: TUnion<any>): boolean
+const function isNilable(schema: TUnion<any>): boolean
     for key = 1, schema.components.n do
         const inner = schema.components[key] :: Kind.Schema<any>
-        if inner:canBeNil() then
+        if inner:isNilable() then
             return true
         end
     end
@@ -90,7 +90,7 @@ const UnionKind = Kind.Kind("Union", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-    canBeNil = canBeNil,
+    isNilable = isNilable,
     children = inspectInner,
 }, {})
 

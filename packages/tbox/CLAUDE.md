@@ -103,7 +103,7 @@ src/
 | `checkConstraints(self, value)` | X | min/max/length 등 제약. **타입 검사를 이미 통과했다고 가정** |
 | `luau(self)` | O | 실제 Luau 타입 소스 문자열 (`"number"`, `"{ a: string }"`) |
 | `format(self)` | O | 디버깅용 표현 (`"TNumber"`, `"TArray<TString>"`). `__tostring` 으로도 쓰인다 |
-| `canBeNil(self)` | X | nil 을 허용하는가. `TObject` 가 필수 필드 여부를 판단할 때 사용 |
+| `isNilable(self)` | X | nil 을 허용하는가. `TObject` 가 필수 필드 여부를 판단할 때 사용 |
 | `children(self)` | X | 안쪽 스키마 목록 (없으면 빈 배열) |
 
 `check`(타입 → 제약)와 `is`(불리언) 는 Kind 가 모든 종류에 공통으로 붙입니다. `Type.Partial` 처럼 새 종류 없이 기존 종류의
@@ -113,7 +113,7 @@ src/
 
 - 메서드의 `self` 는 `any` 로 선언합니다 (자기 참조 시그니처가 new solver 에서 불일치를 놓치게 만듦).
 - **데이터 필드 이름이 메서드 이름과 겹치면 안 됩니다** — 인스턴스 필드가 `__index` 보다 먼저 보여 메서드를 가립니다.
-  `New` 가 거부합니다. 그래서 Number 의 옵션은 `format` 이 아니라 `encoding`, Unsafe 는 `canBeNil` 이 아니라 `nilable` 입니다.
+  `New` 가 거부합니다. 그래서 Number 의 옵션은 `format` 이 아니라 `encoding`, Unsafe 는 `isNilable` 이 아니라 `nilable` 입니다.
 - 스키마 판정은 `Kind.isSchema` (Kind 가 만든 메타테이블인지)로 합니다. `tag` 필드를 가진 아무 테이블은 스키마가 아닙니다.
   신뢰 경계는 아닙니다: 메타테이블을 일부러 흉내 내면(`__metatable`) 속일 수 있고, 그건 호출하는 코드의 버그입니다.
 - **인스턴스는 얼립니다** (`New` 가 `table.freeze`). 만든 뒤 필드를 바꾸거나 메서드를 가리는 필드를 대입할 수 없습니다.

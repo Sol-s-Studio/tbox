@@ -12,7 +12,7 @@ Helper.expectFail(
     "optional value is not nil, but its inner type check failed.\n  number expected, but got string"
 )
 
-Helper.expectTrue(schema:canBeNil(), "Optional should accept nil")
+Helper.expectTrue(schema:isNilable(), "Optional should accept nil")
 
 Helper.expectOk(schema:checkConstraints(nil))
 Helper.expectOk(schema:checkConstraints(5))

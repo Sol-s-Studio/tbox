@@ -4,7 +4,7 @@
 -- test/schema/* 는 각 타입을 1~2단계만 조합하므로, 여기서는 특히 다음을 본다.
 --   * luauBuild/format 결과가 깊이와 관계없이 올바른 괄호 구조를 가지고, 실제로 파싱되는지
 --   * 에러 메시지의 들여쓰기(Util.indent)가 단계마다 정확히 한 번씩 누적되는지
---   * nil 허용 여부(canBeNil)와 union 분기 선택이 중첩을 거쳐도 그대로 전달되는지
+--   * nil 허용 여부(isNilable)와 union 분기 선택이 중첩을 거쳐도 그대로 전달되는지
 
 const Helper = require("./helper")
 const Type = require("../src")
@@ -198,7 +198,7 @@ Helper.expectFail(
 -- nil 허용 여부와 union 분기 선택
 ----------------------------------------------------------------------------------------------------
 
--- canBeNil 은 Union/Optional 을 거쳐 전달되어, 해당 Object 필드를 필수가 아니게 만든다
+-- isNilable 은 Union/Optional 을 거쳐 전달되어, 해당 Object 필드를 필수가 아니게 만든다
 const nilableFields = Type.Object({
     viaNil = Type.Union(Type.Tuple(Type.Number(), Type.Nil())),
     viaOptional = Type.Union(Type.Tuple(Type.String(), Type.Optional(Type.Number()))),

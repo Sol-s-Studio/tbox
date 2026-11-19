@@ -65,7 +65,7 @@ for _, schema in samples do
     -- 어떤 스키마든 optional/array/union 안에 넣어도 파싱돼야 한다 (괄호 처리 확인)
     Helper.expectParsableType(Untyped.Optional(schema):luau())
     -- nil 을 허용하는 스키마는 배열 원소가 될 수 없다 (Array 팩토리가 거부한다)
-    if not schema:canBeNil() then
+    if not schema:isNilable() then
         Helper.expectParsableType(Untyped.Array(schema):luau())
     end
     Helper.expectParsableType(Untyped.Union(Untyped.Tuple(schema, schema)):luau())

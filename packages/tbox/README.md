@@ -36,7 +36,7 @@ print(Item:luau())
 ```
 
 - 모든 스키마는 같은 메서드를 가집니다: `check(v)` (타입 → 제약), `checkType(v)`, `checkConstraints(v)`, `is(v)` (불리언),
-  `luau()`, `format()` (`tostring(schema)` 도 같음), `canBeNil()`, `children()`.
+  `luau()`, `format()` (`tostring(schema)` 도 같음), `isNilable()`, `children()`.
 - **타입 검사**(`checkType`)는 "이 값이 이 타입인가"(Union 이 분기를 고를 때도 이것만 씁니다), **제약 검사**
   (`checkConstraints`)는 min/max/길이처럼 타입이 맞은 뒤에 보는 조건입니다. 제약 검사만 따로 부를 땐 타입 검사를 통과한
   값에만 돌리세요. 보통은 둘을 순서대로 도는 `check` 를 쓰면 됩니다.
@@ -96,7 +96,7 @@ local EvenKind = Type.Kind("Even", {
     format = function()
         return "TEven"
     end,
-    -- checkConstraints / canBeNil / children 은 선택 (기본: 제약 없음, nil 불가, 자식 없음)
+    -- checkConstraints / isNilable / children 은 선택 (기본: 제약 없음, nil 불가, 자식 없음)
 })
 
 local function Even(options: Type.SchemaOptions?): Type.Schema<number>

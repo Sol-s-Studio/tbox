@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 15단계(끝 8), 하는 중 S9 [이후] 구조화 에러 경로 결정·구현 (Q7)
+description: "책상의 지금 계획 18단계(끝 9), 하는 중 S9 개명: isNilable, namePattern, minBytes/maxBytes (Q13, Q15)"
 status: active
 ---
 
@@ -20,15 +20,21 @@ status: active
 - [x] S6 luau-kb 팩 켜기 (Q3)
 - [x] S7 .gitignore·메모리·세션 기록 (Q4~Q6)
 - [x] S8 인계 파일 삭제
-- [~] S9 [이후] 구조화 에러 경로 결정·구현 (Q7)
-  모든 스키마를 건드리는 breaking. D·F 가 기대는 모양
-- [ ] S10 [이후] agy 5차 리뷰
+- [~] S9 개명: isNilable, namePattern, minBytes/maxBytes (Q13, Q15)
+  기계적 치환, 각각 커밋
+- [ ] S10 id 를 예약 필드로 문서화 (Q14)
+- [ ] S11 구조화 에러 경로 구현 (Q7, Q12, Q16)
+  사양 확정 후 opus 서브에이전트
+- [ ] S12 Type.Tuple 개명 (Q11)
+  결정 대기
+- [ ] S13 [이후] agy 5차 리뷰
   에러 경로가 들어간 뒤, qwreey-delegate 로
-- [ ] S11 [이후] 크기 사전 검사 진입점 (결정 9)
+- [ ] S14 [이후] 크기 사전 검사 진입점 (결정 9)
   tbox_remote 와 함께 설계
-- [ ] S12 [이후] tbox_remote 구현
-- [ ] S13 [이후] Studio 실환경 스위트
+- [ ] S15 [이후] tbox_remote 구현
+- [ ] S16 [이후] Studio 실환경 스위트
   Studio 연결 필요
-- [ ] S14 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
-- [ ] S15 [기록만] OPT-02 정적 검사
-  새 솔버가 리터럴의 남는 키를 아예 안 봐서 불가로 보임. 리뷰 문서에 불가로 기록
+- [ ] S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
+  글자 수 제한(minChars) TODO 추가
+- [x] S18 [기록만] OPT-02 정적 검사
+  new solver 가 남는 키를 안 봐서 불가

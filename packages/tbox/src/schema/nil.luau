@@ -14,7 +14,7 @@ const function formatter(schema: TNil): string
     return "TNil"
 end
 
-const function canBeNil(_schema: TNil): boolean
+const function isNilable(_schema: TNil): boolean
     return true
 end
 
@@ -32,7 +32,7 @@ const NilKind = Kind.Kind("Nil", {
     checkType = runtimeTypeChecker,
     luau = luauBuilder,
     format = formatter,
-    canBeNil = canBeNil,
+    isNilable = isNilable,
 }, {})
 
 const function Nil(options: TNilOptions?): TNil

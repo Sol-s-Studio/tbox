@@ -18,7 +18,7 @@ const function formatter(schema: TOptional<any>): string
     return `TOptional<{schema.inner:format()}>`
 end
 
-const function canBeNil(_schema: TOptional<any>): boolean
+const function isNilable(_schema: TOptional<any>): boolean
     return true
 end
 
@@ -55,7 +55,7 @@ const OptionalKind = Kind.Kind("Optional", {
     checkConstraints = runtimeConstraintChecker,
     luau = luauBuilder,
     format = formatter,
-    canBeNil = canBeNil,
+    isNilable = isNilable,
     children = inspectInner,
 }, {})
 

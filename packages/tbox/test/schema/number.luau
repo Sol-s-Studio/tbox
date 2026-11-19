@@ -22,7 +22,7 @@ Helper.expectTrue(not schema:is(11), "11 should be rejected")
 Helper.expectEqual(schema:luau(), "number")
 Helper.expectEqual(schema:format(), "TNumber")
 Helper.expectEqual(tostring(schema), "TNumber")
-Helper.expectTrue(not schema:canBeNil(), "number cannot be nil")
+Helper.expectTrue(not schema:isNilable(), "number cannot be nil")
 Helper.expectEqual(#schema:children(), 0)
 -- tag 와 옵션은 여전히 평범한 데이터 필드다
 Helper.expectEqual(rawget(schema :: any, "tag"), "Number")

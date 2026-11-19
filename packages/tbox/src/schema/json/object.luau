@@ -118,7 +118,7 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
         const innerSchema = schema.props[key]
         const innerValue = rawget(value, key)
         if innerValue == nil then
-            if not innerSchema:canBeNil() then
+            if not innerSchema:isNilable() then
                 return function()
                     return `required object property '{Util.escapeLuauString(key)}' is missing`
                 end

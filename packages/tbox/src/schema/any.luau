@@ -14,7 +14,7 @@ const function formatter(schema: TAny): string
     return "TAny"
 end
 
-const function canBeNil(_schema: TAny): boolean
+const function isNilable(_schema: TAny): boolean
     return true
 end
 
@@ -26,7 +26,7 @@ const AnyKind = Kind.Kind("Any", {
     checkType = runtimeTypeChecker,
     luau = luauBuilder,
     format = formatter,
-    canBeNil = canBeNil,
+    isNilable = isNilable,
 }, {})
 
 const function Any(options: TAnyOptions?): TAny

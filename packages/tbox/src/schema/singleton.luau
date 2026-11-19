@@ -72,7 +72,7 @@ const SingletonKind = Kind.Kind("Singleton", {
 }, {})
 
 const function Singleton<ConstType>(singleton: ConstType, options: TSingletonOptions?): TSingleton<CheckIsSingleton<ConstType>>
-    -- nil 싱글톤은 Object 필드에서 만족시킬 수 없고(canBeNil 이 거짓) luauBuild 도 unknown 이 된다. NaN 은 자기 자신과도
+    -- nil 싱글톤은 Object 필드에서 만족시킬 수 없고(isNilable 이 거짓) luauBuild 도 unknown 이 된다. NaN 은 자기 자신과도
     -- 같지 않아 어떤 값과도 일치하지 않는다. 둘 다 의미 있는 스키마가 아니므로 만드는 시점에 거부한다 (리뷰 A1-12, A3-06)
     if singleton == nil then
         error("singleton value must not be nil. use Type.Nil() instead", 2)

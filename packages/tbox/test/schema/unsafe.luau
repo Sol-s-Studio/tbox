@@ -11,12 +11,12 @@ Helper.expectOk(schema:checkType(nil))
 Helper.expectEqual(schema:luau(), "number")
 Helper.expectEqual(schema:format(), "TUnsafe<number>")
 
--- luauType 을 생략하면 "unknown", canBeNil 은 false 가 기본값이다
+-- luauType 을 생략하면 "unknown", isNilable 은 false 가 기본값이다
 const bare = Type.Unsafe()
 Helper.expectEqual(bare:luau(), "unknown")
-Helper.expectTrue(not bare:canBeNil(), "canBeNil should default to false")
+Helper.expectTrue(not bare:isNilable(), "isNilable should default to false")
 
 const nilable = Type.Unsafe({ nilable = true })
-Helper.expectTrue(nilable:canBeNil(), "canBeNil should reflect the option")
+Helper.expectTrue(nilable:isNilable(), "isNilable should reflect the option")
 
 return true

@@ -77,6 +77,10 @@
 5. 이식 중 생긴 이름 (2026-10-07 사용자 확인): 메서드 이름과 겹치는 데이터 필드를 피하려고 Number `format` → `encoding`
    (`TNumberEncoding`, le/be 가 들어가는 바이너리 표현이라 인코딩), Unsafe `canBeNil` → `nilable`.
 
+6. 공개 API 네이밍 검토 뒤 (2026-11-19, 데스크 Q11~Q15, `.claude/audit/01-naming-api/summary.md`): `canBeNil()` → `isNilable()`
+   (Unsafe 옵션 `nilable` 과 어근 통일), Instance `nameMatch` → `namePattern`, String `minLength`/`maxLength` → `minBytes`/`maxBytes`
+   (바이트 단위라서; 글자 수 제한은 나중에 다른 이름으로), `Type.Tuple` → `Type.Pack`. `id` 는 명세·문서화 도구의 참조 이름용 예약 필드로 유지.
+
 ## 4-1. 결정 전 질문 (기록용)
 
 1. **검사 메서드 이름** — `check`(타입+제약) / `checkType` / `checkConstraints` / `is` 조합으로 갈지.

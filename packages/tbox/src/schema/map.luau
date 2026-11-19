@@ -110,7 +110,7 @@ const function Map<KeySchema, ValueSchema>(key: KeySchema, value: ValueSchema, o
     -- 테이블 키는 nil 일 수 없으므로 nil 을 허용하는 키 스키마는 의미가 없고, luauBuild 도 { [nil]: T } 같은 타입을 낸다
     Util.checkSchema("map key", key)
     Util.checkSchema("map value", value)
-    if (key :: any):canBeNil() then
+    if (key :: any):isNilable() then
         const shown = (key :: any):format()
         error(`map key schema must not accept nil, because table keys cannot be nil. got {shown}`, 2)
     end

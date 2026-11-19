@@ -31,7 +31,7 @@ export type Schema<T> = {
     -- 사람이 읽는 표현 (`"TArray<TString>"`). tostring(schema) 도 같은 값이다
     format: (self: any) -> string,
     -- nil 을 받는가. Object 가 필수 필드를 판단할 때 쓴다
-    canBeNil: (self: any) -> boolean,
+    isNilable: (self: any) -> boolean,
     -- 안쪽 스키마 목록. 없으면 빈 배열
     -- ({ Schema<unknown> } 로 쓰면 Luau 가 "recursive type being used with different parameters" 로 거부한다)
     children: (self: any) -> { any },
@@ -48,7 +48,7 @@ export type KindMethods = {
     checkConstraints: ((self: any, value: any) -> Failure?)?,
     luau: (self: any) -> string,
     format: (self: any) -> string,
-    canBeNil: ((self: any) -> boolean)?,
+    isNilable: ((self: any) -> boolean)?,
     children: ((self: any) -> { any })?,
 }
 export type Kind = {
@@ -67,7 +67,7 @@ const kindMetas: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- 인스턴스의 데이터 필드는 __index 보다 먼저 보이므로, 메서드와 같은 이름의 필드가 있으면 그 메서드를 가린다
 -- (예: Number 의 옛 옵션 format = "u8" 이 format() 을 가려 schema:format() 이 문자열을 호출하려다 터졌다)
-const METHOD_NAMES = { "check", "checkType", "checkConstraints", "is", "luau", "format", "canBeNil", "children" }
+const METHOD_NAMES = { "check", "checkType", "checkConstraints", "is", "luau", "format", "isNilable", "children" }
 
 const function noConstraint(): Failure?
     return nil
@@ -100,7 +100,7 @@ const function define(tag: string, methods: KindMethods, optionNames: { string }
         is = is,
         luau = methods.luau,
         format = methods.format,
-        canBeNil = methods.canBeNil or cannotBeNil,
+        isNilable = methods.isNilable or cannotBeNil,
         children = methods.children or noChildren,
     })
     const meta = table.freeze({
@@ -161,7 +161,7 @@ const function UserKind(tag: string, methods: KindMethods, optionNames: { string
             error(`kind '{tag}' requires method '{name}'`, 2)
         end
     end
-    for _, name in { "checkConstraints", "canBeNil", "children" } do
+    for _, name in { "checkConstraints", "isNilable", "children" } do
         const method = (methods :: any)[name]
         if method ~= nil and type(method) ~= "function" then
             error(`kind '{tag}' method '{name}' must be a function`, 2)
@@ -174,7 +174,9 @@ const function UserKind(tag: string, methods: KindMethods, optionNames: { string
             else nil,
         luau = checkedMethod(tag, "luau", methods.luau, "string", false),
         format = checkedMethod(tag, "format", methods.format, "string", false),
-        canBeNil = if methods.canBeNil then checkedMethod(tag, "canBeNil", methods.canBeNil, "boolean", false) else nil,
+        isNilable = if methods.isNilable
+            then checkedMethod(tag, "isNilable", methods.isNilable, "boolean", false)
+            else nil,
         children = if methods.children then checkedMethod(tag, "children", methods.children, "table", false) else nil,
     }, optionNames)
 end
