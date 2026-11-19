@@ -100,34 +100,41 @@ export type Failure = {
 Q7 에서 (b) 와 위 "같이 정해야 할 것" 의 권장을 모두 골랐습니다: 키는 문자열·숫자 그대로, 그 밖의 Map 키는 `tostring`,
 Map 은 `target` 으로 키·값 구분, 값은 넣지 않음, 여러 실패 수집은 범위 밖.
 
-### 모양
+### 모양 (Q12, Q16 반영)
 
 ```luau
+export type Phase = "type" | "constraint"
 export type Failure = {
     read key: (string | number)?,     -- 이 단계가 내려간 자리. 잎, Optional 처럼 자리가 없는 감싸기는 nil
     read target: ("key" | "value")?,  -- Map 단계에서만: 키 자체가 틀렸나, 그 키의 값이 틀렸나
     read cause: Failure?,             -- 안쪽 실패. 잎이면 nil
-    read branches: { Failure }?,      -- Union: 분기 순서대로의 실패
-    read phase: ("type" | "constraint")?,  -- 아래 Q9
+    read branches: { Failure }?,      -- Union 타입 실패: 분기 순서대로의 실패
+    read phase: Phase,                -- 모든 노드에 있다. 잎은 만들 때 정하고, 감싸기는 cause 의 것을 물려받는다
     message: (self: any) -> string,   -- 지금과 글자 하나까지 같은 들여쓰기된 전체 메시지
-    path: (self: any) -> { string | number },  -- key 가 있는 단계만 바깥부터. Union 에서 멈춘다
-    leaf: (self: any) -> Failure,     -- cause 를 끝까지 따라간 실패 (Union 이면 Union 자신)
+    path: (self: any) -> { string | number },  -- key 가 있는 단계만 바깥부터. Union 타입 실패에서 멈춘다
+    leaf: (self: any) -> Failure,     -- cause 를 끝까지 따라간 실패 (Union 타입 실패면 그 노드 자신)
 }
 ```
 
-- 만들기: 잎은 `fail(describe)`, 감싸기는 `failAt(key, cause, describe, target?)` (key 가 nil 이면 경로에 안 들어감),
-  Union 은 내부 전용 `failBranches(branches, describe)`. `describe` 는 문자열 또는 문자열을 돌려주는 함수다.
-  값을 끼워 넣는 메시지는 함수로 넘겨 성공 경로뿐 아니라 Union 의 정상 실패에서도 문자열을 만들지 않는다.
+- 만들기 (공개, `Type.*` 와 `Kind.*` 같은 이름):
+  - `TypeFailure(describe)` / `ConstraintFailure(describe)`: 잎. phase 가 이름으로 정해진다.
+  - `WrapFailure(key, cause, describe, target?)`: 감싸기. phase 는 `cause.phase`. key 가 nil 이면 경로에 안 들어간다.
+  - `isFailure(v)`: 판정 (isSchema 와 같은 메타테이블 방식).
+  - Union 의 분기 실패 묶음은 내부 전용 생성자로 만든다 (phase "type").
+  - `describe` 는 문자열 또는 문자열을 돌려주는 함수다. 값을 끼워 넣는 메시지는 함수로 넘겨, 성공 경로뿐 아니라 Union 의 정상
+    실패에서도 문자열을 만들지 않는다.
+- 실패는 얼린다 (만든 뒤 바뀌지 않으므로 공유해도 안전).
+- Map 의 키가 문자열·숫자가 아니면 `key` 에 `tostring(key)` 를 넣는다. 값은 어떤 필드에도 넣지 않는다.
 - 렌더링: 감싸기 단계의 `describe` 는 자기 머리말 한 줄(`object property 'a' type check failed.`)만 만들고, `message()` 가
   안쪽 메시지를 `Util.indent` 로 붙인다. Union 은 `branch i: <분기 메시지>` 를 줄마다 붙인다. 그래서 테스트의 기대 문자열은 그대로다.
 - Union 의 경로 규칙: 타입 실패는 "어느 분기도 안 맞음"이라 Union 노드가 `branches` 를 들고 `path()` 가 거기서 멈춘다.
   제약 실패는 타입 검사로 분기가 이미 정해졌으므로 Union 노드 없이 그 분기의 실패를 그대로 돌려주고, 경로가 분기 안으로 이어진다
   (지금 `union.luau` 의 제약 검사와 같은 동작).
-- 실패는 메타테이블(`message`/`path`/`leaf`)을 단 테이블이다. 판정은 `isFailure` (Kind 의 isSchema 와 같은 방식).
 - `Type.Kind` 의 반환값 확인은 "nil 또는 함수" 에서 "nil 또는 Failure" 로 바뀐다. 평범한 클로저를 돌려주면 그 자리에서 에러.
 - 비용: 지금은 실패마다 클로저 1개. 문자열 describe 면 테이블 1개, 함수 describe 면 테이블+클로저 2개다. 성공 경로는 0 그대로.
 
-### 남은 결정 (데스크)
+### 결정 경위
 
-- Q9 `phase` 를 어디에 둘지. 첫 답(root 에만)은 비균질이라 재검토 중: 권장은 잎이 만들 때 갖고 감싸기가 물려받는 안.
-- Q10 사용자에게 공개할 생성 함수 이름. `Failure`/`FailureAt`/`isFailure` 로 답했고, 공개 API 전체 네이밍을 세 모델 계열에 검토받는 중.
+- Q9: 처음엔 `check()` 가 돌려준 맨 바깥에만 두기로 했다가, 같은 Failure 타입이 위치에 따라 phase 가 있고 없는 비균질 재귀라 Q16 에서
+  "잎이 갖고 감싸기가 물려받음" 으로 바꿨다. 트리 안 phase 가 같은 건 내장 종류의 관례일 뿐이고 사용자 Kind 에선 섞일 수 있다.
+- Q10 → Q12: 세 모델 계열 네이밍 검토(`.claude/audit/01-naming-api/summary.md`) 뒤 `TypeFailure`/`ConstraintFailure`/`WrapFailure`.
