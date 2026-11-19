@@ -120,11 +120,14 @@ export type Failure = {
   값을 끼워 넣는 메시지는 함수로 넘겨 성공 경로뿐 아니라 Union 의 정상 실패에서도 문자열을 만들지 않는다.
 - 렌더링: 감싸기 단계의 `describe` 는 자기 머리말 한 줄(`object property 'a' type check failed.`)만 만들고, `message()` 가
   안쪽 메시지를 `Util.indent` 로 붙인다. Union 은 `branch i: <분기 메시지>` 를 줄마다 붙인다. 그래서 테스트의 기대 문자열은 그대로다.
+- Union 의 경로 규칙: 타입 실패는 "어느 분기도 안 맞음"이라 Union 노드가 `branches` 를 들고 `path()` 가 거기서 멈춘다.
+  제약 실패는 타입 검사로 분기가 이미 정해졌으므로 Union 노드 없이 그 분기의 실패를 그대로 돌려주고, 경로가 분기 안으로 이어진다
+  (지금 `union.luau` 의 제약 검사와 같은 동작).
 - 실패는 메타테이블(`message`/`path`/`leaf`)을 단 테이블이다. 판정은 `isFailure` (Kind 의 isSchema 와 같은 방식).
 - `Type.Kind` 의 반환값 확인은 "nil 또는 함수" 에서 "nil 또는 Failure" 로 바뀐다. 평범한 클로저를 돌려주면 그 자리에서 에러.
 - 비용: 지금은 실패마다 클로저 1개. 문자열 describe 면 테이블 1개, 함수 describe 면 테이블+클로저 2개다. 성공 경로는 0 그대로.
 
 ### 남은 결정 (데스크)
 
-- Q9 `phase` 를 어디에 둘지.
-- Q10 사용자에게 공개할 생성 함수 이름.
+- Q9 `phase` 를 어디에 둘지. 첫 답(root 에만)은 비균질이라 재검토 중: 권장은 잎이 만들 때 갖고 감싸기가 물려받는 안.
+- Q10 사용자에게 공개할 생성 함수 이름. `Failure`/`FailureAt`/`isFailure` 로 답했고, 공개 API 전체 네이밍을 세 모델 계열에 검토받는 중.
