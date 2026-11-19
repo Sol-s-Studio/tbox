@@ -19,35 +19,33 @@ const function formatter(_schema: TColorSequenceKeypoint): string
     return "TColorSequenceKeypoint"
 end
 
-const function runtimeTypeChecker(_schema: TColorSequenceKeypoint, value: any): (() -> string)?
+const function runtimeTypeChecker(_schema: TColorSequenceKeypoint, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "ColorSequenceKeypoint" then
-        return function()
+        return Kind.TypeFailure(function()
             return `ColorSequenceKeypoint expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TColorSequenceKeypoint, value: ColorSequenceKeypoint): (() -> string)?
+const function runtimeConstraintChecker(schema: TColorSequenceKeypoint, value: ColorSequenceKeypoint): Kind.Failure?
     -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 경계를 지정했다면 NaN 은 그 범위
     -- 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책)
     if (schema.minTime or schema.maxTime) and value.Time ~= value.Time then
-        return function()
-            return `time must not be nan`
-        end
+        return Kind.ConstraintFailure("time must not be nan")
     end
 
     if schema.maxTime and value.Time > Util.toFloat32(schema.maxTime) then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `time too big. maximum allowed time is {schema.maxTime}`
-        end
+        end)
     end
 
     if schema.minTime and value.Time < Util.toFloat32(schema.minTime) then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `time too small. minimum allowed time is {schema.minTime}`
-        end
+        end)
     end
 
     return nil

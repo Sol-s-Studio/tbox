@@ -21,36 +21,34 @@ const function formatter(schema: TString): string
     return "TString"
 end
 
-const function runtimeTypeChecker(schema: TString, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TString, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "string" then
-        return function()
+        return Kind.TypeFailure(function()
             return `string expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TString, value: string): (() -> string)?
+const function runtimeConstraintChecker(schema: TString, value: string): Kind.Failure?
     const len = #value
     -- 길이는 바이트 단위(#)다. Roblox 의 문자열 제한(DataStore, 원격 등)도 바이트 기준이라 그대로 두고, 메시지에
     -- "characters" 라고 쓰던 것을 바로잡는다 — 한글 한 글자는 3바이트라 글자 수와 다르다 (리뷰 A1-07)
     if schema.maxBytes and len > schema.maxBytes then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `string too long. maximum allowed length is {schema.maxBytes} bytes`
-        end
+        end)
     end
     if schema.minBytes and len < schema.minBytes then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `string too short. minimum allowed length is {schema.minBytes} bytes`
-        end
+        end)
     end
     if schema.validUtf8Only then
         const utf8Len = utf8.len(value)
         if utf8Len == nil then
-            return function()
-                return `invalid UTF-8 string`
-            end
+            return Kind.ConstraintFailure("invalid UTF-8 string")
         end
     end
     return nil

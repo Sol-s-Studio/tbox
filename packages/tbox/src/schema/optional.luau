@@ -22,7 +22,7 @@ const function isNilable(_schema: TOptional<any>): boolean
     return true
 end
 
-const function runtimeTypeChecker(schema: TOptional<any>, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TOptional<any>, value: any): Kind.Failure?
     if value == nil then
         return nil
     end
@@ -32,14 +32,11 @@ const function runtimeTypeChecker(schema: TOptional<any>, value: any): (() -> st
         return nil
     end
 
-    return function()
-        return `optional value is not nil, but its inner type check failed.\n{Util.indent(
-            (innerCheck :: Kind.Failure)()
-        )}`
-    end
+    -- 자리가 없는 감싸기라 key 는 nil 이다 (경로에 단계를 더하지 않는다)
+    return Kind.WrapFailure(nil, innerCheck, "optional value is not nil, but its inner type check failed.")
 end
 
-const function runtimeConstraintChecker(schema: TOptional<any>, value: any): (() -> string)?
+const function runtimeConstraintChecker(schema: TOptional<any>, value: any): Kind.Failure?
     if value == nil then
         return nil
     end

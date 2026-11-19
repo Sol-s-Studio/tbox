@@ -26,7 +26,7 @@ const function expectRoundTrip(schema: any, value: any, label: string)
     -- 왕복시키는 값은 스키마를 만족해야 한다 (tbox_squish 는 검증하지 않으므로 테스트가 대신 확인)
     const failure = schema:check(value)
     if failure then
-        error(`{label}: test value does not satisfy the schema: {failure()}`, 2)
+        error(`{label}: test value does not satisfy the schema: {failure:message()}`, 2)
     end
     const result = roundTrip(schema, value)
     Helper.expectEqual(result, value, label)

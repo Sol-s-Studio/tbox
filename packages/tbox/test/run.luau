@@ -14,6 +14,9 @@ require("./util")
 print("[test] Kind")
 require("./kind")
 
+print("[test] Failure")
+require("./failure")
+
 print("[test] Any")
 require("./schema/any")
 

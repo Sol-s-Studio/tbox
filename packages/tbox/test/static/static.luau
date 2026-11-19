@@ -110,13 +110,33 @@ const _notASchema: Type.Schema<unknown> = 1 --! expect-error
 -- 메서드 호출의 타입
 const methodSchema = Type.Number()
 const _failure: Type.Failure? = methodSchema:check(1)
+const _checkTypeFailure: Type.Failure? = methodSchema:checkType(1)
+const _notAClosure: (() -> string)? = methodSchema:check(1) --! expect-error
+
+-- 검사 실패: 공개 생성자와 필드, 메서드의 타입
+const leafFailure: Type.Failure = Type.TypeFailure("x")
+const _lazyFailure: Type.Failure = Type.ConstraintFailure(function()
+    return "x"
+end)
+const _badDescribe = Type.TypeFailure(1) --! expect-error
+const wrappedFailure: Type.Failure = Type.WrapFailure("a", leafFailure, "a.", "value")
+const _badTarget = Type.WrapFailure("a", leafFailure, "a.", "index") --! expect-error
+const _phase: Type.Phase = wrappedFailure.phase
+const _badPhase: Type.Phase = "other" --! expect-error
+const _message: string = wrappedFailure:message()
+const _path: { string | number } = wrappedFailure:path()
+const _leaf: Type.Failure = wrappedFailure:leaf()
+const _isFailure: boolean = Type.isFailure(wrappedFailure)
 const _isResult: boolean = methodSchema:is(1)
 const _luauText: string = methodSchema:luau()
 const _badLuauText: number = methodSchema:luau() --! expect-error
 
 -- 사용자 정의 종류: 등록 없이 정적 타입을 갖고, 컨테이너 안에서도 Static 이 풀린다
 const EvenKind = Type.Kind("StaticEven", {
-    checkType = function(_self, _value)
+    checkType = function(_self, value)
+        if value % 2 ~= 0 then
+            return Type.TypeFailure("even number expected")
+        end
         return nil
     end,
     luau = function()

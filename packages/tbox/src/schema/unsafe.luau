@@ -18,7 +18,7 @@ const function isNilable(schema: TUnsafe<any>): boolean
     return schema.nilable
 end
 
-const function runtimeTypeChecker(schema: TUnsafe<any>, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TUnsafe<any>, value: any): Kind.Failure?
     return nil
 end
 

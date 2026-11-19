@@ -27,35 +27,29 @@ const function formatter(schema: TVector): string
     return "TVector"
 end
 
-const function runtimeTypeChecker(schema: TVector, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TVector, value: any): Kind.Failure?
     const ty = typeof(value)
 
     -- Roblox 에서는 네이티브 vector 가 곧 Vector3 이라 typeof(vector.create(...)) 가 "Vector3" 이다
     -- (Studio 에서 확인, RobloxApi.md 4절). 같은 값이므로 둘 다 받는다. standalone luau 에서는 "vector" 다.
     if ty ~= "vector" and ty ~= "Vector3" then
-        return function()
+        return Kind.TypeFailure(function()
             return `vector expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> string)?
+const function runtimeConstraintChecker(schema: TVector, value: vector): Kind.Failure?
     -- 성분에 NaN 이 있으면 magnitude 비교와 성분 비교가 모두 거짓이 되어 아래 검사를 전부 통과해버린다.
     -- 범위를 지정했다면 NaN 은 그 범위 안에 있다고 할 수 없으므로 거부한다 (number.luau 와 같은 정책).
     if schema.notNan or schema.maxMagnitude or schema.minMagnitude or schema.max or schema.min then
         if value.x ~= value.x then
-            return function()
-                return "x component must not be nan"
-            end
+            return Kind.ConstraintFailure("x component must not be nan")
         elseif value.y ~= value.y then
-            return function()
-                return "y component must not be nan"
-            end
+            return Kind.ConstraintFailure("y component must not be nan")
         elseif value.z ~= value.z then
-            return function()
-                return "z component must not be nan"
-            end
+            return Kind.ConstraintFailure("z component must not be nan")
         end
     end
 
@@ -63,17 +57,11 @@ const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> 
     -- (TNumber.notInf, Roblox Vector2/Vector3 와 같은 이름)
     if schema.notInf then
         if math.abs(value.x) == math.huge then
-            return function()
-                return "x component must not be inf"
-            end
+            return Kind.ConstraintFailure("x component must not be inf")
         elseif math.abs(value.y) == math.huge then
-            return function()
-                return "y component must not be inf"
-            end
+            return Kind.ConstraintFailure("y component must not be inf")
         elseif math.abs(value.z) == math.huge then
-            return function()
-                return "z component must not be inf"
-            end
+            return Kind.ConstraintFailure("z component must not be inf")
         end
     end
 
@@ -84,9 +72,9 @@ const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> 
             magnitude = vector.magnitude(value)
         end
         if (magnitude :: number) > Util.toFloat32(schema.maxMagnitude) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `vector too long. maximum allowed magnitude is {schema.maxMagnitude}`
-            end
+            end)
         end
     end
     if schema.minMagnitude then
@@ -94,41 +82,41 @@ const function runtimeConstraintChecker(schema: TVector, value: vector): (() -> 
             magnitude = vector.magnitude(value)
         end
         if (magnitude :: number) < Util.toFloat32(schema.minMagnitude) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `vector too short. minimum allowed magnitude is {schema.minMagnitude}`
-            end
+            end)
         end
     end
     const max = schema.max
     if max then
         if value.x > max.x then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `x value too big. maximum allowed x value is {max.x}`
-            end
+            end)
         elseif value.y > max.y then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `y value too big. maximum allowed y value is {max.y}`
-            end
+            end)
         elseif value.z > max.z then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `z value too big. maximum allowed z value is {max.z}`
-            end
+            end)
         end
     end
     const min = schema.min
     if min then
         if value.x < min.x then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `x value too small. minimum allowed x value is {min.x}`
-            end
+            end)
         elseif value.y < min.y then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `y value too small. minimum allowed y value is {min.y}`
-            end
+            end)
         elseif value.z < min.z then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `z value too small. minimum allowed z value is {min.z}`
-            end
+            end)
         end
     end
 

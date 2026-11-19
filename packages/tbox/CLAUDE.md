@@ -76,7 +76,7 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
 ```
 src/
   init.luau      공개 모듈 Type (팩토리 + Kind/New/isSchema) + 공개 타입 재수출 (진입점)
-  kind.luau      Schema<T> / Kind / New / isSchema — 스키마 종류와 공통 메서드
+  kind.luau      Schema<T> / Kind / New / isSchema — 스키마 종류와 공통 메서드, 검사 실패(Failure)
   types.luau     타입 함수(type function) 유틸: Static, Merge, Union, Pack ...
   util.luau      식별자 검사, 문자열 이스케이프, 들여쓰기, 팩토리 옵션 검증
   collect.luau   미사용 (아이디어 메모만 있음)
@@ -99,8 +99,8 @@ src/
 
 | 메서드 | 필수 | 역할 |
 | --- | --- | --- |
-| `checkType(self, value)` | O | 런타임 타입이 맞는가. 실패 시 **에러 메시지를 만드는 함수**(`Failure`)를 반환, 성공 시 `nil` |
-| `checkConstraints(self, value)` | X | min/max/length 등 제약. **타입 검사를 이미 통과했다고 가정** |
+| `checkType(self, value)` | O | 런타임 타입이 맞는가. 실패 시 **실패 객체**(`Failure`, phase `"type"`)를 반환, 성공 시 `nil` |
+| `checkConstraints(self, value)` | X | min/max/length 등 제약. **타입 검사를 이미 통과했다고 가정**. 실패 시 phase `"constraint"` 의 `Failure` |
 | `luau(self)` | O | 실제 Luau 타입 소스 문자열 (`"number"`, `"{ a: string }"`) |
 | `format(self)` | O | 디버깅용 표현 (`"TNumber"`, `"TArray<TString>"`). `__tostring` 으로도 쓰인다 |
 | `isNilable(self)` | X | nil 을 허용하는가. `TObject` 가 필수 필드 여부를 판단할 때 사용 |
@@ -121,7 +121,7 @@ src/
 - **모르는 옵션은 `New` 가 거부합니다** (`unknown option 'isFinite' for Number`). `Kind.Kind` 의 세 번째 인자가 그 종류의
   팩토리가 받는 옵션 이름 전부입니다 — 옵션을 추가하면 이 목록에도 넣어야 합니다 (빠뜨리면 그 옵션을 쓰는 테스트가 바로 실패).
   정적 타입은 옵션 테이블의 모르는 키를 잡지 못합니다 (new solver 가 테이블 리터럴의 남는 키를 검사하지 않음 — 옵션 타입을 어떻게 만들든 같음). 그래서 런타임 거부가 유일한 방어입니다.
-- 사용자용 `Type.Kind` 는 `Kind.UserKind` 입니다. 내장 tag 를 거부하고, 메서드의 반환값이 규약(`checkType` 은 nil 또는 함수,
+- 사용자용 `Type.Kind` 는 `Kind.UserKind` 입니다. 내장 tag 를 거부하고, 메서드의 반환값이 규약(`checkType` 은 nil 또는 `Failure`,
   `luau`/`format` 은 문자열 등)과 다르면 그 자리에서 에러를 냅니다 — `checkType` 이 `false` 를 돌려주면 모든 값이 조용히
   통과하기 때문입니다. 내장 종류에는 이 확인을 씌우지 않습니다 (검사마다 함수 호출이 하나 더 생김).
 - `children()` 은 "검사할 때 내려가는 안쪽 스키마"입니다. Merge 는 구성 요소 Object 들이 아니라 합쳐진 필드의 스키마를
@@ -139,8 +139,24 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 뒤쪽의 맞는 분기에 닿지 못합니다 (리뷰 A2-01). 반대로 Luau 타입(Static)과 `luau()` 로 표현할 수 없는 조건(개수 상한 등)은
 타입 검사에 넣지 않습니다 (리뷰 문서 결정 9).
 
-에러를 문자열이 아니라 **클로저**로 반환하는 것도 의도적입니다. `TUnion` 처럼 실패가 정상
-흐름인 곳에서 문자열 포매팅 비용을 내지 않기 위함입니다. 실제로 필요할 때만 호출하세요.
+### 검사 실패 (Failure)
+
+실패는 문자열이 아니라 **얼린 실패 객체**(`Kind.Failure`)입니다. 설계와 결정 경위는 `docs/error-path-design.md` 의
+"결정과 구현 사양" 절에 있습니다.
+
+- 잎은 `Kind.TypeFailure(describe)` (checkType 안) / `Kind.ConstraintFailure(describe)` (checkConstraints 안) 로 만듭니다.
+  phase 가 생성자 이름으로 정해지므로 **어느 메서드 안에 있느냐에 맞춰 고르세요** (헬퍼 함수 안이면 그 헬퍼를 부르는 메서드 기준,
+  `udim2.luau` 의 `checkAxis` 는 제약).
+- 컨테이너는 안쪽 실패를 `Kind.WrapFailure(key, cause, describe, target?)` 로 감쌉니다. `describe` 는 **머리말 한 줄만**
+  (`object property 'a' type check failed.`) 만들고, 안쪽 메시지는 `message()` 가 `Kind.indent` 로 붙입니다. phase 는 cause 의 것.
+  Optional 처럼 자리가 없으면 key 는 nil, Map 은 `target` 으로 키/값을 구분하고 문자열·숫자가 아닌 키는 `tostring` 합니다.
+- Union 의 타입 실패는 내부 전용 `Kind.UnionFailure(branches, describe)` 입니다 (`path()` 가 여기서 멈춤). 제약 실패는 감싸지 않고
+  고른 분기의 실패를 그대로 돌려줍니다.
+- `describe` 는 문자열 또는 문자열을 돌려주는 함수입니다. **값을 끼워 넣는 메시지는 함수로** 넘겨 `message()` 를 부를 때만 만듭니다.
+  `TUnion` 처럼 실패가 정상 흐름인 곳에서 문자열 포매팅 비용을 내지 않기 위함입니다. 고정 문자열은 그대로 넘깁니다.
+- 검사한 값은 실패의 어떤 필드에도 넣지 않습니다. 여러 실패를 모으지 않고 처음 찾은 하나만 돌려줍니다.
+- 각 스키마 테스트의 기대 문자열이 `message()` 의 렌더링(머리말 줄 + 들여쓴 안쪽 메시지)을 고정합니다.
+- `util.luau` 가 `kind.luau` 를 require 하므로 들여쓰기 함수는 `Kind.indent` 에 있고 `Util.indent` 는 그것을 가리킵니다.
 
 ### 타입 레벨 (types.luau)
 
@@ -190,18 +206,23 @@ const function formatter(_schema: TFoo): string
     return "TFoo"
 end
 
-const function runtimeTypeChecker(_schema: TFoo, value: any): (() -> string)?
+const function runtimeTypeChecker(_schema: TFoo, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "Foo" then
-        return function()
+        -- 값을 끼워 넣는 메시지는 함수로 (message() 를 부를 때만 만든다)
+        return Kind.TypeFailure(function()
             return `Foo expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TFoo, value: Foo): (() -> string)?
+const function runtimeConstraintChecker(schema: TFoo, value: Foo): Kind.Failure?
     -- value 는 이미 타입 검사를 통과했다고 가정한다
+    if schema.someOption and value.Size > schema.someOption then
+        -- 고정 문자열은 그대로 넘긴다
+        return Kind.ConstraintFailure("foo too big")
+    end
     return nil
 end
 
@@ -284,5 +305,7 @@ Roblox 타입을 다룰 때 알아야 할 것:
 - `Default`, `Never`, `Intersect` 타입을 추가하지 마세요. 의도적으로 제외된 것이며 이유는 `README.md` 에 있습니다.
   객체 합성이 필요하면 `TMerge` 를 씁니다.
 - 제약 검사(`checkConstraints`) 안에서 타입 검사를 다시 하지 마세요. 호출 규약상 타입은 이미 보장됩니다.
-- 에러 메시지를 즉시 문자열로 만들어 반환하지 마세요. 반드시 클로저로 감쌉니다.
+- 실패를 문자열이나 클로저로 반환하지 마세요. 반드시 `Kind.TypeFailure`/`Kind.ConstraintFailure`/`Kind.WrapFailure` 로 만들고,
+  값을 끼워 넣는 메시지는 `describe` 를 함수로 넘겨 `message()` 를 부를 때만 만듭니다. 컨테이너의 `describe` 에 안쪽 메시지를
+  직접 이어 붙이지 마세요 (`message()` 가 붙입니다).
 - `.trash/` 는 gitignore 된 폐기 코드 보관소입니다. 참고만 하고 수정하지 마세요.

@@ -24,12 +24,22 @@ const function formatter(schema: TMap<any, any>): string
     return `TMap<{schema.key:format()}, {schema.value:format()}>`
 end
 
-const function runtimeTypeChecker(schema: TMap<any, any>, value: any): (() -> string)?
+-- 실패 경로에 남길 키. 문자열과 숫자는 그대로 두고, 그 밖의 키(불리언, 테이블, Roblox 값 등)는 tostring 으로 바꾼다.
+-- 값 자체를 경로에 담으면 실패를 로그로 넘길 때 입력값이 함께 새므로 키도 문자열로만 남긴다
+const function pathKey(key: any): string | number
+    const ty = type(key)
+    if ty == "string" or ty == "number" then
+        return key
+    end
+    return tostring(key)
+end
+
+const function runtimeTypeChecker(schema: TMap<any, any>, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "table" then
-        return function()
+        return Kind.TypeFailure(function()
             return `table expected for {formatter(schema)}, but got {ty}`
-        end
+        end)
     end
 
     -- 입력의 메타테이블(__iter/__index)은 무시하고 실제 필드만 본다. 일반화 반복은 __iter 를 따르므로, 메타테이블이
@@ -37,57 +47,51 @@ const function runtimeTypeChecker(schema: TMap<any, any>, value: any): (() -> st
     for key: any, innerValue: any in next, value do
         const keyCheck = schema.key:checkType(key)
         if keyCheck then
-            return function()
-                return `map key {Util.describeKey(key)} type check failed.\n{Util.indent((keyCheck :: Kind.Failure)())}`
-            end
+            return Kind.WrapFailure(pathKey(key), keyCheck, function()
+                return `map key {Util.describeKey(key)} type check failed.`
+            end, "key")
         end
 
         const valueCheck = schema.value:checkType(innerValue)
         if valueCheck then
-            return function()
-                return `map value type check failed at key {Util.describeKey(key)}.\n{Util.indent(
-                    (valueCheck :: Kind.Failure)()
-                )}`
-            end
+            return Kind.WrapFailure(pathKey(key), valueCheck, function()
+                return `map value type check failed at key {Util.describeKey(key)}.`
+            end, "value")
         end
     end
 
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: any }): (() -> string)?
+const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: any }): Kind.Failure?
     local len = 0
     for key: any, innerValue: any in next, value do
         const keyCheck = schema.key:checkConstraints(key)
         if keyCheck then
-            return function()
-                return `map key {Util.describeKey(key)} constraint check failed.\n{Util.indent(
-                    (keyCheck :: Kind.Failure)()
-                )}`
-            end
+            return Kind.WrapFailure(pathKey(key), keyCheck, function()
+                return `map key {Util.describeKey(key)} constraint check failed.`
+            end, "key")
         end
 
         const valueCheck = schema.value:checkConstraints(innerValue)
         if valueCheck then
-            return function()
-                return `map value constraint check failed at key {Util.describeKey(key)}.\n{Util.indent(
-                    (valueCheck :: Kind.Failure)()
-                )}`
-            end
+            return Kind.WrapFailure(pathKey(key), valueCheck, function()
+                return `map value constraint check failed at key {Util.describeKey(key)}.`
+            end, "value")
         end
 
         len += 1
     end
 
     if schema.maxItems and len > schema.maxItems then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `map has too many items. maximum allowed count is {schema.maxItems}`
-        end
+        end)
     end
     if schema.minItems and len < schema.minItems then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `map has too few items. minimum allowed count is {schema.minItems}`
-        end
+        end)
     end
 
     return nil

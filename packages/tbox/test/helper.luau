@@ -3,27 +3,30 @@
 -- 테스트 전용 최소 어서션 헬퍼. 정식 테스트 프레임워크는 두지 않기로 했으므로
 -- (레포 루트 CLAUDE.md 참고) 실패 시 그냥 error() 로 즉시 중단시키는 것으로 충분하다.
 
+-- Studio 번들에서도 그대로 돌도록 src 를 require 하지 않고 필요한 모양만 적는다
+type Failure = { message: (self: any) -> string }
+
 const Helper = {}
 
--- 클로저가 실패를 반환하되, 그 실패 메시지가 정확히 expected 와 일치하는지 확인한다
-function Helper.expectFail(check: (() -> string)?, expected: string)
-    if not check then
+-- 검사가 실패를 돌려주되, 그 실패의 message() 가 정확히 expected 와 일치하는지 확인한다
+function Helper.expectFail(failure: Failure?, expected: string)
+    if not failure then
         error(`expected a failure (message: "{expected}"), but the check passed`, 2)
     end
-    const message = check()
+    const message = failure:message()
     if message ~= expected then
         error(`expected failure message:\n  {expected}\nbut got:\n  {message}`, 2)
     end
 end
 
--- 클로저가 nil(성공)을 반환하는지 확인한다
-function Helper.expectOk(check: (() -> string)?)
-    if check then
-        error(`expected success, but the check failed with: {check()}`, 2)
+-- 검사가 nil(성공)을 돌려주는지 확인한다
+function Helper.expectOk(failure: Failure?)
+    if failure then
+        error(`expected success, but the check failed with: {failure:message()}`, 2)
     end
 end
 
--- 클로저 대신 error() 로 실패하는 API(네임스페이스 조회 등)용. fn 이 에러를 던지고, 그 메시지가
+-- 실패 값 대신 error() 로 실패하는 API(네임스페이스 조회 등)용. fn 이 에러를 던지고, 그 메시지가
 -- expected 로 끝나는지 확인한다. error() 가 앞에 붙이는 "파일:줄: " 위치 정보는 비교하지 않는다.
 function Helper.expectError(fn: () -> (), expected: string)
     const ok, err = pcall(fn)

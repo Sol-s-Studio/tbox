@@ -2,7 +2,6 @@
 
 const Kind = require("../kind")
 const Types = require("../types")
-const Util = require("../util")
 
 export type TUnion<Pack> =
     { components: Pack }
@@ -30,8 +29,9 @@ const function formatter(schema: TUnion<any>): string
     return `TUnion<{table.concat(items, ", ")}>`
 end
 
-const function runtimeTypeChecker(schema: TUnion<any>, value: any): (() -> string)?
-    const errList = table.create(schema.components.n) :: { () -> string }
+-- 어느 분기도 맞지 않으면 분기마다의 실패를 순서대로 든 Union 실패를 돌려준다. 경로는 여기서 멈춘다 (Failure.path)
+const function runtimeTypeChecker(schema: TUnion<any>, value: any): Kind.Failure?
+    const branches = table.create(schema.components.n) :: { Kind.Failure }
 
     for key = 1, schema.components.n do
         const inner = schema.components[key] :: Kind.Schema<any>
@@ -39,20 +39,15 @@ const function runtimeTypeChecker(schema: TUnion<any>, value: any): (() -> strin
         if not check then
             return nil
         end
-        table.insert(errList, check)
+        table.insert(branches, check)
     end
 
-    return function()
-        const mappedError = table.create(schema.components.n) :: { string }
-        for index, check in errList do
-            table.insert(mappedError, `branch {index}: {check()}`)
-        end
-        const errStr = table.concat(mappedError, "\n")
-        return `union value check failed. value did not match any of the union members.\n{Util.indent(errStr)}`
-    end
+    return Kind.UnionFailure(branches, "union value check failed. value did not match any of the union members.")
 end
 
-const function runtimeConstraintChecker(schema: TUnion<any>, value: any): (() -> string)?
+-- 타입 검사로 분기가 이미 정해졌으므로 Union 노드로 감싸지 않고 그 분기의 실패를 그대로 돌려준다.
+-- 그래서 제약 실패의 경로는 분기 안으로 이어진다
+const function runtimeConstraintChecker(schema: TUnion<any>, value: any): Kind.Failure?
     for key = 1, schema.components.n do
         const inner = schema.components[key] :: Kind.Schema<any>
         const check = inner:checkType(value)

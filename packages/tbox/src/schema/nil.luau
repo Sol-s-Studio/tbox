@@ -18,12 +18,12 @@ const function isNilable(_schema: TNil): boolean
     return true
 end
 
-const function runtimeTypeChecker(schema: TNil, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TNil, value: any): Kind.Failure?
     if value ~= nil then
         const ty = typeof(value)
-        return function()
+        return Kind.TypeFailure(function()
             return `nil expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end

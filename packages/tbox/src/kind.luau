@@ -6,8 +6,34 @@
 -- 메타테이블로 달아서 얻는다. 컨테이너는 안쪽 스키마의 메서드를 직접 부르므로 네임스페이스나 등록 절차가 없다.
 -- tag 와 필드를 그대로 데이터로 두므로 tbox_squish 처럼 schema.tag 로 분기하는 쪽은 바뀌지 않는다.
 
--- 검사 실패. 메시지를 만드는 클로저라서 성공 경로(특히 Union 이 분기를 시도할 때)에서는 문자열을 만들지 않는다
-export type Failure = () -> string
+-- 검사 실패의 단계. 잎은 만들 때 정하고, 감싸는 실패는 안쪽(cause)의 것을 물려받는다 (docs/error-path-design.md).
+-- 그래서 트리의 어느 노드를 보더라도 phase 가 있다 (맨 바깥에만 두면 같은 Failure 타입이 위치에 따라 모양이 달라진다)
+export type Phase = "type" | "constraint"
+
+-- 검사 실패 (docs/error-path-design.md "결정과 구현 사양"). 실패한 자리까지 내려간 경로를 단계마다 한 노드로 남긴다.
+-- 메시지는 message() 를 부를 때 비로소 만든다: Union 이 분기를 시도하다 실패하는 것은 정상 흐름이라, 거기서 문자열을
+-- 포매팅하면 성공하는 검사도 비용을 낸다. 검사한 값은 어떤 필드에도 넣지 않는다 (실패를 로그로 넘겨도 값이 새지 않도록)
+export type Failure = {
+    -- 이 단계가 내려간 자리. 잎이나 Optional 처럼 자리가 없는 감싸기는 nil
+    read key: (string | number)?,
+    -- Map 단계에서만: 키 자체가 틀렸나, 그 키의 값이 틀렸나
+    read target: ("key" | "value")?,
+    -- 안쪽 실패. 잎이면 nil
+    read cause: Failure?,
+    -- Union 타입 실패: 분기 순서대로의 실패
+    read branches: { Failure }?,
+    read phase: Phase,
+    -- 들여쓰기된 전체 메시지 (예전 클로저가 만들던 문자열과 글자 하나까지 같다)
+    message: (self: any) -> string,
+    -- key 가 있는 단계만 바깥부터. Union 타입 실패에서 멈춘다 (어느 분기로 내려가야 할지 정할 수 없으므로)
+    path: (self: any) -> { string | number },
+    -- cause 를 끝까지 따라간 실패 (Union 타입 실패면 그 노드 자신)
+    leaf: (self: any) -> Failure,
+}
+
+-- 실패의 설명. 잎은 전체 메시지, 감싸기와 Union 은 자기 머리말 한 줄이다. 값을 끼워 넣는 메시지는 함수로 넘겨
+-- message() 를 부를 때만 만든다 (고정 문자열은 만들 비용이 없으므로 그대로 넘긴다)
+type Describe = string | () -> string
 
 -- 모든 스키마가 따르는 인터페이스.
 -- 메서드의 self 는 any 로 둔다: 자기 자신을 참조하는 메서드 시그니처는 new solver 에서 다른 불일치를 놓치게 만든다
@@ -70,6 +96,134 @@ const kindMetas: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 -- (예: Number 의 옛 옵션 format = "u8" 이 format() 을 가려 schema:format() 이 문자열을 호출하려다 터졌다)
 const METHOD_NAMES = { "check", "checkType", "checkConstraints", "is", "luau", "format", "isNilable", "children" }
 
+-- 들여쓰기. 감싸는 실패의 message() 가 안쪽 메시지를 이것으로 붙인다. util.luau 가 이 모듈을 require 하므로
+-- 순환을 피해 여기 두고, Util.indent 는 이것을 그대로 가리킨다
+const function indent(str: string): string
+    return "  " .. string.gsub(str, "\n", "\n  ")
+end
+
+const failureMethods = {}
+const failureMeta = table.freeze({
+    __index = failureMethods,
+    __tostring = function(self: any): string
+        return self:message()
+    end,
+})
+
+const function isFailure(value: unknown): boolean
+    return type(value) == "table" and getmetatable(value :: any) == failureMeta
+end
+
+const function describeText(describe: any): string
+    if type(describe) == "string" then
+        return describe
+    end
+    const text = (describe :: () -> any)()
+    -- 사용자 describe 가 문자열이 아닌 것을 돌려주면 아래 문자열 합치기에서 엉뚱한 에러가 나므로 여기서 알린다
+    if type(text) ~= "string" then
+        error(`failure describe must return a string, but got {typeof(text)}`, 0)
+    end
+    return text
+end
+
+function failureMethods.message(self: any): string
+    const header = describeText(self.describe)
+    const cause = self.cause
+    if cause then
+        return `{header}\n{indent(cause:message())}`
+    end
+    const branches = self.branches
+    if branches then
+        const lines = table.create(#branches) :: { string }
+        for index, branch in branches do
+            lines[index] = `branch {index}: {branch:message()}`
+        end
+        return `{header}\n{indent(table.concat(lines, "\n"))}`
+    end
+    return header
+end
+
+function failureMethods.path(self: any): { string | number }
+    const result: { string | number } = {}
+    local node = self
+    -- Union 타입 실패(branches)는 어느 분기도 맞지 않았다는 뜻이라 그 아래로 이어지는 경로가 없다
+    while node and node.branches == nil do
+        if node.key ~= nil then
+            table.insert(result, node.key)
+        end
+        node = node.cause
+    end
+    return result
+end
+
+function failureMethods.leaf(self: any): Failure
+    local node = self
+    while node.cause do
+        node = node.cause
+    end
+    return node
+end
+
+-- error level 3 은 이 함수를 부른 생성자가 아니라 그 생성자를 부른 코드를 가리킨다
+const function checkDescribe(describe: any)
+    const ty = type(describe)
+    if ty ~= "string" and ty ~= "function" then
+        error(`failure describe must be a string or a function, but got {typeof(describe)}`, 3)
+    end
+end
+
+-- 타입 검사의 잎 실패. checkType 에서 돌려준다
+const function TypeFailure(describe: Describe): Failure
+    checkDescribe(describe)
+    return table.freeze(setmetatable({ phase = "type", describe = describe }, failureMeta)) :: any
+end
+
+-- 제약 검사의 잎 실패. checkConstraints 에서 돌려준다
+const function ConstraintFailure(describe: Describe): Failure
+    checkDescribe(describe)
+    return table.freeze(setmetatable({ phase = "constraint", describe = describe }, failureMeta)) :: any
+end
+
+-- 안쪽 스키마의 실패를 감싼다. key 는 경로에 들어갈 자리이고 nil 이면 경로에 남지 않는다 (Optional 처럼).
+-- phase 는 cause 의 것을 물려받는다. describe 는 이 단계의 머리말 한 줄이고, message() 가 안쪽 메시지를 들여 붙인다
+const function WrapFailure(
+    key: (string | number)?,
+    cause: Failure,
+    describe: Describe,
+    target: ("key" | "value")?
+): Failure
+    if not isFailure(cause) then
+        error(`wrapped failure cause must be a failure, but got {typeof(cause)}`, 2)
+    end
+
+    const keyType = type(key)
+    if key ~= nil and keyType ~= "string" and keyType ~= "number" then
+        error(`failure key must be a string, a number or nil, but got {typeof(key)}`, 2)
+    end
+    if target ~= nil and target ~= "key" and target ~= "value" then
+        error(`failure target must be "key", "value" or nil, but got {tostring(target)}`, 2)
+    end
+    checkDescribe(describe)
+
+    return table.freeze(setmetatable({
+        key = key,
+        target = target,
+        cause = cause,
+        phase = cause.phase,
+        describe = describe,
+    }, failureMeta)) :: any
+end
+
+-- Union 의 타입 실패 (내부 전용). 분기마다의 실패를 순서대로 들고, message() 가 `branch i: ...` 로 줄마다 붙인다.
+-- 제약 실패는 이것으로 감싸지 않는다: 타입 검사로 분기가 이미 정해졌으므로 그 분기의 실패를 그대로 돌려준다
+const function UnionFailure(branches: { Failure }, describe: Describe): Failure
+    return table.freeze(setmetatable({
+        branches = table.freeze(branches),
+        phase = "type",
+        describe = describe,
+    }, failureMeta)) :: any
+end
+
 const function noConstraint(): Failure?
     return nil
 end
@@ -130,18 +284,24 @@ end
 -- 사용자 메서드의 반환값을 확인하는 래퍼. 규약을 어긴 값은 조용히 통과하거나(checkType 이 false 를 돌려주면 모든 값이
 -- 통과한다) 한참 뒤 엉뚱한 곳에서 터지므로, 돌려준 자리에서 바로 알린다 (agy regress4 HOLE-01, HOLE-02).
 -- 내장 종류에는 씌우지 않는다 (검사마다 함수 호출이 하나 더 생기므로).
-const function checkedMethod(tag: string, name: string, method: any, expected: string, allowNil: boolean): any
+const function checkedMethod(tag: string, name: string, method: any, expected: string): any
     return function(self: any, value: any): any
         const result = method(self, value)
-        if result == nil then
-            if allowNil then
-                return nil
-            end
-        elseif type(result) == expected then
+        if type(result) == expected then
             return result
         end
-        const wanted = if allowNil then `nil or a {expected}` else `a {expected}`
-        error(`kind '{tag}' method '{name}' must return {wanted}, but got {typeof(result)}`, 0)
+        error(`kind '{tag}' method '{name}' must return a {expected}, but got {typeof(result)}`, 0)
+    end
+end
+
+-- 검사 메서드용. 예전 규약(메시지를 만드는 클로저)을 그대로 돌려주는 종류도 여기서 걸린다
+const function checkedFailureMethod(tag: string, name: string, method: any): any
+    return function(self: any, value: any): any
+        const result = method(self, value)
+        if result == nil or isFailure(result) then
+            return result
+        end
+        error(`kind '{tag}' method '{name}' must return nil or a failure, but got {typeof(result)}`, 0)
     end
 end
 
@@ -169,16 +329,14 @@ const function UserKind(tag: string, methods: KindMethods, optionNames: { string
         end
     end
     return define(tag, {
-        checkType = checkedMethod(tag, "checkType", methods.checkType, "function", true),
+        checkType = checkedFailureMethod(tag, "checkType", methods.checkType),
         checkConstraints = if methods.checkConstraints
-            then checkedMethod(tag, "checkConstraints", methods.checkConstraints, "function", true)
+            then checkedFailureMethod(tag, "checkConstraints", methods.checkConstraints)
             else nil,
-        luau = checkedMethod(tag, "luau", methods.luau, "string", false),
-        format = checkedMethod(tag, "format", methods.format, "string", false),
-        isNilable = if methods.isNilable
-            then checkedMethod(tag, "isNilable", methods.isNilable, "boolean", false)
-            else nil,
-        children = if methods.children then checkedMethod(tag, "children", methods.children, "table", false) else nil,
+        luau = checkedMethod(tag, "luau", methods.luau, "string"),
+        format = checkedMethod(tag, "format", methods.format, "string"),
+        isNilable = if methods.isNilable then checkedMethod(tag, "isNilable", methods.isNilable, "boolean") else nil,
+        children = if methods.children then checkedMethod(tag, "children", methods.children, "table") else nil,
     }, optionNames)
 end
 
@@ -221,4 +379,10 @@ return {
     UserKind = UserKind,
     New = New,
     isSchema = isSchema,
+    TypeFailure = TypeFailure,
+    ConstraintFailure = ConstraintFailure,
+    WrapFailure = WrapFailure,
+    UnionFailure = UnionFailure,
+    isFailure = isFailure,
+    indent = indent,
 }

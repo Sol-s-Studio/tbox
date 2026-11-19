@@ -83,13 +83,13 @@ const function formatter(schema: TObject<any>): string
     return `TObject<\{ {table.concat(items, ", ")} }>`
 end
 
-const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TObject<any>, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "table" then
-        return function()
+        return Kind.TypeFailure(function()
             -- Merge 도 이 검사기를 그대로 쓰므로, 이 파일의 formatter(TObject<...>) 대신 스키마 자기 태그의 format 을 쓴다
             return `table expected for {schema:format()}, but got {ty}`
-        end
+        end)
     end
 
     -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
@@ -98,18 +98,18 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
     -- 1) 입력의 키만 먼저 훑는다 (재귀 없음, 싸다)
     for key: any in next, value do
         if typeof(key) ~= "string" then
-            return function()
+            return Kind.TypeFailure(function()
                 return `object keys must be strings, but got key {Util.describeKey(key)}`
-            end
+            end)
         end
         -- 모르는 필드를 허용하느냐는 "필드가 더 많은 객체도 이 타입으로 볼 것인가"(공변성)의 문제라서 제약이
         -- 아니라 타입의 일부다. 이것을 제약 단계에서 거부하면, Union 이 타입 검사로만 분기를 고르는 탓에
         -- 필드가 더 적은 앞쪽 Object 분기가 항상 선택되고 제약에서 실패해 뒤쪽의 맞는 분기에 닿지 못한다.
         -- 확장된 객체를 이 타입으로 받으려면 allowUnknownProps 를 켠다.
         if schema.props[key] == nil and not schema.allowUnknownProps then
-            return function()
+            return Kind.TypeFailure(function()
                 return `object property '{Util.escapeLuauString(key)}' is not allowed`
-            end
+            end)
         end
     end
 
@@ -119,16 +119,16 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
         const innerValue = rawget(value, key)
         if innerValue == nil then
             if not innerSchema:isNilable() then
-                return function()
+                return Kind.TypeFailure(function()
                     return `required object property '{Util.escapeLuauString(key)}' is missing`
-                end
+                end)
             end
         else
             const check = innerSchema:checkType(innerValue)
             if check then
-                return function()
-                    return `object property '{Util.escapeLuauString(key)}' type check failed.\n{Util.indent(check())}`
-                end
+                return Kind.WrapFailure(key, check, function()
+                    return `object property '{Util.escapeLuauString(key)}' type check failed.`
+                end)
             end
         end
     end
@@ -136,7 +136,7 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): (() -> stri
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TObject<any>, value: any): (() -> string)?
+const function runtimeConstraintChecker(schema: TObject<any>, value: any): Kind.Failure?
     for key: any, innerValue: any in next, value do
         const valueSchema = schema.props[key]
         if not valueSchema then
@@ -146,9 +146,9 @@ const function runtimeConstraintChecker(schema: TObject<any>, value: any): (() -
 
         const check = valueSchema:checkConstraints(innerValue)
         if check then
-            return function()
-                return `object property '{Util.escapeLuauString(key)}' constraint check failed.\n{Util.indent(check())}`
-            end
+            return Kind.WrapFailure(key, check, function()
+                return `object property '{Util.escapeLuauString(key)}' constraint check failed.`
+            end)
         end
     end
 

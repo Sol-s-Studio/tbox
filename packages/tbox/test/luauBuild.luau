@@ -74,8 +74,18 @@ for _, schema in samples do
 end
 
 -- Type 이 공개하는 모든 내장 스키마 팩토리가 위 samples 에 적어도 한 번 나와야 한다 (내장 타입의 tag 는 팩토리 이름과 같다)
--- Partial 은 새 종류가 아니라 Object 를 만드는 팩토리라 자기 tag 가 없다
-const notFactories = { Pack = true, Kind = true, New = true, isSchema = true, Partial = true }
+-- Partial 은 새 종류가 아니라 Object 를 만드는 팩토리라 자기 tag 가 없다. *Failure 는 스키마가 아니라 검사 실패를 만든다
+const notFactories = {
+    Pack = true,
+    Kind = true,
+    New = true,
+    isSchema = true,
+    Partial = true,
+    TypeFailure = true,
+    ConstraintFailure = true,
+    WrapFailure = true,
+    isFailure = true,
+}
 for name in Type :: any do
     if not notFactories[name] then
         Helper.expectTrue(covered[name] == true, `test/luauBuild.luau has no sample for built-in schema '{name}'`)

@@ -23,22 +23,20 @@ const function formatter(_schema: TNumberRange): string
     return "TNumberRange"
 end
 
-const function runtimeTypeChecker(_schema: TNumberRange, value: any): (() -> string)?
+const function runtimeTypeChecker(_schema: TNumberRange, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "NumberRange" then
-        return function()
+        return Kind.TypeFailure(function()
             return `NumberRange expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange): (() -> string)?
+const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange): Kind.Failure?
     -- 엔진이 Min <= Max 를 이미 보장하므로 순서 검사는 하지 않는다
     if schema.nonEmptyOnly and value.Min == value.Max then
-        return function()
-            return `range must not be empty. min and max must not be equal`
-        end
+        return Kind.ConstraintFailure("range must not be empty. min and max must not be equal")
     end
 
     -- NaN 과의 비교는 항상 거짓이라 아래 경계/폭 검사를 그대로 통과해버린다. 그 필드를 비교하는 옵션을
@@ -46,40 +44,36 @@ const function runtimeConstraintChecker(schema: TNumberRange, value: NumberRange
     -- 양 끝 모두에 의존하므로 minSpan / maxSpan 은 Min, Max 를 둘 다 본다.
     const hasSpanBound = schema.minSpan or schema.maxSpan
     if (schema.min or hasSpanBound) and value.Min ~= value.Min then
-        return function()
-            return `min must not be nan`
-        end
+        return Kind.ConstraintFailure("min must not be nan")
     end
 
     if (schema.max or hasSpanBound) and value.Max ~= value.Max then
-        return function()
-            return `max must not be nan`
-        end
+        return Kind.ConstraintFailure("max must not be nan")
     end
 
     if schema.max and value.Max > Util.toFloat32(schema.max) then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `max too big. maximum allowed max is {schema.max}`
-        end
+        end)
     end
 
     if schema.min and value.Min < Util.toFloat32(schema.min) then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `min too small. minimum allowed min is {schema.min}`
-        end
+        end)
     end
 
     const span = value.Max - value.Min
     if schema.maxSpan and span > Util.toFloat32(schema.maxSpan) then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `range too wide. maximum allowed span (max - min) is {schema.maxSpan}`
-        end
+        end)
     end
 
     if schema.minSpan and span < Util.toFloat32(schema.minSpan) then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `range too narrow. minimum allowed span (max - min) is {schema.minSpan}`
-        end
+        end)
     end
 
     return nil

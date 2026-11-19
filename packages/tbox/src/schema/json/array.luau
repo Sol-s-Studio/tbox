@@ -23,12 +23,12 @@ const function formatter(schema: TArray<any>): string
     return `TArray<{schema.inner:format()}>`
 end
 
-const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "table" then
-        return function()
+        return Kind.TypeFailure(function()
             return `table expected for {formatter(schema)}, but got {ty}`
-        end
+        end)
     end
 
     -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
@@ -39,9 +39,9 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
     local maxKey = 0
     for key: any, innerValue: any in next, value do
         if typeof(key) ~= "number" or key < 1 or key % 1 ~= 0 then
-            return function()
+            return Kind.TypeFailure(function()
                 return `array keys must be positive integers, but got key {Util.describeKey(key)}`
-            end
+            end)
         end
         count += 1
         if key > maxKey then
@@ -49,50 +49,50 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): (() -> strin
         end
         const check = schema.inner:checkType(innerValue)
         if check then
-            return function()
-                return `array element type check failed at index {key}.\n{Util.indent((check :: Kind.Failure)())}`
-            end
+            return Kind.WrapFailure(key, check, function()
+                return `array element type check failed at index {key}.`
+            end)
         end
     end
     if count ~= maxKey then
-        return function()
+        return Kind.TypeFailure(function()
             -- 실패했을 때만 첫 번째 빈 자리를 찾는다
             local missing = 1
             while rawget(value, missing) ~= nil do
                 missing += 1
             end
             return `array must not have holes, but index {missing} is missing`
-        end
+        end)
     end
 
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): (() -> string)?
+const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): Kind.Failure?
     -- 타입 검사가 1..n 연속임을 보장하므로 여기서는 # 가 곧 원소 개수다
     const len = rawlen(value)
     if schema.exactItems and len ~= schema.exactItems then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `array length must be exactly {schema.exactItems}, but got {len}`
-        end
+        end)
     end
     if schema.maxItems and len > schema.maxItems then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `array too long. maximum allowed length is {schema.maxItems}`
-        end
+        end)
     end
     if schema.minItems and len < schema.minItems then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `array too short. minimum allowed length is {schema.minItems}`
-        end
+        end)
     end
 
     for key, innerValue: any in next, value do
         const check = schema.inner:checkConstraints(innerValue)
         if check then
-            return function()
-                return `array element constraint check failed at index {key}.\n{Util.indent((check :: Kind.Failure)())}`
-            end
+            return Kind.WrapFailure(key, check, function()
+                return `array element constraint check failed at index {key}.`
+            end)
         end
     end
 

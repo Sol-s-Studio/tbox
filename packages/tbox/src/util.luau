@@ -117,8 +117,7 @@ function module.checkOrder(minName: string, min: number?, maxName: string, max: 
     end
 end
 
-function module.indent(str: string): string
-    return "  " .. string.gsub(str, "\n", "\n  ")
-end
+-- 실패 메시지를 렌더링하는 kind.luau 에 정의가 있다 (이 모듈이 kind 를 require 하므로 그쪽에 둠)
+module.indent = Kind.indent
 
 return module

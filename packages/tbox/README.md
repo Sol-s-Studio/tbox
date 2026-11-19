@@ -17,11 +17,11 @@ local Item = Type.Object({
 
 type Item = Type.Static<typeof(Item)>
 
--- check 는 타입 검사 → 제약 검사 순서로 돌립니다. 실패하면 메시지를 만드는 함수가 돌아옵니다
+-- check 는 타입 검사 → 제약 검사 순서로 돌립니다. 실패하면 실패 객체(Type.Failure)가, 성공하면 nil 이 돌아옵니다
 local function validate(value: unknown): Item?
     local failure = Item:check(value)
     if failure then
-        warn(failure())
+        warn(failure:message())
         return nil
     end
     return value :: Item
@@ -45,6 +45,30 @@ print(Item:luau())
 - `Object` 는 기본적으로 모르는 필드를 거부합니다. 필드가 더 많은 객체도 받으려면 `allowUnknownProps = true` 를 줍니다.
 - 모순된 옵션(`min > max` 등)과 모르는 옵션(오타 등)은 스키마를 만드는 시점에 에러가 납니다.
 - 스키마는 만든 뒤 바꾸지 마세요. 자기 자신을 참조하는 재귀 스키마는 지원하지 않습니다.
+
+### 실패 다루기
+
+검사가 실패하면 `Type.Failure` 가 돌아옵니다. 컨테이너를 한 단계 내려갈 때마다 노드가 하나씩 생기는 트리이고,
+메시지는 `message()` 를 부를 때 비로소 만듭니다 (Union 이 분기를 시도하다 실패하는 정상 흐름에서 문자열을 만들지 않으려고).
+
+```luau
+local failure = Item:check({ id = 1, name = "sword", kind = "weapon", tags = { "a", 1 } })
+if failure then
+    print(failure:message())   -- 들여쓰기된 전체 메시지 (tostring(failure) 도 같음)
+    print(failure:path())      -- { "tags", 2 }: 실패한 자리까지 내려간 키, 바깥부터
+    print(failure.phase)       -- "type" 또는 "constraint"
+    print(failure:leaf():message()) -- string expected, but got number
+end
+```
+
+- `path()` 의 키는 Object 필드 이름과 Array 인덱스, Map 의 키입니다. Map 키가 문자열, 숫자가 아니면 `tostring` 한 값이 들어가고,
+  Map 단계에는 `target` (`"key"` 면 키 자체가, `"value"` 면 그 키의 값이 틀림)이 있습니다. Optional 은 경로에 단계를 더하지 않습니다.
+- Union 의 **타입 실패**는 "어느 분기도 맞지 않음"이라 경로가 거기서 멈추고, 그 노드의 `branches` 에 분기 순서대로의 실패가
+  있습니다. **제약 실패**는 타입 검사로 이미 분기가 정해졌으므로 그 분기 안으로 경로가 이어집니다.
+- `phase` 는 모든 노드에 있습니다. 잎은 만들 때 정해지고, 감싸는 단계는 안쪽 실패의 것을 물려받습니다.
+- 검사한 값은 실패의 어떤 필드에도 들어가지 않습니다 (메시지 문자열에는 지금처럼 값이 보일 수 있습니다). 여러 실패를 한 번에
+  모으지 않고, 처음 찾은 하나만 돌려줍니다.
+- 실패는 얼려 있습니다. 실패인지는 `Type.isFailure(value)` 로 판별합니다.
 
 ### Roblox 데이터타입
 
@@ -84,9 +108,10 @@ local Material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = 
 local EvenKind = Type.Kind("Even", {
     checkType = function(_self, value)
         if type(value) ~= "number" or value % 2 ~= 0 then
-            return function()
+            -- 값을 끼워 넣는 메시지는 함수로 넘깁니다 (message() 를 부를 때만 만들어짐). 고정 문자열은 그대로 넘겨도 됩니다
+            return Type.TypeFailure(function()
                 return `even number expected, but got {value}`
-            end
+            end)
         end
         return nil
     end,
@@ -109,7 +134,22 @@ Pair:check({ 2, 3 }) -- array element type check failed at index 2. even number 
 
 - 데이터 필드(`data`)에 메서드와 같은 이름(`check`, `format` 등)을 쓰면 그 메서드를 가리므로 `New` 가 거부합니다.
 - 메서드가 규약과 다른 값을 돌려주면(`checkType` 이 `false` 를 돌려주는 등) 그 자리에서 에러가 납니다. 실패는 반드시
-  메시지를 만드는 함수로, 성공은 `nil` 로 돌려주세요.
+  실패 객체로, 성공은 `nil` 로 돌려주세요. `checkType` 에서는 `Type.TypeFailure(describe)`, `checkConstraints` 에서는
+  `Type.ConstraintFailure(describe)` 를 씁니다 (`describe` 는 문자열 또는 문자열을 돌려주는 함수). 메시지를 만드는 함수를
+  그대로 돌려주던 예전 방식은 거부됩니다.
+- 안쪽 스키마를 가진 종류는 안쪽 실패를 `Type.WrapFailure(key, cause, describe, target?)` 로 감쌉니다. `key` 는 경로에 남을
+  자리(`nil` 이면 남지 않음), `describe` 는 이 단계의 머리말 한 줄이고 `message()` 가 안쪽 메시지를 들여 붙입니다.
+  `phase` 는 `cause` 의 것을 물려받습니다.
+
+  ```luau
+  checkType = function(self, value)
+      local inner = self.inner:checkType(value.content)
+      if inner then
+          return Type.WrapFailure("content", inner, "box content type check failed.")
+      end
+      return nil
+  end,
+  ```
 - `Type.Kind(tag, methods, { "옵션이름", ... })` 처럼 옵션 이름을 주면 `New` 가 그 밖의 옵션을 거부합니다.
   내장 타입의 tag(`"Number"` 등)는 쓸 수 없습니다.
 - 스키마 인스턴스는 얼려 있습니다. 만든 뒤에는 바꿀 수 없습니다.

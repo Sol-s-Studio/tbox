@@ -18,7 +18,7 @@ const function isNilable(_schema: TAny): boolean
     return true
 end
 
-const function runtimeTypeChecker(schema: TAny, value: any): (() -> string)?
+const function runtimeTypeChecker(schema: TAny, value: any): Kind.Failure?
     return nil
 end
 

@@ -41,12 +41,12 @@ const function formatter(_schema: TCFrame): string
     return "TCFrame"
 end
 
-const function runtimeTypeChecker(_schema: TCFrame, value: any): (() -> string)?
+const function runtimeTypeChecker(_schema: TCFrame, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "CFrame" then
-        return function()
+        return Kind.TypeFailure(function()
             return `CFrame expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
@@ -59,7 +59,7 @@ const function hasInf(vector: Vector3): boolean
     return math.abs(vector.X) == math.huge or math.abs(vector.Y) == math.huge or math.abs(vector.Z) == math.huge
 end
 
-const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> string)?
+const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): Kind.Failure?
     -- CFrame 은 성분이 12개(위치 3 + 회전 9)라 에러 메시지에 전부 노출하면 가독성이 떨어진다.
     -- 위치(Position) 관련 실패만 사람이 읽기 좋은 형태로 노출하고, 회전 실패는 별도 문구로 알린다.
     const position = value.Position
@@ -71,62 +71,54 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
         or schema.minPositionMagnitude
         or schema.maxPositionMagnitude
     if (schema.notNan or hasPositionBound) and hasNan(position) then
-        return function()
-            return `nan is not allowed in cframe position`
-        end
+        return Kind.ConstraintFailure("nan is not allowed in cframe position")
     end
     -- 12성분 생성자는 값을 검증하지 않으므로 회전 성분에도 NaN 이 들어올 수 있다 (RobloxApi.md 4절)
     if schema.notNan and (hasNan(value.XVector) or hasNan(value.YVector) or hasNan(value.ZVector)) then
-        return function()
-            return `nan is not allowed in cframe rotation`
-        end
+        return Kind.ConstraintFailure("nan is not allowed in cframe rotation")
     end
 
     -- 무한대는 비교가 정상 동작해 위치 범위에는 걸리지만, 회전 성분이나 범위 없는 위치는 막을 방법이 없었다
     -- (TNumber.notInf 와 같은 이름). 12성분 생성자는 값을 검증하지 않으므로 회전 기저도 본다
     if schema.notInf then
         if hasInf(position) then
-            return function()
-                return `inf is not allowed in cframe position`
-            end
+            return Kind.ConstraintFailure("inf is not allowed in cframe position")
         elseif hasInf(value.XVector) or hasInf(value.YVector) or hasInf(value.ZVector) then
-            return function()
-                return `inf is not allowed in cframe rotation`
-            end
+            return Kind.ConstraintFailure("inf is not allowed in cframe rotation")
         end
     end
 
     const maxPosition = schema.maxPosition
     if maxPosition then
         if position.X > maxPosition.X then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position x value too big. maximum allowed x value is {maxPosition.X}`
-            end
+            end)
         elseif position.Y > maxPosition.Y then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position y value too big. maximum allowed y value is {maxPosition.Y}`
-            end
+            end)
         elseif position.Z > maxPosition.Z then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position z value too big. maximum allowed z value is {maxPosition.Z}`
-            end
+            end)
         end
     end
 
     const minPosition = schema.minPosition
     if minPosition then
         if position.X < minPosition.X then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position x value too small. minimum allowed x value is {minPosition.X}`
-            end
+            end)
         elseif position.Y < minPosition.Y then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position y value too small. minimum allowed y value is {minPosition.Y}`
-            end
+            end)
         elseif position.Z < minPosition.Z then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position z value too small. minimum allowed z value is {minPosition.Z}`
-            end
+            end)
         end
     end
 
@@ -138,9 +130,9 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
             positionMagnitude = position.Magnitude
         end
         if (positionMagnitude :: number) > Util.toFloat32(schema.maxPositionMagnitude) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position too far from origin. maximum allowed magnitude is {schema.maxPositionMagnitude}`
-            end
+            end)
         end
     end
 
@@ -149,9 +141,9 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
             positionMagnitude = position.Magnitude
         end
         if (positionMagnitude :: number) < Util.toFloat32(schema.minPositionMagnitude) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `position too close to origin. minimum allowed magnitude is {schema.minPositionMagnitude}`
-            end
+            end)
         end
     end
 
@@ -171,9 +163,7 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
             and math.abs(y:Dot(z)) <= epsilon
             and math.abs(z:Dot(x)) <= epsilon
         if not isOrthonormal then
-            return function()
-                return `cframe rotation must be orthonormal`
-            end
+            return Kind.ConstraintFailure("cframe rotation must be orthonormal")
         end
     end
 
@@ -185,9 +175,7 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): (() -> 
     if schema.rightHandedOnly then
         -- not (det > 0) 형태라 NaN 이 섞여 행렬식이 NaN 이 되어도 실패한다
         if not (value.XVector:Cross(value.YVector):Dot(value.ZVector) > 0) then
-            return function()
-                return `cframe rotation must be right-handed. mirrored rotation is not allowed`
-            end
+            return Kind.ConstraintFailure("cframe rotation must be right-handed. mirrored rotation is not allowed")
         end
     end
 

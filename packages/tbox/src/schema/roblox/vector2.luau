@@ -34,29 +34,25 @@ const function formatter(_schema: TVector2): string
     return "TVector2"
 end
 
-const function runtimeTypeChecker(_schema: TVector2, value: any): (() -> string)?
+const function runtimeTypeChecker(_schema: TVector2, value: any): Kind.Failure?
     const ty = typeof(value)
 
     if ty ~= "Vector2" then
-        return function()
+        return Kind.TypeFailure(function()
             return `Vector2 expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TVector2, value: Vector2): (() -> string)?
+const function runtimeConstraintChecker(schema: TVector2, value: Vector2): Kind.Failure?
     -- NaN 성분은 magnitude 비교와 성분 비교를 모두 그대로 통과해버린다. 범위를 하나라도 지정했다면 NaN 은
     -- 그 범위 안이라고 할 수 없으므로 notNan 없이도 거부한다 (number.luau, vector.luau 와 같은 정책)
     if schema.notNan or schema.min or schema.max or schema.minMagnitude or schema.maxMagnitude then
         if value.X ~= value.X then
-            return function()
-                return `x component must not be nan`
-            end
+            return Kind.ConstraintFailure("x component must not be nan")
         elseif value.Y ~= value.Y then
-            return function()
-                return `y component must not be nan`
-            end
+            return Kind.ConstraintFailure("y component must not be nan")
         end
     end
 
@@ -64,25 +60,21 @@ const function runtimeConstraintChecker(schema: TVector2, value: Vector2): (() -
     -- (TNumber.notInf 와 같은 이름)
     if schema.notInf then
         if math.abs(value.X) == math.huge then
-            return function()
-                return `x component must not be inf`
-            end
+            return Kind.ConstraintFailure("x component must not be inf")
         elseif math.abs(value.Y) == math.huge then
-            return function()
-                return `y component must not be inf`
-            end
+            return Kind.ConstraintFailure("y component must not be inf")
         end
     end
 
     if schema.integerOnly then
         if value.X % 1 ~= 0 then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `x component must be an integer, but got {value.X}`
-            end
+            end)
         elseif value.Y % 1 ~= 0 then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `y component must be an integer, but got {value.Y}`
-            end
+            end)
         end
     end
 
@@ -94,9 +86,9 @@ const function runtimeConstraintChecker(schema: TVector2, value: Vector2): (() -
             magnitude = value.Magnitude
         end
         if (magnitude :: number) > Util.toFloat32(schema.maxMagnitude) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `vector too long. maximum allowed magnitude is {schema.maxMagnitude}`
-            end
+            end)
         end
     end
     if schema.minMagnitude then
@@ -104,34 +96,34 @@ const function runtimeConstraintChecker(schema: TVector2, value: Vector2): (() -
             magnitude = value.Magnitude
         end
         if (magnitude :: number) < Util.toFloat32(schema.minMagnitude) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `vector too short. minimum allowed magnitude is {schema.minMagnitude}`
-            end
+            end)
         end
     end
 
     const max = schema.max
     if max then
         if value.X > max.X then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `x value too big. maximum allowed x value is {max.X}`
-            end
+            end)
         elseif value.Y > max.Y then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `y value too big. maximum allowed y value is {max.Y}`
-            end
+            end)
         end
     end
     const min = schema.min
     if min then
         if value.X < min.X then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `x value too small. minimum allowed x value is {min.X}`
-            end
+            end)
         elseif value.Y < min.Y then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `y value too small. minimum allowed y value is {min.Y}`
-            end
+            end)
         end
     end
 

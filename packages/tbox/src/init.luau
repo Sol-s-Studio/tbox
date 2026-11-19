@@ -48,6 +48,7 @@ const Kind = require("@self/kind")
 export type Schema<T> = Kind.Schema<T>
 export type SchemaOptions = Kind.SchemaOptions
 export type Failure = Kind.Failure
+export type Phase = Kind.Phase
 export type Kind = Kind.Kind
 export type KindMethods = Kind.KindMethods
 
@@ -157,6 +158,11 @@ const Type = {
     Kind = Kind.UserKind,
     New = Kind.New,
     isSchema = Kind.isSchema,
+    -- 검사 실패 (docs/error-path-design.md). 사용자 정의 종류의 checkType/checkConstraints 가 이것으로 실패를 만든다
+    TypeFailure = Kind.TypeFailure,
+    ConstraintFailure = Kind.ConstraintFailure,
+    WrapFailure = Kind.WrapFailure,
+    isFailure = Kind.isFailure,
 }
 
 return table.freeze(Type)

@@ -31,12 +31,12 @@ const function formatter(_schema: TDateTime): string
     return "TDateTime"
 end
 
-const function runtimeTypeChecker(_schema: TDateTime, value: any): (() -> string)?
+const function runtimeTypeChecker(_schema: TDateTime, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "DateTime" then
-        return function()
+        return Kind.TypeFailure(function()
             return `DateTime expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
@@ -44,39 +44,37 @@ end
 -- 주의: notFuture / notPast 같은 "검사 시점(현재 시각)에 의존하는" 옵션은 의도적으로 넣지 않는다.
 -- 스키마 검사는 동일한 입력에 대해 항상 동일한 결과를 내는 순수 함수여야 하는데,
 -- 현재 시각과 비교하면 같은 값이 호출 시점에 따라 통과/실패가 뒤바뀌게 된다.
-const function runtimeConstraintChecker(schema: TDateTime, value: DateTime): (() -> string)?
+const function runtimeConstraintChecker(schema: TDateTime, value: DateTime): Kind.Failure?
     const millis = value.UnixTimestampMillis
     -- NaN 은 모든 비교가 거짓이라 시간 경계를 그대로 통과한다. 경계를 하나라도 지정했다면 범위 안이라고 할 수 없으므로
     -- 거부한다 (number.luau 와 같은 정책)
     if (schema.minUnixTimestampMillis or schema.maxUnixTimestampMillis) and millis ~= millis then
-        return function()
-            return `unix timestamp millis must not be nan`
-        end
+        return Kind.ConstraintFailure("unix timestamp millis must not be nan")
     end
 
     if schema.maxUnixTimestampMillis and millis > schema.maxUnixTimestampMillis then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `datetime too far in the future. maximum allowed unix timestamp millis is {schema.maxUnixTimestampMillis}`
-        end
+        end)
     end
 
     if schema.minUnixTimestampMillis and millis < schema.minUnixTimestampMillis then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `datetime too far in the past. minimum allowed unix timestamp millis is {schema.minUnixTimestampMillis}`
-        end
+        end)
     end
 
     if schema.wholeSecondsOnly and millis % 1000 ~= 0 then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `datetime must not have sub-second precision, but got {millis} unix timestamp millis`
-        end
+        end)
     end
 
     if schema.robloxRangeOnly then
         if millis > MAX_UNIX_TIMESTAMP_MILLIS or millis < MIN_UNIX_TIMESTAMP_MILLIS then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `datetime out of roblox supported range ({MIN_UNIX_TIMESTAMP_MILLIS} ~ {MAX_UNIX_TIMESTAMP_MILLIS} unix timestamp millis)`
-            end
+            end)
         end
     end
 

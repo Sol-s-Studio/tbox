@@ -67,9 +67,7 @@ const Custom = Type.Kind("Custom", {
     checkType = noFailure,
     checkConstraints = function(_self, value)
         if value == "bad" then
-            return function()
-                return "custom constraint failed"
-            end
+            return Type.ConstraintFailure("custom constraint failed")
         end
         return nil
     end,
@@ -112,16 +110,26 @@ const function returns(value: any): () -> any
 end
 Helper.expectError(function()
     broken({ checkType = returns(false) }):check(1)
-end, "kind 'BrokenReturn' method 'checkType' must return nil or a function, but got boolean")
+end, "kind 'BrokenReturn' method 'checkType' must return nil or a failure, but got boolean")
 Helper.expectError(function()
     broken({ checkType = returns("failed") }):is(1)
-end, "kind 'BrokenReturn' method 'checkType' must return nil or a function, but got string")
+end, "kind 'BrokenReturn' method 'checkType' must return nil or a failure, but got string")
 Helper.expectError(function()
     Type.Union(Type.Pack(broken({ checkType = returns(false) }), (Type.String()))):check(true)
-end, "kind 'BrokenReturn' method 'checkType' must return nil or a function, but got boolean")
+end, "kind 'BrokenReturn' method 'checkType' must return nil or a failure, but got boolean")
 Helper.expectError(function()
     broken({ checkConstraints = returns(true) }):check(1)
-end, "kind 'BrokenReturn' method 'checkConstraints' must return nil or a function, but got boolean")
+end, "kind 'BrokenReturn' method 'checkConstraints' must return nil or a failure, but got boolean")
+-- 예전 규약(메시지를 만드는 클로저)을 그대로 돌려주는 종류도 거부한다
+Helper.expectError(function()
+    broken({ checkType = returns(function()
+        return "old style"
+    end) }):check(1)
+end, "kind 'BrokenReturn' method 'checkType' must return nil or a failure, but got function")
+-- 실패처럼 생긴 평범한 테이블은 실패가 아니다
+Helper.expectError(function()
+    broken({ checkConstraints = returns({ phase = "constraint" }) }):check(1)
+end, "kind 'BrokenReturn' method 'checkConstraints' must return nil or a failure, but got table")
 Helper.expectError(function()
     broken({ luau = returns(nil) }):luau()
 end, "kind 'BrokenReturn' method 'luau' must return a string, but got nil")

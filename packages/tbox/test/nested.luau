@@ -121,7 +121,7 @@ for _ = 1, depth do
 end
 const deepCheck = deep:checkType(deepValue)
 Helper.expectTrue(deepCheck ~= nil, "deeply nested wrong value should fail")
-const lines = string.split((deepCheck :: () -> string)(), "\n")
+const lines = string.split((deepCheck :: Type.Failure):message(), "\n")
 Helper.expectEqual(#lines, depth + 1)
 for index, line in lines do
     const indent = string.rep("  ", index - 1)
@@ -140,9 +140,9 @@ const CountedTagKind = Type.Kind("CountedTag", {
     checkType = function(self, value)
         tagChecks += 1
         if value ~= self.value then
-            return function()
+            return Type.TypeFailure(function()
                 return `"{self.value}" expected, but got {value}`
-            end
+            end)
         end
         return nil
     end,

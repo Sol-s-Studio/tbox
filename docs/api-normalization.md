@@ -17,8 +17,8 @@
 | `Type:canBeNil(s)` | `s:canBeNil()` | |
 | `Type:inspectInner(s)` | `s:children()` | 안쪽 스키마 목록 (없으면 빈 배열) |
 
-- 실패 결과는 지금처럼 **메시지를 만드는 클로저** `(() -> string)?` 입니다 (성공 경로에서 문자열을 만들지 않으려고).
-  타입 이름을 `Type.Failure` 로 공개합니다. 구조화 에러 경로(결정 11)는 이 모양 위에 나중에 붙입니다.
+- 실패 결과는 `Type.Failure?` 입니다. 처음엔 메시지를 만드는 클로저 `(() -> string)?` 였고, 구조화 에러 경로(결정 11)를
+  붙이면서 얼린 실패 객체(`message()`/`path()`/`leaf()`, phase)로 바뀌었습니다 (`docs/error-path-design.md` "결정과 구현 사양").
 - 메서드의 `self` 는 `any` 로 선언합니다 (new solver 의 자기 참조 시그니처 문제, `docs/redesign-precedents.md`).
 
 ## 2. 라이브러리 표면 (`Type`)

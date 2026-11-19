@@ -46,51 +46,51 @@ const function formatter(_schema: TNumberSequence): string
     return "TNumberSequence"
 end
 
-const function runtimeTypeChecker(_schema: TNumberSequence, value: any): (() -> string)?
+const function runtimeTypeChecker(_schema: TNumberSequence, value: any): Kind.Failure?
     const ty = typeof(value)
     if ty ~= "NumberSequence" then
-        return function()
+        return Kind.TypeFailure(function()
             return `NumberSequence expected, but got {ty}`
-        end
+        end)
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSequence): (() -> string)?
+const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSequence): Kind.Failure?
     const keypoints = value.Keypoints
     const count = #keypoints
 
     if schema.maxKeypoints and count > schema.maxKeypoints then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `too many keypoints. maximum allowed keypoint count is {schema.maxKeypoints}`
-        end
+        end)
     end
 
     if schema.minKeypoints and count < schema.minKeypoints then
-        return function()
+        return Kind.ConstraintFailure(function()
             return `too few keypoints. minimum allowed keypoint count is {schema.minKeypoints}`
-        end
+        end)
     end
 
     -- 최소 2개 / Time 비내림차순 / 첫 Time == 0 / 마지막 Time == 1 은 엔진이 생성 시점에
     -- 이미 강제하는 규칙이므로, 명시적으로 켰을 때만 검사한다
     if schema.sortedKeypointsOnly then
         if count < 2 then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `number sequence must have at least 2 keypoints, but got {count}`
-            end
+            end)
         end
 
         if keypoints[1].Time ~= 0 then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `first keypoint time must be 0, but got {keypoints[1].Time}`
-            end
+            end)
         end
 
         if keypoints[count].Time ~= 1 then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `last keypoint time must be 1, but got {keypoints[count].Time}`
-            end
+            end)
         end
 
         for index = 2, count do
@@ -98,14 +98,14 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
             -- 순서에도 놓일 수 없으므로 따로 거부한다 (첫 키포인트는 위의 "time must be 0" 검사에서 걸린다)
             const time = keypoints[index].Time
             if time ~= time then
-                return function()
+                return Kind.ConstraintFailure(function()
                     return `keypoint {index} time must not be nan`
-                end
+                end)
             end
             if time < keypoints[index - 1].Time then
-                return function()
+                return Kind.ConstraintFailure(function()
                     return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1} ({time} < {keypoints[index - 1].Time})`
-                end
+                end)
             end
         end
     end
@@ -116,39 +116,39 @@ const function runtimeConstraintChecker(schema: TNumberSequence, value: NumberSe
         -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 경계를 지정했다면 NaN 은
         -- 그 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책)
         if (schema.minValue or schema.maxValue) and keypoint.Value ~= keypoint.Value then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `keypoint {index} value must not be nan`
-            end
+            end)
         end
 
         if (schema.minEnvelope or schema.maxEnvelope) and keypoint.Envelope ~= keypoint.Envelope then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `keypoint {index} envelope must not be nan`
-            end
+            end)
         end
 
         if schema.maxValue and keypoint.Value > Util.toFloat32(schema.maxValue) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `keypoint {index} value too big. maximum allowed value is {schema.maxValue}`
-            end
+            end)
         end
 
         if schema.minValue and keypoint.Value < Util.toFloat32(schema.minValue) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `keypoint {index} value too small. minimum allowed value is {schema.minValue}`
-            end
+            end)
         end
 
         if schema.maxEnvelope and keypoint.Envelope > Util.toFloat32(schema.maxEnvelope) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `keypoint {index} envelope too big. maximum allowed value is {schema.maxEnvelope}`
-            end
+            end)
         end
 
         if schema.minEnvelope and keypoint.Envelope < Util.toFloat32(schema.minEnvelope) then
-            return function()
+            return Kind.ConstraintFailure(function()
                 return `keypoint {index} envelope too small. minimum allowed value is {schema.minEnvelope}`
-            end
+            end)
         end
     end
 
