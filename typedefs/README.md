@@ -4,7 +4,7 @@
 
 | 파일 | 출처 | 버전 |
 | --- | --- | --- |
-| `roblox/globalTypes.None.d.luau` | [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) `scripts/globalTypes.None.d.luau` (MIT) | luau-lsp `1.69.0` 태그 |
+| `roblox/globalTypes.None.d.luau` | [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) `scripts/globalTypes.None.d.luau` (MIT) | luau-lsp `1.70.1` 태그 |
 
 - 보안 수준 `None` 판을 씁니다. 라이브러리 코드는 플러그인 권한으로 실행되지 않으므로, 플러그인 전용 API 가
   빠진 정의가 실제 실행 환경과 맞습니다.

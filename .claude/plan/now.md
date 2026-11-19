@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 15단계(끝 3), 다음 S4 delegate 일원화 (Q1)
+description: 책상의 지금 계획 15단계(끝 4), 다음 S5 luau-lsp 진단 정합 (Q2)
 status: active
 ---
 
@@ -13,7 +13,7 @@ status: active
   stylua 경고, fflag 확인 무효 표시, init.luau 원인, Merge 원인 (재현 완료분만)
 - [x] S3 (A & B)? 실측
   MergeInner 를 빼고 analyze 해서 깨지는 꼴이 있는지 찾고, 없으면 문구를 좁힌다
-- [ ] S4 delegate 일원화 (Q1)
+- [x] S4 delegate 일원화 (Q1)
   로컬 delegate-agy 스킬·스크립트 → qwreey-delegate 플러그인, AGENTS.md 추가
 - [ ] S5 luau-lsp 진단 정합 (Q2)
   플러그인 LSP 가 tbox 에서 거짓 오류를 낸다

@@ -26,7 +26,6 @@ const result = process.run({
     "analyze",
     `--definitions={DEFINITIONS}`,
     "--flag:LuauSolverV2=true",
-    "--flag:LuauDoNotExportBrokenTypeFunction=false",
     "src",
     STATIC_DIR,
 })

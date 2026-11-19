@@ -18,7 +18,7 @@ stylua = "2.5.2"
 # scripts/studio-bundle.luau 가 Studio 로 보낼 소스를 줄이는 데 쓴다
 "github:seaofvoices/darklua" = "0.19.0"
 # 정적 분석 (mise run analyze). typedefs/roblox 의 정의 파일과 같은 버전으로 맞춘다 (typedefs/README.md)
-"github:JohnnyMorganz/luau-lsp" = "1.69.0"
+"github:JohnnyMorganz/luau-lsp" = "1.70.1"
 
 [tasks.test]
 description = "tbox 테스트 스위트를 luau 와 lute 에서 실행"
