@@ -9,7 +9,7 @@ local Type = require(path.to.tbox)
 
 local Item = Type.Object({
     id = Type.Number({ min = 1, multipleOf = 1 }),
-    name = Type.String({ minLength = 1, maxLength = 32 }),
+    name = Type.String({ minBytes = 1, maxBytes = 32 }),
     tags = Type.Optional(Type.Array(Type.String(), { maxItems = 8 })),
     -- Union/Merge 는 Type.Tuple 로 멤버를 넘깁니다. 마지막 인자는 괄호로 감싸야 정적 타입이 풀립니다
     kind = Type.Union(Type.Tuple(Type.Singleton("weapon" :: "weapon"), (Type.Singleton("armor" :: "armor")))),

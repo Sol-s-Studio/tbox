@@ -53,7 +53,7 @@ const withOptional = Type.Object({ hello = Type.String(), maybe = Type.Optional(
 Helper.expectOk(withOptional:checkType({ hello = "" }))
 
 -- 알고 있는 프로퍼티의 제약 위반은 제약 검사에서 걸러진다
-const constraintCheckedBox = Type.Object({ hello = Type.String({ maxLength = 3 }) })
+const constraintCheckedBox = Type.Object({ hello = Type.String({ maxBytes = 3 }) })
 Helper.expectFail(
     constraintCheckedBox:checkConstraints({ hello = "toolong" }),
     "object property 'hello' constraint check failed.\n  string too long. maximum allowed length is 3 bytes"

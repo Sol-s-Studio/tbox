@@ -37,9 +37,9 @@
 
 ### 3.1 수치 경계 — 이미 대부분 지켜짐, 규칙으로 명시만
 
-- 값 자체의 경계는 `min`/`max`, 값에서 파생된 양의 경계는 `min<양>`/`max<양>` (`minLength`, `minMagnitude`, `minTime`).
+- 값 자체의 경계는 `min`/`max`, 값에서 파생된 양의 경계는 `min<양>`/`max<양>` (`minBytes`, `minMagnitude`, `minTime`).
 - 모두 **포함** 경계이고 수학적 정의역입니다 (결정 8: `inf` 는 `min = 0` 을 만족).
-- 개수는 종류별 단위를 이름에 씁니다: 배열·Map 은 `Items`, 문자열은 `Length`(바이트), 시퀀스는 `Keypoints`.
+- 개수는 종류별 단위를 이름에 씁니다: 배열·Map 은 `Items`, 문자열은 `Bytes`(2026-11-19 에 `Length` 에서 바꿈. 글자 수 제한은 아직 없음), 시퀀스는 `Keypoints`.
 
 | 지금 | 제안 | 이유 |
 | --- | --- | --- |

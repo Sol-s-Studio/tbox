@@ -3,7 +3,7 @@
 const Type = require("../../src")
 const Helper = require("../helper")
 
-const schema = Type.String({ minLength = 2, maxLength = 5 })
+const schema = Type.String({ minBytes = 2, maxBytes = 5 })
 
 Helper.expectOk(schema:checkType("abc"))
 Helper.expectFail(schema:checkType(123), "string expected, but got number")
@@ -22,18 +22,18 @@ Helper.expectEqual(Type.String():format(), "TString")
 
 -- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
 Helper.expectError(function()
-    Type.String({ maxLength = -1 })
-end, "maxLength must be a non-negative integer, but got -1")
+    Type.String({ maxBytes = -1 })
+end, "maxBytes must be a non-negative integer, but got -1")
 Helper.expectError(function()
-    Type.String({ minLength = 1.5 })
-end, "minLength must be a non-negative integer, but got 1.5")
+    Type.String({ minBytes = 1.5 })
+end, "minBytes must be a non-negative integer, but got 1.5")
 Helper.expectError(function()
-    Type.String({ minLength = 5, maxLength = 2 })
-end, "minLength must not be greater than maxLength, but got minLength = 5 and maxLength = 2")
+    Type.String({ minBytes = 5, maxBytes = 2 })
+end, "minBytes must not be greater than maxBytes, but got minBytes = 5 and maxBytes = 2")
 
 -- 길이는 바이트 단위다 (한글 한 글자는 UTF-8 로 3바이트)
 Helper.expectFail(
-    Type.String({ maxLength = 2 }):checkConstraints("한"),
+    Type.String({ maxBytes = 2 }):checkConstraints("한"),
     "string too long. maximum allowed length is 2 bytes"
 )
 
