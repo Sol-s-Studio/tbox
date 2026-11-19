@@ -61,6 +61,8 @@ mise run format             # 포매팅. stylua 를 직접 쓸 땐 반드시 저
   `Helper.pending` 으로 기록만 하고 실행 끝에 `[pending]` 으로 출력됩니다. 확인한 실제 동작은 `RobloxApi.md` 4절.
 - `default.project.json` 은 Rojo 프로젝트로 `src` 를 `ReplicatedStorage.TBox` 에 매핑합니다.
 - 정적 분석은 luau-lsp(new solver) 기준입니다 (저장소 루트 `.vscode/settings.json`).
+  에디터나 세션 LSP 가 런타임 테스트(`test/schema/**`, `test/*.luau`)에 띄우는 타입 오류는 신경 쓰지 마세요. 일부러 타입을
+  우회하는 코드라 `mise run analyze` 대상이 아닙니다. 판정은 `src` 와 `test/static` 뿐입니다.
 
 ### 중요: 실행 환경은 Roblox 가 아닙니다
 
