@@ -1,4 +1,4 @@
-# 구조화된 에러 경로 설계 (종이 설계, 2026-10-12) — (b) 로 결정 (2026-11-19, 데스크 Q7)
+# 구조화된 에러 경로 설계 (종이 설계, 2026-10-12) — (b) 로 결정 (2026-11-19), v2 지연 실패로 재설계 중 (2026-11-22)
 
 리뷰 문서 결정 11 의 "구조화 에러 경로"입니다. 실패의 모양은 공개 API 라서 나중에 바꾸면 breaking 이므로,
 구현 전에 안을 비교합니다. 아직 publish 전이라 지금이 바꾸기 가장 싼 시점입니다.
@@ -95,7 +95,9 @@ export type Failure = {
 - tbox_squish: 실패를 만들지 않으므로 영향 없음 (`checkType` 의 nil 여부만 본다).
 - 결정 9 의 크기 사전 검사도 같은 Failure 를 쓰게 된다.
 
-## 결정과 구현 사양 (2026-11-19)
+## 결정과 구현 사양 (2026-11-19) — v2 로 대체 예정
+
+> 이 절의 모양(필드, 메서드, phase 규칙, 메시지)은 v2 에서도 그대로입니다. 바뀌는 것은 "실패 객체를 언제 만드나" 뿐입니다 (아래 v2).
 
 Q7 에서 (b) 와 위 "같이 정해야 할 것" 의 권장을 모두 골랐습니다: 키는 문자열·숫자 그대로, 그 밖의 Map 키는 `tostring`,
 Map 은 `target` 으로 키·값 구분, 값은 넣지 않음, 여러 실패 수집은 범위 밖.
@@ -138,3 +140,153 @@ export type Failure = {
 - Q9: 처음엔 `check()` 가 돌려준 맨 바깥에만 두기로 했다가, 같은 Failure 타입이 위치에 따라 phase 가 있고 없는 비균질 재귀라 Q16 에서
   "잎이 갖고 감싸기가 물려받음" 으로 바꿨다. 트리 안 phase 가 같은 건 내장 종류의 관례일 뿐이고 사용자 Kind 에선 섞일 수 있다.
 - Q10 → Q12: 세 모델 계열 네이밍 검토(`.claude/audit/01-naming-api/summary.md`) 뒤 `TypeFailure`/`ConstraintFailure`/`WrapFailure`.
+
+## v2: 끝까지 지연되는 실패 (2026-11-22, 결정 전)
+
+### 왜 다시 하나
+
+11-19 사양을 그대로 구현한 `8220d19` 는 메시지 문자열만 지연시키고, 실패 **구조**(테이블)는 실패하는 순간 단계마다 만듭니다.
+그런데 Union 이 분기를 고르는 것은 정상 흐름이라, 거부한 분기마다 쓰이지도 않을 객체가 생깁니다. 요구 2("실패해도 문자열은 요청할
+때만")를 문자열에만 적용한 것이 설계 결함이었습니다. 실측(luau 0.734, check 한 번):
+
+| 경우 | 실패 객체 전 | `8220d19` |
+| --- | --- | --- |
+| 8분기 Object Union, 마지막 분기가 맞음 | 3.0µs | 6.4µs |
+| 64개 Singleton Union(enum), 마지막 값 | 6.5µs | 16.6µs |
+| 실패한 분기 하나당 | 0.37µs | 0.83µs |
+
+중간에 올렸다 접은 땜빵: 내장 전용 빠른 생성자(안팎 불균형), Singleton 전용 값→분기 표(필드가 있는 enum 을 못 덮고 Luau 타입
+표현과 무관), 지연 메서드와 즉시 메서드 두 벌(구현자가 정본을 두 번 구현).
+
+### 원칙
+
+1. **검사는 "부르면 실패 객체를 만드는 함수"를 돌려줍니다.** 실패 객체는 사용자가 그 함수를 부를 때 한 번 만듭니다. 반환을 함수로 두는
+   것은 흔한 패턴이고, 실패 객체 도입 전의 `() -> string` 과 같은 모양입니다.
+2. **구현은 한 벌, 안팎이 같습니다.** 내장 종류와 `Type.Kind` 로 만든 종류가 같은 규약, 같은 생성자를 씁니다. 컨테이너는 안쪽 스키마의
+   함수를 자기 함수 안에서 부릅니다 (바닥 호출이 위로 타고 올라가는 클로저 조립).
+3. **핫패스 비용은 실패 단계당 클로저 1개, 성공은 0.** 실패 객체 도입 전과 같습니다.
+4. **실패 객체의 모양과 메시지는 11-19 사양 그대로입니다.** `phase`/`key`/`target`/`cause`/`branches`, `message()`/`path()`/`leaf()`,
+   잎이 phase 를 갖고 감싸기가 물려받는 규칙, 글자 하나까지 같은 메시지.
+
+### 모양
+
+```luau
+export type Phase = "type" | "constraint"
+export type Failure = { ... }            -- 11-19 사양과 같음 (실패 객체)
+export type LazyFailure = () -> Failure  -- 검사가 돌려주는 것. 부르면 실패 객체를 만든다
+
+-- 스키마 메서드. 셋 다 같은 것을 돌려준다
+check: (self, value) -> LazyFailure?
+checkType: (self, value) -> LazyFailure?
+checkConstraints: (self, value) -> LazyFailure?
+is: (self, value) -> boolean
+```
+
+```luau
+-- 사용하는 쪽
+const fail = schema:check(value)
+if fail then
+    const failure = fail()
+    warn(failure:message(), table.concat(failure:path(), "."))
+end
+```
+
+생성자는 실패 객체를 만들 때(함수 안에서) 부르므로 `describe` 함수가 필요 없습니다. **문자열만 받습니다.**
+
+```luau
+Type.TypeFailure(message: string, key: (string | number)?): Failure
+Type.ConstraintFailure(message: string, key: (string | number)?): Failure
+Type.WrapFailure(key: (string | number)?, cause: Failure, header: string, target: ("key" | "value")?): Failure
+Type.isFailure(v): boolean
+```
+
+### 규약 (종류를 구현하는 쪽, 내장과 사용자 공통)
+
+```luau
+-- 잎
+const function runtimeTypeChecker(schema: TFoo, value: any): Kind.LazyFailure?
+    const ty = typeof(value)
+    if ty ~= "Foo" then
+        return function()
+            return Kind.TypeFailure(`Foo expected, but got {ty}`)
+        end
+    end
+    return nil
+end
+
+-- 컨테이너: 안쪽 함수를 자기 함수 안에서 부른다
+const inner = schema.inner:checkType(innerValue)
+if inner then
+    return function()
+        return Kind.WrapFailure(key, inner(), `object property '{key}' type check failed.`)
+    end
+end
+```
+
+- 함수는 나중에 불리므로, 바뀔 수 있는 값(테이블 내용, Instance 의 `Name`, 배열의 빈 자리 번호)은 검사하는 시점에 지역 변수로 뽑아 둡니다.
+  원시값과 Roblox 데이터타입은 그대로 읽어도 됩니다.
+- 11-19 사양의 "`describe` 를 함수로 넘겨 지연" 규칙은 사라집니다. 지연은 바깥 함수가 맡습니다.
+
+### 컨테이너별
+
+| 종류 | 타입 검사 실패 | 제약 검사 실패 |
+| --- | --- | --- |
+| Object | 안쪽 실패: `WrapFailure(key, inner(), ...)`. 필수 필드 빠짐·허용되지 않은 필드·문자열 아닌 키: 잎 (`key` 는 아래 "경로") | 안쪽 실패를 감쌈 |
+| Array | 원소: `WrapFailure(index, ...)`. 구멍: 잎, 빈 자리 번호는 검사 시점에 계산 | 원소를 감쌈. 개수 제한은 잎 |
+| Map | 키 실패 `WrapFailure(k, inner(), ..., "key")`, 값 실패 `..., "value"`. 문자열·숫자가 아닌 키는 `tostring` | 같음. 개수 제한은 잎 |
+| Optional | `WrapFailure(nil, inner(), ...)` (경로에 안 들어감) | 안쪽 것을 그대로 돌려줌 (지금과 같음) |
+| Union | 거부한 분기의 함수를 모아 두고, 다 실패하면 `function() 각 함수를 불러 UnionFailure(branches, header) end`. 분기를 모으는 테이블은 첫 실패 때 만든다 (첫 분기가 맞으면 할당 0; 지금 코드는 매번 `table.create`) | 타입 검사로 고른 분기의 제약 실패를 그대로 돌려줌 (지금과 같음) |
+| Merge, Partial | Object 의 메서드를 재사용하므로 따로 없음 | 같음 |
+
+`UnionFailure` 는 내부 생성자로 둡니다. 사용자가 Union 류 종류를 만들 일이 생기면 그때 공개합니다.
+
+### phase 와 규약 검사
+
+- phase 는 생성자가 정합니다 (`TypeFailure` → "type", `ConstraintFailure` → "constraint", `WrapFailure` → `cause.phase`). 내장은 메서드마다 맞는
+  생성자를 쓰므로 검사가 필요 없습니다.
+- 사용자 종류(`Type.Kind`)는 지금처럼 반환값을 확인하는 래퍼를 거칩니다. 실패 시 반환값이 함수인지는 바로 보고(할당 없음), 만들어진 실패가
+  `isFailure` 이고 phase 가 메서드와 맞는지는 **그 함수를 부를 때** 봅니다. 그래서 사용자 종류는 실패 단계당 래퍼 클로저 하나를 더 냅니다.
+  이것은 내장에는 씌우지 않는 지금의 반환값 검사(`checkedMethod`, 4차 리뷰에서 받아들임)와 같은 종류의 비대칭이고, 성공 경로에는 없습니다.
+
+### 경로 (Q18 을 여기서 정함)
+
+`key` 의 뜻을 "이 실패가 가리키는 자리"로 둡니다. 감싸기에서는 내려간 자리, 잎에서는 그 실패가 말하는 멤버입니다.
+- Object 가 직접 만드는 잎(필수 필드 빠짐, 허용되지 않은 필드)은 그 필드 이름을 `key` 로 갖습니다. 그래야 `{ user = { age = 1 } }` 의 경로가
+  `user` 가 아니라 `user.name` 이 되어, 폼 검증에서 가장 흔한 실패가 필드를 가리킵니다. 메시지는 그대로입니다.
+- Array 의 구멍은 빈 자리 번호를 `key` 로 갖습니다. Object 의 문자열이 아닌 키는 숫자면 `key`, 아니면 nil.
+- 잎 생성자의 둘째 인자 `key` 가 이것입니다. 사용자 종류도 같은 방식으로 쓸 수 있습니다.
+
+### 비용 모델과 목표
+
+| 경로 | 실패 객체 전 | `8220d19` | v2 목표 |
+| --- | --- | --- | --- |
+| 성공 (중첩 Object) | 0 할당 | 0 할당 | 0 할당 |
+| 실패 단계 하나 | 클로저 1 | 테이블 1 + 클로저 1, 얼리기, 인자 검사 | 클로저 1 |
+| Union 이 분기 k 개를 거부 | 클로저 k + 테이블 1 | 테이블 k + 클로저 k + 테이블 1 | 클로저 k + 테이블 1 |
+| 실패 객체를 만들 때 (`fail()`) | (없음, 문자열만) | 이미 만들어져 있음 | 단계마다 테이블 1 + 문자열 |
+
+받아들이는 기준: 위 표 첫 두 행의 벤치(`/tmp/tbench` 의 세 경우와 enum 64·Result 꼴 Union)가 **실패 객체 전 수치의 잡음 범위 안**.
+숫자는 적용 전후를 같은 스크립트로 재서 커밋 메시지에 남깁니다.
+
+### 바꿀 범위 (`ab85b2e` 기준)
+
+- `src/kind.luau`: `LazyFailure` 타입, 메서드 반환 타입, 생성자에서 `describe` 제거(문자열 + 선택 `key`), `check`/`is` 는 모양 그대로,
+  사용자 종류 래퍼는 "함수인지 즉시 + 객체는 부를 때" 검사.
+- `src/schema/**` 28개: `Kind.TypeFailure(function() return ... end)` → `function() return Kind.TypeFailure(...) end` (기계적 치환, 컨테이너
+  6개는 손으로). Union 의 분기 테이블을 첫 실패 때 만들도록.
+- 테스트: `Helper.expectFail` 이 함수를 받아 `fail():message()` 로 비교. `test/failure.luau` 의 호출부. 기대 문자열은 그대로.
+  새로 추가: 실패 객체가 `fail()` 전에는 만들어지지 않음(생성자 호출 횟수를 세는 사용자 종류), Union 첫 분기 성공 시 할당 0 은 벤치로.
+- tbox_squish: `checkType` 의 nil 여부만 보므로 영향 없음.
+- 문서: README "실패 다루기", `packages/tbox/CLAUDE.md` 의 규약과 새 타입 골격, 이 문서.
+
+### 정할 것 (기본값과 함께)
+
+1. 함수 타입의 이름: 기본 `LazyFailure` (후보 `Fail`, `FailureThunk`).
+2. 잎 생성자의 선택 `key` (위 "경로"): 기본 넣음.
+3. 사용자 종류의 phase 검사를 함수를 부를 때 래퍼로 하는 것(실패 단계당 클로저 1개 추가, 사용자 종류만): 기본 함.
+
+### 범위 밖
+
+- 값만 나열하는 enum 팩토리(`Type.Enum("a", "b")`): 편의는 있지만 정적 타입을 어떻게 뽑을지(`T...` 가 리터럴을 유지하는지)가 열려 있어
+  `TODO.md` 의 enum 항목으로 둡니다. Q20 의 값→분기 표는 접었습니다.
+- 여러 실패 수집, DiscriminatedUnion: 이 모양이 막지 않습니다 (Union 분기 선택을 태그로 바꾸면 거부한 분기의 함수도 생기지 않음).
