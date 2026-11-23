@@ -172,6 +172,17 @@ const NumberSequenceKind = Kind.Kind("NumberSequence", {
     format = formatter,
 }, { "maxEnvelope", "maxKeypoints", "maxValue", "minEnvelope", "minKeypoints", "minValue", "sortedKeypointsOnly" })
 
+--- Creates a schema for a Roblox `NumberSequence`.
+---
+--- `minKeypoints` and `maxKeypoints` bound the keypoint count and must lie within the engine's
+--- limit of 2 to 20. `sortedKeypointsOnly` checks the engine's own rules (at least 2 keypoints, first
+--- time 0, last time 1, times in order); every real value already satisfies them, so it is off by
+--- default.
+--- `minValue`/`maxValue` and `minEnvelope`/`maxEnvelope` bound every keypoint, compared as float32.
+--- `minValue`/`maxValue` ignore `Envelope`, while consumers such as ParticleEmitter draw values from
+--- `Value +- Envelope`, so bound the envelope too to limit the values produced.
+--- Errors at construction when a count is not a non-negative integer or is outside 2 to 20, bounds are
+--- out of order or NaN, or an envelope bound is negative.
 const function NumberSequence(options: TNumberSequenceOptions?): TNumberSequence
     options = options or ({} :: TNumberSequenceOptions)
     -- 엔진은 키포인트 2~20개짜리 NumberSequence 만 만들 수 있다 (RobloxApi.md 4절). 이 범위 밖의 개수 경계는 모든 값을

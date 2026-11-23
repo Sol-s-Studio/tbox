@@ -165,6 +165,13 @@ const Vector3Kind = Kind.Kind("Vector3", {
     format = formatter,
 }, { "integerOnly", "max", "maxMagnitude", "min", "minMagnitude", "notInf", "notNan" })
 
+--- Creates a schema for a Roblox `Vector3`.
+---
+--- `min` and `max` (Vector3) bound each component; `minMagnitude` and `maxMagnitude` bound
+--- `Magnitude`, compared as float32. `integerOnly` requires whole components. `notNan` and `notInf`
+--- reject NaN or infinite components; NaN is also rejected whenever a bound is set, because the engine
+--- stores NaN components as given. Errors at construction when bounds are out of order or NaN, or
+--- `maxMagnitude` is negative.
 const function Vector3(options: TVector3Options?): TVector3
     options = options or ({} :: TVector3Options)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)

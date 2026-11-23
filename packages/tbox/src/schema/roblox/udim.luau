@@ -111,6 +111,13 @@ const UDimKind = Kind.Kind("UDim", {
     format = formatter,
 }, { "integerOffsetOnly", "maxOffset", "maxScale", "minOffset", "minScale", "offsetOnly", "scaleOnly" })
 
+--- Creates a schema for a Roblox `UDim`.
+---
+--- `minScale`/`maxScale` bound `Scale` (compared as float32) and `minOffset`/`maxOffset` bound
+--- `Offset`. `scaleOnly` requires `Offset == 0` and `offsetOnly` requires `Scale == 0`.
+--- `integerOffsetOnly` requires a whole `Offset`; a real UDim always passes, as the engine stores it
+--- as a 32-bit integer. Errors at construction when `scaleOnly` and `offsetOnly` are both set, or
+--- bounds are out of order or NaN.
 const function UDim(options: TUDimOptions?): TUDim
     options = options or ({} :: TUDimOptions)
     -- scaleOnly 와 offsetOnly 를 함께 켜면 두 성분이 모두 0 인 값만 통과하는데, 그런 의도라면 Singleton 등으로

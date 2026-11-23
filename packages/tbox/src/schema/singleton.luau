@@ -40,7 +40,7 @@ const function luauBuilder(schema: TSingleton<any>): string
 end
 
 -- 사람이 읽는 값 표현. 문자열은 이스케이프한 리터럴, 숫자/불리언은 값 그대로, 그 밖에는 타입 이름을 쓴다.
--- (luauBuild 는 Luau 타입이어야 해서 숫자 싱글톤을 unknown 으로 낼 수밖에 없지만, 메시지와 format 에는 값을 보여준다)
+-- (luauBuild 는 Luau 타입이어야 해서 숫자 싱글톤을 number 로 낼 수밖에 없지만, 메시지와 format 에는 값을 보여준다)
 const function describe(value: any): string
     const ty = typeof(value)
     if ty == "string" then
@@ -73,6 +73,11 @@ const SingletonKind = Kind.Kind("Singleton", {
     format = formatter,
 }, {})
 
+--- Creates a schema that accepts exactly one value, compared with `==`.
+---
+--- Cast a string literal so the static type stays a literal: `Type.Singleton("buy" :: "buy")`.
+--- A number singleton checks the exact value at runtime but its static type is `number`, because Luau
+--- has no number literal types. Errors at construction when the value is nil (use `Type.Nil()`) or NaN.
 const function Singleton<ConstType>(singleton: ConstType, options: TSingletonOptions?): TSingleton<CheckIsSingleton<ConstType>>
     -- nil 싱글톤은 Object 필드에서 만족시킬 수 없고(isNilable 이 거짓) luauBuild 도 unknown 이 된다. NaN 은 자기 자신과도
     -- 같지 않아 어떤 값과도 일치하지 않는다. 둘 다 의미 있는 스키마가 아니므로 만드는 시점에 거부한다

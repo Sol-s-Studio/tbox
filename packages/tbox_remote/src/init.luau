@@ -48,17 +48,33 @@ Remote.define = Spec.define
 -- luau(spec): 핸들러 시그니처의 Luau 타입 문자열 (문서화용). 예: `(player: Player, string, number) -> ()`
 Remote.luau = Spec.luau
 
---- 서버 엔드포인트 맵. 폴더 아래 인스턴스를 (없으면 만들어) 찾고, 첫 on 에서 검사 파이프라인에 연결한다.
+--- Creates the server endpoint map for a `Remote.define` map under `folder`.
+---
+--- Finds each RemoteEvent/RemoteFunction by name under `folder` and creates it when missing. Each
+--- endpoint connects to the checking pipeline on its first `:on(handler)`, so call this once per
+--- folder and attach every handler at startup. `options.onReject(player, name, fail, stage)` hears
+--- about every rejected request (without it they are dropped silently), and `options.limits`
+--- overrides `Remote.Limits` for every endpoint. Errors on a bad map, folder or option, and when a
+--- child with an endpoint's name has another class.
 function Remote.server<D>(defs: D, folder: Instance, options: ServerOptions?): ServerMap<D>
     return Server(defs, folder, options)
 end
 
---- 클라이언트 엔드포인트 맵. 이름의 인스턴스를 기다린다. 타입은 `:: Remote.Client<typeof(require(명세))>` 로 받는다.
+--- Creates the client endpoint map for the remote names under `folder`.
+---
+--- Waits (`WaitForChild`) for each remote the server creates and gives it `fire`/`on` or `invoke`
+--- by its class. Nothing is checked on the client. Cast the result to get types:
+--- `Remote.client(names, folder) :: Remote.Client<typeof(require(path.to.remotes))>`.
+--- `options.codecs` and `options.returnsCodecs` map endpoint names to the codecs of the server spec.
 function Remote.client(names: { string }, folder: Instance, options: ClientOptions?): any
     return Client(names, folder, options)
 end
 
---- 값의 크기를 예산 안에서 잰다. 넘으면 LazyFailure, 아니면 nil. limits 는 Remote.Limits 위에 덮어쓴다.
+--- Checks `value` against a size budget, without a schema.
+---
+--- Returns nil when it fits, otherwise a `LazyFailure` for the first exceeded limit (the walk stops
+--- there, so the cost is at most the budget). `limits` overrides `Remote.Limits`; an unknown key or a
+--- value below 1 raises an error, and `math.huge` turns a limit off. Metatables are not followed.
 function Remote.measure(value: unknown, limits: Limits?): Tbox.LazyFailure?
     return Limits.measure(value, Limits.resolve(Limits.DEFAULT_LIMITS, limits, 3))
 end

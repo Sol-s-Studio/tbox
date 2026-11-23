@@ -142,6 +142,15 @@ const NumberKind = Kind.Kind("Number", {
     format = formatter,
 }, { "encoding", "max", "min", "multipleOf", "multipleOfOffset", "notInf", "notNan" })
 
+--- Creates a schema for a number.
+---
+--- `min` and `max` are inclusive mathematical bounds, so `min = 0` accepts `math.huge`; add `notInf`
+--- (and `notNan`) to accept finite numbers only. NaN is rejected whenever `min` or `max` is set.
+--- `multipleOf` (positive and finite) requires `value - multipleOfOffset` to be a multiple of it.
+--- `encoding` is a fixed-width hint for serializers and also enforces that width: an integer encoding
+--- requires an integer in its range, `f32le` a magnitude that float32 can hold.
+--- Errors at construction when `min > max`, a bound is NaN, `multipleOf` is not positive and finite,
+--- or `multipleOfOffset` is not finite or is given without `multipleOf`.
 const function Number(options: TNumberOptions?): TNumber
     options = options or ({} :: TNumberOptions)
     -- 표현할 수 없는 옵션은 검사할 때가 아니라 만드는 시점에 거부한다 (모든 값을 거부하는 스키마가 조용히 생기지 않도록)

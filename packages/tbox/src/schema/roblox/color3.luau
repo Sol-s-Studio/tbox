@@ -108,6 +108,12 @@ const Color3Kind = Kind.Kind("Color3", {
     format = formatter,
 }, { "clampedOnly", "max", "min", "notNan" })
 
+--- Creates a schema for a Roblox `Color3`.
+---
+--- `min` and `max` (Color3) bound each component. `clampedOnly` requires every component within 0 and
+--- 1, which `Color3.new` does not enforce. `notNan` rejects NaN components; NaN is also rejected
+--- whenever a bound or `clampedOnly` is set, because the engine stores NaN as given.
+--- Errors at construction when `min` is above `max` in a component or a bound is NaN.
 const function Color3(options: TColor3Options?): TColor3
     options = options or ({} :: TColor3Options)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)

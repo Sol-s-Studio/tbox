@@ -42,6 +42,11 @@ export type TPartial<Schema> =
     & Kind.Schema<PartialStatic<Types.Static<Schema>>>
     & Types.NamedType<"Object">
 
+--- Creates a new Object with every field of an Object or Merge made optional.
+---
+--- Fields that already accept nil are kept as they are, and `target` is not changed. The result has
+--- the tag `"Object"`, so it can be a member of `Type.Merge`. `allowUnknownProps` follows `target`
+--- unless `options` sets it. Errors at construction when `target` is not an Object or Merge schema.
 const function Partial<Schema>(target: Schema, options: Object.TObjectOptions?): TPartial<Schema>
     const source = target :: any
     if not Kind.isSchema(source) or (source.tag ~= "Object" and source.tag ~= "Merge") then

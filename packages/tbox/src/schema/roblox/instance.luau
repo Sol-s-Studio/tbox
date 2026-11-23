@@ -97,6 +97,15 @@ const InstanceKind = Kind.Kind("Instance", {
     format = formatter,
 }, { "exactClassOnly", "namePattern", "requiredChildren" })
 
+--- Creates a schema for a Roblox `Instance` of class `className` or a subclass.
+---
+--- Pass the static type as the explicit type argument, or `Type.Static` gives `unknown`. `className`
+--- (default `"Instance"`) must be a plain identifier and is what `luau()` returns. The class test is
+--- part of the type check, so a Union can pick a branch by class. `exactClassOnly` compares
+--- `ClassName` instead of using `IsA`. `namePattern` is an unanchored Lua pattern matched against
+--- `Name` (add `^` and `$` to match the whole name). `requiredChildren` lists child names that must
+--- exist; only names are checked, not classes. Errors at construction when `className` is not a plain
+--- identifier, `exactClassOnly` is set without `className`, or `namePattern` is not a valid pattern.
 const function Instance<InstanceType>(className: string?, options: TInstanceOptions?): TInstance<InstanceType>
     options = options or ({} :: TInstanceOptions)
     -- className 은 luauBuild/format 결과에 그대로 들어가므로 Luau 타입 이름으로 쓸 수 있는 평범한 식별자만 받는다.

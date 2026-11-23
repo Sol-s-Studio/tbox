@@ -35,6 +35,9 @@ const NilKind = Kind.Kind("Nil", {
     isNilable = isNilable,
 }, {})
 
+--- Creates a schema that accepts only `nil`.
+---
+--- As an Object field it means the field must be absent.
 const function Nil(options: TNilOptions?): TNil
     options = options or ({} :: TNilOptions)
     return Kind.New<<TNil>>(NilKind, options, {})

@@ -103,6 +103,13 @@ const function checkArgs(kind: string, args: any)
     end
 end
 
+--- Declares a RemoteEvent whose arguments the server checks against `args`.
+---
+--- `args` is `Type.Pack(...)`; wrap the last schema in parentheses so its static type is kept.
+--- Options: `limits` (overrides the server limits), `codec` (wire format, see `Codec`), and
+--- `id`/`title`/`description` (strings for documentation tools). Errors at construction on an
+--- argument that is not a schema and on an unknown or malformed option. Returns a frozen spec with a
+--- frozen copy of `options`.
 const function Event<P>(args: P, options: EventOptions?): Event<P>
     checkArgs("Event", args)
     checkOptions("Event", options, EVENT_OPTIONS)
@@ -116,6 +123,12 @@ const function Event<P>(args: P, options: EventOptions?): Event<P>
     return spec
 end
 
+--- Declares a RemoteFunction whose arguments the server checks against `args`.
+---
+--- `returns` is the response schema, checked only when `checkReturns` is true (the server is trusted
+--- by default). Takes the options of `Event` plus `checkReturns` and `returnsCodec` (the response wire
+--- format, encoded by the server and decoded by the client). Errors at construction like `Event`, and
+--- when `returns` is not a schema.
 const function Function<P, R>(args: P, returns: R, options: FunctionOptions?): Function<P, R>
     checkArgs("Function", args)
     if not Tbox.isSchema(returns) then
@@ -132,11 +145,16 @@ const function Function<P, R>(args: P, returns: R, options: FunctionOptions?): F
     return spec
 end
 
+--- Returns true when `value` was made by `Event` or `Function` (not duck typing).
 const function isSpec(value: unknown): boolean
     return specs[value] == true
 end
 
--- 명세 맵. 키는 RemoteEvent/RemoteFunction 의 Name 이 되므로 문자열만 받는다. 런타임은 모양만 확인하고 그대로 돌려준다
+-- 키는 RemoteEvent/RemoteFunction 의 Name 이 되므로 문자열만 받는다
+--- Checks a map of remote names to specs and freezes it in place.
+---
+--- Returns the same table. Errors when a key is not a string or a value is not a `Remote.Event` or
+--- `Remote.Function`. Pass the result to `Remote.server`; the client takes its type with `typeof`.
 const function define<D>(defs: D): D
     if type(defs) ~= "table" then
         error(`remote definitions must be a table, but got {typeof(defs)}`, 2)
@@ -152,7 +170,11 @@ const function define<D>(defs: D): D
     return table.freeze(defs :: any)
 end
 
--- 핸들러 시그니처의 Luau 타입 문자열 (문서화용). 인자는 이름이 없으므로 타입만 적는다
+-- 인자는 이름이 없으므로 타입만 적는다
+--- Returns the handler signature of a spec as a Luau type string (for docs).
+---
+--- Example: `(player: Player, string, number) -> ()` for an Event; a Function has its `returns` type
+--- in place of `()`. Errors when `spec` is not a `Remote.Event` or `Remote.Function`.
 const function luau(spec: any): string
     if not isSpec(spec) then
         error(`expected a Remote.Event or Remote.Function, but got {typeof(spec)}`, 2)

@@ -152,6 +152,13 @@ const RectKind = Kind.Kind("Rect", {
     format = formatter,
 }, { "max", "maxHeight", "maxWidth", "min", "minHeight", "minWidth", "normalizedOnly" })
 
+--- Creates a schema for a Roblox `Rect`.
+---
+--- `min` (Vector2) bounds the `Min` corner from below and `max` the `Max` corner from above.
+--- `minWidth`, `maxWidth`, `minHeight` and `maxHeight` bound the size, compared as float32.
+--- `normalizedOnly` requires `Min <= Max` on both axes; the engine normalizes corners, so in practice
+--- only NaN components fail it. Errors at construction when bounds are out of order or NaN, or a size
+--- bound is negative.
 const function Rect(options: TRectOptions?): TRect
     options = options or ({} :: TRectOptions)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)

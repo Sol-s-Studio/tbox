@@ -27,6 +27,9 @@ end
 
 -- 클라이언트로 보내는 쪽. 검사하지 않는다 (서버가 신뢰 주체). 코덱이 있으면 같은 코덱으로 encode 한다
 const function addFireMethods(endpoint: any, remote: any, codec: any)
+    --- Fires the event to one player; the values are not checked (server is trusted).
+    ---
+    --- Encodes the values with the spec's `codec` when it has one.
     function endpoint.fireClient(_self: any, player: any, ...: any)
         if codec then
             remote:FireClient(player, codec.encode(...))
@@ -34,6 +37,9 @@ const function addFireMethods(endpoint: any, remote: any, codec: any)
             remote:FireClient(player, ...)
         end
     end
+    --- Fires the event to all players; the values are not checked (server is trusted).
+    ---
+    --- Encodes the values with the spec's `codec` when it has one.
     function endpoint.fireAllClients(_self: any, ...: any)
         if codec then
             remote:FireAllClients(codec.encode(...))
@@ -43,6 +49,12 @@ const function addFireMethods(endpoint: any, remote: any, codec: any)
     end
 end
 
+--- Builds the frozen server endpoint map behind `Remote.server`.
+---
+--- For each entry, finds or creates the RemoteEvent/RemoteFunction named by its key under `folder`
+--- and makes a pipeline endpoint that connects `OnServerEvent`/`OnServerInvoke` on its first `on`.
+--- Event endpoints also get `fireClient` and `fireAllClients`. Errors on an entry that is not a spec
+--- before creating its remote, and when an existing child of that name has another class.
 const function Server(defs: any, folder: any, options: Pipeline.ServerOptions?): any
     if type(defs) ~= "table" then
         error(`server definitions must be a table from Remote.define, but got {typeof(defs)}`, 3)

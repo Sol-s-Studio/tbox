@@ -151,9 +151,17 @@ const function compileAny(schema: AnySchema, codecs: Codecs<any>): Codec<any, an
     error(`tbox_squish: unsupported schema tag '{tag}' in compile`, 0)
 end
 
--- tbox 스키마 하나를 codecs 조합으로 컴파일해 그 스키마 전용 Codec 을 돌려줍니다. Number/String/
--- Boolean/Singleton/Optional/Array/Object/Merge/Union/Map 을 지원합니다. Any/Nil/Unsafe/Vector/
--- Roblox 데이터타입은 아직 지원하지 않고, compile 시점에 error 를 냅니다 (TODO).
+--- Compiles a tbox schema into a `Codec` that pushes and pops its values.
+---
+--- Supports Number (`codecs.numberEncodings[schema.encoding]` when present, otherwise
+--- `codecs.number`), String, Boolean, Singleton (writes nothing), Optional, Array (fixed length when
+--- `exactItems` is set), Object, Merge, Union and Map. Errors at compile time for any other tag (Any,
+--- Nil, Unsafe, Vector, Roblox data types, user kinds) and for a value that is not a tbox schema.
+---
+--- The codec does not validate: run `schema:check(value)` before `push`, and after `pop` when the
+--- buffer comes from an untrusted source. A Union value is written with the first branch whose type
+--- check passes, plus its 1-based branch index; `push` errors when no branch matches and `pop` errors
+--- on an index out of range. The schema is the wire format, so both sides must compile the same one.
 const function compile<Schema, Cursor>(schema: Schema, codecs: Codecs<Cursor>): Codec<Cursor, Tbox.Static<Schema>>
     return (compileAny(schema :: any, codecs :: any) :: any) :: Codec<Cursor, Tbox.Static<Schema>>
 end
@@ -179,10 +187,15 @@ export type SquishLike = {
     opt: (inner: any) -> any,
 }
 
--- anexpia/squish (6.x) 모듈을 받아 compile() 에 넘길 Codecs 를 만듭니다. 이 패키지는 squish 를 require 하지 않고
--- 호출측이 가진 모듈을 인자로 받습니다 - 특정 직렬화 라이브러리에 의존성으로 묶이지 않기 위해서입니다 (파일 머리말).
--- Cursor 는 squish 의 것을 그대로 씁니다: Squish.cursor() 로 만들어 push 하고 Squish.tobuffer 로 꺼내며,
--- 받을 때는 Squish.frombuffer(buf) 로 만든 cursor 에서 pop 합니다.
+-- 이 패키지는 squish 를 require 하지 않고 호출측이 가진 모듈을 인자로 받습니다 - 특정 직렬화 라이브러리에
+-- 의존성으로 묶이지 않기 위해서입니다 (파일 머리말).
+--- Builds the `codecs` argument of `compile` from an anexpia/squish (6.x) module.
+---
+--- Cursors are squish cursors as they are: push into `Squish.cursor()` and take the bytes with
+--- `Squish.tobuffer(cursor)`; on the receiving side, pop from `Squish.frombuffer(buf)`.
+--- A fixed-width `TNumber.encoding` uses the matching squish codec (`u16le` uses `Squish.u16()`),
+--- union branch indexes use `Squish.vlq()`, and `Squish.record` lays fields out in name order.
+--- Top-level values pushed to one cursor pop in reverse order.
 const function squishCodecs(squish: SquishLike): Codecs<any>
     -- des 는 (cursor, 재사용할 결과 테이블) 을 받으므로 pop 에서 cursor 만 넘기도록 감쌉니다
     const function toCodec(serdes: SquishSerDes): Codec<any, any>

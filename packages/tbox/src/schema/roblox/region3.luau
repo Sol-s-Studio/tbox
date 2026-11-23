@@ -121,6 +121,12 @@ const Region3Kind = Kind.Kind("Region3", {
     format = formatter,
 }, { "maxSize", "maxVolume", "minSize" })
 
+--- Creates a schema for a Roblox `Region3`.
+---
+--- `minSize` and `maxSize` (Vector3) bound each axis of `Size`, and `maxVolume` bounds the volume.
+--- Both use absolute values, because the engine stores a region built from swapped corners with a
+--- negative `Size`. NaN sizes are rejected when any bound is set. Errors at construction when a bound
+--- is negative or `minSize` is above `maxSize` on an axis.
 const function Region3(options: TRegion3Options?): TRegion3
     options = options or ({} :: TRegion3Options)
     -- 검사는 Size 의 크기(절댓값)로 하므로 경계도 음이 아니어야 의미가 있다. 음수 maxSize/maxVolume 은 모든 영역을

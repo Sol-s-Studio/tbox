@@ -98,6 +98,13 @@ const DateTimeKind = Kind.Kind("DateTime", {
     format = formatter,
 }, { "maxUnixTimestampMillis", "minUnixTimestampMillis", "robloxRangeOnly", "wholeSecondsOnly" })
 
+--- Creates a schema for a Roblox `DateTime`.
+---
+--- `minUnixTimestampMillis` and `maxUnixTimestampMillis` bound `UnixTimestampMillis`.
+--- `wholeSecondsOnly` rejects sub-second precision. `robloxRangeOnly` requires the engine's supported
+--- range (about years 1400 to 9999), which every real DateTime already satisfies. No option depends on
+--- the current time, so a value always gets the same result.
+--- Errors at construction when the bounds are out of order or NaN.
 const function DateTimeType(options: TDateTimeOptions?): TDateTime
     options = options or ({} :: TDateTimeOptions)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)

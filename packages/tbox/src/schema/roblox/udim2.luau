@@ -158,6 +158,13 @@ const UDim2Kind = Kind.Kind("UDim2", {
     "scaleOnly",
 })
 
+--- Creates a schema for a Roblox `UDim2`; the X and Y axes have separate bounds.
+---
+--- `minXScale`, `maxXScale`, `minXOffset`, `maxXOffset` and the `Y` options bound one axis each.
+--- `minScale`, `maxScale`, `minOffset` and `maxOffset` set both axes; a per-axis option given as well
+--- wins for its axis. `integerOffsetOnly`, `scaleOnly` and `offsetOnly` apply to both axes as in
+--- `UDim`, and failure messages name the axis (`x` or `y`). Errors at construction when `scaleOnly`
+--- and `offsetOnly` are both set, or an axis's bounds are out of order or NaN.
 const function UDim2(options: TUDim2Options?): TUDim2
     options = options or ({} :: TUDim2Options)
     -- scaleOnly 와 offsetOnly 를 함께 켜면 두 성분이 모두 0 인 값만 통과하는데, 그런 의도라면 Singleton 등으로

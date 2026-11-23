@@ -3,7 +3,7 @@
 -- 서버 요청 파이프라인 (docs/remote-design.md 2절). Instance 를 모르므로 luau CLI 에서 그대로 테스트한다.
 -- player 는 여기서 불투명한 값이다 (바인딩이 OnServerEvent 의 Player 를 넘긴다).
 --
---   인자 개수 -> [코덱: maxWireBytes, decode] -> measure -> 스키마 검사 -> pre 훅 -> 핸들러 -> post 훅
+--   [코덱: 와이어 1개, maxWireBytes, decode] -> 인자 개수 -> measure -> 스키마 검사 -> pre 훅 -> 핸들러 -> post 훅
 --   -> [checkReturns] -> [returnsCodec: encode]
 --
 -- 어느 단계든 실패하면 나머지를 건너뛰고 onReject(player, name, fail, stage) 를 부른다. RemoteFunction 은 nil 을
@@ -46,7 +46,10 @@ export type Endpoint = {
 const SERVER_OPTIONS = table.freeze({ onReject = true, limits = true })
 const HOOK_OPTIONS = table.freeze({ priority = true })
 
--- Remote.server 의 옵션을 확인하고 한도를 기본값 위에 푼다. level 은 사용자 코드까지의 깊이다
+--- Validates `Remote.server` options and resolves limits over `Remote.Limits`.
+---
+--- Accepts `onReject` (a function) and `limits`. Raises an error at call stack `level` (the depth to
+--- user code) on an unknown key, a wrong type, or a bad limit.
 const function resolveServerOptions(options: ServerOptions?, level: number): Settings
     if options == nil then
         return table.freeze({ limits = Limits.DEFAULT_LIMITS })
@@ -105,6 +108,11 @@ const function addHook(self: any, list: { Hook }, kind: string, hook: any, optio
     table.sort(list, hookBefore)
 end
 
+--- Sets the endpoint's handler, which runs after every argument check passes.
+---
+--- The handler gets `(player, ...args)` with the checked arguments. A Function's return value is the
+--- response; an Event's is ignored. The first call connects the remote. Errors when `handler` is not
+--- a function or the endpoint already has one.
 function methods.on(self: any, handler: any)
     if type(handler) ~= "function" then
         error(`handler must be a function, but got {typeof(handler)}`, 2)
@@ -120,10 +128,22 @@ function methods.on(self: any, handler: any)
     end
 end
 
+--- Adds a hook that runs before the handler and can reject the request.
+---
+--- The hook gets `(player, args)`, where `args` is the frozen, checked argument pack (`{ n, ... }`),
+--- and returns nil to continue or a `LazyFailure` to reject at stage `"pre"`. Hooks run in ascending
+--- `options.priority` (default 0), then in the order they were added. Errors on a hook that is not a
+--- function or an unknown option; a hook that returns anything but nil or a function raises an error
+--- when it runs.
 function methods.pre(self: any, hook: any, options: HookOptions?)
     addHook(self, self._pre, "pre", hook, options)
 end
 
+--- Adds a hook that runs after the handler and can replace the result or reject.
+---
+--- The hook gets `(player, result)` (nil for an Event) and returns `(newResult, failure?)`. The first
+--- value replaces the result, so return `result` to keep it; a `LazyFailure` as the second value
+--- rejects at stage `"post"`. Ordering and errors are the same as for `pre`.
 function methods.post(self: any, hook: any, options: HookOptions?)
     addHook(self, self._post, "post", hook, options)
 end
@@ -252,7 +272,15 @@ const function checkHookFailure(kind: string, fail: any): Tbox.LazyFailure?
     return fail
 end
 
--- 요청 하나를 처리한다. Function 이면 (인코드한) 결과를, 거부하면 아무것도 돌려주지 않는다
+--- Runs one request through the pipeline; returns nothing when it is rejected.
+---
+--- Order: wire (with a `codec`: exactly one payload, `maxWireBytes`, `decode`), argument count, size,
+--- schema, `pre` hooks, handler, `post` hooks, `checkReturns`, then `returnsCodec.encode`. The first
+--- failure skips the rest and calls `onReject(player, name, fail, stage)` with stage `"wire"`,
+--- `"arguments"`, `"size"`, `"schema"`, `"pre"`, `"post"` or `"returns"`; a RemoteFunction then
+--- answers nil. A Function returns its (encoded) result and an Event returns nothing. Errors when no
+--- handler is set. Errors from the handler, the hooks and `encode` are not caught (`decode` errors
+--- become a `"wire"` rejection).
 function methods.run(self: any, player: any, ...: any): ...any
     const handler: ((...any) -> ...any)? = self._handler
     if handler == nil then
@@ -322,8 +350,12 @@ const function requiredCount(schemas: any): number
     return 0
 end
 
--- 명세 하나의 엔드포인트. bind 는 첫 on 에서 한 번 불린다 (바인딩이 그때 OnServerEvent 를 연결한다: 연결 전에 온
--- RemoteEvent 는 엔진이 쌓아 두었다가 첫 연결에 전달한다고 알려져 있어, 핸들러 없이 먼저 연결하면 그 몫을 버리게 된다)
+-- 바인딩은 bind 가 불릴 때(첫 on) OnServerEvent 를 연결한다. 연결 전에 온 RemoteEvent 는 엔진이 쌓아 두었다가 첫 연결에
+-- 전달한다고 알려져 있어, 핸들러 없이 먼저 연결하면 그 몫을 버리게 된다
+--- Creates the endpoint for one spec; `bind` is called once, on the first `on`.
+---
+--- The endpoint's limits are `settings.limits` overlaid with the spec's `limits`. Errors when `spec`
+--- is not a `Remote.Event` or `Remote.Function`.
 const function Endpoint(name: string, spec: any, settings: Settings, bind: ((endpoint: any) -> ())?): Endpoint
     if not Spec.isSpec(spec) then
         error(`remote '{name}' is not a Remote.Event or Remote.Function`, 2)

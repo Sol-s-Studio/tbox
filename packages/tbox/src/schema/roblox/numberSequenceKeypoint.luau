@@ -121,6 +121,13 @@ const NumberSequenceKeypointKind = Kind.Kind("NumberSequenceKeypoint", {
     format = formatter,
 }, { "maxEnvelope", "maxTime", "maxValue", "minEnvelope", "minTime", "minValue", "zeroEnvelopeOnly" })
 
+--- Creates a schema for a Roblox `NumberSequenceKeypoint`.
+---
+--- `minTime`/`maxTime`, `minValue`/`maxValue` and `minEnvelope`/`maxEnvelope` bound the fields,
+--- compared as float32. `zeroEnvelopeOnly` requires `Envelope == 0`. A standalone keypoint can hold a
+--- negative envelope that `NumberSequence.new` rejects, so use `minEnvelope = 0` for keypoints meant
+--- for a sequence. Errors at construction when bounds are out of order or NaN, or an envelope bound is
+--- negative.
 const function NumberSequenceKeypoint(options: TNumberSequenceKeypointOptions?): TNumberSequenceKeypoint
     options = options or ({} :: TNumberSequenceKeypointOptions)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)

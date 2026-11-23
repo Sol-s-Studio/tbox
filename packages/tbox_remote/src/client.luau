@@ -14,6 +14,9 @@ const CLIENT_OPTIONS = table.freeze({ codecs = true, returnsCodecs = true })
 
 const function EventEndpoint(remote: any, codec: any): any
     const endpoint = {}
+    --- Fires the event to the server, which checks the values.
+    ---
+    --- Encodes the values with `options.codecs[name]` when given.
     function endpoint.fire(_self: any, ...: any)
         if codec then
             remote:FireServer(codec.encode(...))
@@ -21,6 +24,9 @@ const function EventEndpoint(remote: any, codec: any): any
             remote:FireServer(...)
         end
     end
+    --- Connects a handler for events from the server; the values are not checked.
+    ---
+    --- Decodes the values with `options.codecs[name]` when given. Each call adds another connection.
     function endpoint.on(_self: any, handler: (...any) -> ())
         remote.OnClientEvent:Connect(function(...)
             if codec then
@@ -35,6 +41,11 @@ end
 
 const function FunctionEndpoint(remote: any, codec: any, returnsCodec: any): any
     const endpoint = {}
+    --- Invokes the server function and returns its response, yielding until it answers.
+    ---
+    --- Returns nil when the server rejects the request (a handler that returns nil looks the same).
+    --- Encodes the arguments with `options.codecs[name]` and decodes a non-nil response with
+    --- `options.returnsCodecs[name]`, when given.
     function endpoint.invoke(_self: any, ...: any): any
         const result = if codec then remote:InvokeServer(codec.encode(...)) else remote:InvokeServer(...)
         -- 서버가 거부하면 nil 이 온다. nil 은 디코드하지 않는다
@@ -60,6 +71,11 @@ const function checkOptions(options: any)
     end
 end
 
+--- Builds the frozen client endpoint map behind `Remote.client`.
+---
+--- Waits for each name under `folder` with `WaitForChild` (yielding until the server creates it) and
+--- makes a `fire`/`on` endpoint for a RemoteEvent or an `invoke` endpoint for a RemoteFunction.
+--- Errors on a name that is not a string, an unknown option, or a child of another class.
 const function Client(names: { string }, folder: any, options: ClientOptions?): any
     if type(names) ~= "table" then
         error(`client names must be a table of strings, but got {typeof(names)}`, 3)

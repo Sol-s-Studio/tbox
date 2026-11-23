@@ -64,6 +64,11 @@ const StringKind = Kind.Kind("String", {
     format = formatter,
 }, { "maxBytes", "minBytes", "validUtf8Only" })
 
+--- Creates a schema for a string.
+---
+--- `minBytes` and `maxBytes` bound the length in bytes (`#value`), not in characters. Any byte,
+--- including NUL, is accepted unless `validUtf8Only` requires valid UTF-8.
+--- Errors at construction when a bound is not a non-negative integer or `minBytes > maxBytes`.
 const function String(options: TStringOptions?): TString
     options = options or ({} :: TStringOptions)
     Util.checkCount("minBytes", options.minBytes)

@@ -196,6 +196,13 @@ const ObjectKind = Kind.Kind("Object", {
 -- 맞추지 못해 `Type.Object(props, { allowUnknownProps = true })` 가 타입 에러가 된다. 그래서 Props 를
 -- 그대로 받는다. 스키마가 아닌 값을 넣으면 그 필드의 Static 이 never 가 되어 사용하는 쪽에서 드러난다.
 -- Ref: docs/code-review-2026-10-05.md A3-02
+--- Creates a schema for a table with the given string-keyed fields.
+---
+--- `props` maps each field name to its schema; a field whose schema accepts nil (`Optional`) may be
+--- absent. An unknown field is a type failure unless `allowUnknownProps = true`, which lets it through
+--- untouched in the value. A missing required field or unknown field fails at that field's name.
+--- `props` is kept by reference, so do not change it afterwards. Errors at construction when `props`
+--- is not a table, has a non-string key, or has a value that is not a schema.
 const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Props>
     options = options or ({} :: TObjectOptions)
     -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Pack 을 튜플 스키마로 오해해 넣은 경우) 검사할 때

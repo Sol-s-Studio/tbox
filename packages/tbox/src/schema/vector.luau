@@ -142,6 +142,12 @@ const VectorKind = Kind.Kind("Vector", {
     format = formatter,
 }, { "max", "maxMagnitude", "min", "minMagnitude", "notInf", "notNan" })
 
+--- Creates a schema for a native Luau `vector`.
+---
+--- In Roblox `typeof` reports such a value as `"Vector3"`, so both are accepted. `min` and `max`
+--- (vectors) bound each component; `minMagnitude` and `maxMagnitude` bound the length, compared as
+--- float32. `notNan` and `notInf` reject NaN or infinite components; NaN is also rejected whenever a
+--- bound is set. Errors at construction when bounds are out of order or NaN, or `maxMagnitude` is negative.
 const function Vector(options: TVectorOptions?): TVector
     options = options or ({} :: TVectorOptions)
     Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)

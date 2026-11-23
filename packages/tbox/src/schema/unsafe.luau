@@ -29,6 +29,11 @@ const UnsafeKind = Kind.Kind("Unsafe", {
     isNilable = isNilable,
 }, { "luauType", "nilable" })
 
+--- Creates a schema that accepts every value unchecked, with the static type `T`.
+---
+--- Pass `T` as the explicit type argument. `luauType` is the string `luau()` returns (default
+--- `"unknown"`). Set `nilable = true` when `T` accepts nil, so that an Object treats the field as
+--- optional; nothing checks that these options agree with `T`.
 const function Unsafe<T>(options: TUnsafeOptions?): TUnsafe<T>
     options = options or ({} :: TUnsafeOptions)
     return Kind.New<<TUnsafe<T>>>(UnsafeKind, options, {

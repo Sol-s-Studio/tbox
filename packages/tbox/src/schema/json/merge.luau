@@ -63,6 +63,13 @@ const MergeKind = Kind.Kind("Merge", {
     children = objectMethods.children,
 }, { "allowUnknownProps" })
 
+--- Creates a schema with the fields of every Object or Merge in `Type.Pack(...)`.
+---
+--- It checks like an Object with those fields; when members share a field name, the later one wins.
+--- Only this schema's `allowUnknownProps` applies, not the members' settings. Wrap the last member in
+--- parentheses when it is a call, or the static type is not resolved. Errors at construction when the
+--- members are not a `Type.Pack(...)` or a member is not an Object or Merge (a `Type.Partial` result
+--- is an Object; a custom kind is rejected).
 const function Merge<Pack>(tuple: Pack, options: TMergeOptions?): TMerge<Pack>
     options = options or ({} :: TMergeOptions)
     -- 튜플이 아니거나 Object/Merge 가 아닌 멤버는 아래에서 props 를 순회하다 내부 에러로 터지므로 여기서 거부한다

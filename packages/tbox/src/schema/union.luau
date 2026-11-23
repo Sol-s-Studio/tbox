@@ -104,6 +104,14 @@ const UnionKind = Kind.Kind("Union", {
 
 -- 멤버를 가변 인자(Components...)로 직접 받을 수도 있지만, new solver 는 pack 을 추론하면서 뒤따르는 인자(options)의
 -- 타입까지 오염시킨다. 그래서 Type.Pack(...) 로 한 번 감싼 값을 받아 명시적으로 요소를 추출한다.
+--- Creates a schema that accepts a value matching any member of `Type.Pack(...)`.
+---
+--- The first member whose `checkType` passes is chosen, and only its constraints are checked. Members
+--- of the same type that differ only in constraints are never told apart, so distinguish branches by
+--- type (a Singleton tag field, for example). Wrap the last member in parentheses when it is a call, or
+--- the static type is not resolved. A type failure holds one failure per member in `branches` and ends
+--- the path there. Errors at construction when the members are not a `Type.Pack(...)` of schemas or
+--- the pack is empty.
 const function Union<Pack>(tup: Pack, options: TUnionOptions?): TUnion<Pack>
     -- 멤버가 없는 union 은 어떤 값도 받지 않는 never 에 해당한다. Luau 타입으로는 빈 문자열이 되어 파싱되지
     -- 않고, Never 는 의도적으로 두지 않은 개념이므로(README 참고) 만드는 시점에 거부한다.

@@ -33,6 +33,10 @@ const EnumKind = Kind.Kind("Enum", {
     format = formatter,
 }, {})
 
+--- Creates a schema for an `Enum` such as `Enum.Material`, not one of its items.
+---
+--- The global `Enum` container (`typeof` gives `"Enums"`) does not match. Use `Type.EnumItem` for
+--- items.
 const function Enum(options: TEnumOptions?): TEnum
     options = options or ({} :: TEnumOptions)
     return Kind.New<<TEnum>>(EnumKind, options, {})

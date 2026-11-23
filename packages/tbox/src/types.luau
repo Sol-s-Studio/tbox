@@ -166,6 +166,10 @@ export type Union<T...> = UnionInner<PackType<T...>>
 -- [number]: any 에 저장합니다.
 export type PackType<Components...> = (Components...) -> ()
 export type Pack<Components...> = { [number]: any, n: number, _tup: PackType<Components...> }
+--- Bundles schemas for `Type.Union` and `Type.Merge`, keeping their static types.
+---
+--- Wrap the last member in parentheses when it is a call, or the static type is not resolved:
+--- `Type.Pack(a, (Type.String()))`.
 const function Pack<Components...>(...: Components...): Pack<Components...>
     return table.pack<<any>>(...) :: Pack<Components...>
 end

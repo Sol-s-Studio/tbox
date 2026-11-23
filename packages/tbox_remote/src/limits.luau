@@ -37,8 +37,13 @@ const DEFAULT_LIMITS: ResolvedLimits = table.freeze({
     maxTotalBytes = 262144,
 })
 
--- 한도를 기본값 위에 덮어쓴다. 모르는 키는 거부한다 (오타가 조용히 기본값으로 돌아가면 그 한도가 없는 것과 같다).
--- level 은 error 의 위치가 가리킬 호출 단계다 (부르는 공개 함수마다 사용자 코드까지의 깊이가 다르다)
+-- 모르는 키를 거부하는 것은 오타가 조용히 기본값으로 돌아가면 그 한도가 없는 것과 같기 때문이다.
+-- level 을 인자로 받는 것은 부르는 공개 함수마다 사용자 코드까지의 깊이가 다르기 때문이다
+--- Overlays `overrides` on `base` and returns a frozen, complete limits table.
+---
+--- Returns `base` itself when `overrides` is nil. Raises an error at call stack `level` when
+--- `overrides` is not a table, has an unknown key, or has a value that is not a number of at least 1
+--- (`math.huge` turns a limit off).
 const function resolve(base: ResolvedLimits, overrides: Limits?, level: number): ResolvedLimits
     if overrides == nil then
         return base
@@ -172,8 +177,12 @@ const function walk(value: any, depth: number): Tbox.LazyFailure?
     return nil
 end
 
--- 값 여러 개를 예산 하나로 잰다. 원격 인자는 자리마다 따로 재면 인자 수만큼 예산이 늘어나므로 요청 전체가 예산을 나눈다.
--- 실패하면 몇 번째 값에서 넘었는지를 돌려준다 (파이프라인이 그 자리 번호를 경로의 첫 키로 감싼다)
+-- 원격 인자는 자리마다 따로 재면 인자 수만큼 예산이 늘어나므로 요청 전체가 예산을 나눈다
+--- Measures several values against one shared size budget.
+---
+--- Walks `values[1]` to `values[count]` in order and stops at the first exceeded budget. Returns
+--- `(nil, nil)` when all fit, otherwise the `LazyFailure` and the 1-based index of the value that went
+--- over (the pipeline wraps the failure with that index as the first path key).
 const function measureMany(
     values: { [number]: any },
     count: number,
@@ -192,6 +201,12 @@ const function measureMany(
     return nil, nil
 end
 
+--- Measures one value against a size budget; returns nil when it fits.
+---
+--- The walk stops at the first exceeded budget, so the cost is at most min(input size, budget). It
+--- counts table depth, the number of tables, the entries of all tables (keys are walked too), the
+--- bytes of each string, and the total bytes of strings and buffers. Metatables are ignored. On
+--- failure it returns a `LazyFailure` whose path leads to the place that went over.
 const function measure(value: unknown, resolved: ResolvedLimits): Tbox.LazyFailure?
     limits = resolved
     nodes = 0

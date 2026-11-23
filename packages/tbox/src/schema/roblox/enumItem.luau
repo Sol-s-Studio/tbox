@@ -76,6 +76,13 @@ const EnumItemKind = Kind.Kind("EnumItem", {
     format = formatter,
 }, { "allowedItems" })
 
+--- Creates a schema for an item of `enumType`, such as `Enum.Material.Plastic`.
+---
+--- Pass the item type (for example `Enum.Material`) as the explicit type argument; with
+--- `allowedItems` it is inferred. The `EnumType` test is part of the type check, so a Union can pick a
+--- branch by enum. Without `enumType` any EnumItem matches and `luau()` gives `EnumItem`.
+--- `allowedItems` is an array of the only items accepted. Errors at construction when `enumType` is
+--- not an Enum, or `allowedItems` is empty or not an array.
 const function EnumItem<ItemType>(enumType: Enum?, options: TEnumItemOptions<ItemType>?): TEnumItem<ItemType>
     options = options or ({} :: TEnumItemOptions<ItemType>)
     -- enumType 이 nil 이면 tostring 을 호출하지 않는다 (전역 Enum 없이도 로드 가능해야 한다)

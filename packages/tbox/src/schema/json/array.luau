@@ -122,6 +122,12 @@ const ArrayKind = Kind.Kind("Array", {
     children = inspectInner,
 }, { "exactItems", "maxItems", "minItems" })
 
+--- Creates a schema for an array whose elements match `target`.
+---
+--- The value must be a table with keys `1..n` and no holes; a hole fails at the missing index.
+--- Metatables on the value are ignored. `exactItems`, `minItems` and `maxItems` bound the length.
+--- Errors at construction when `target` accepts nil (an array cannot hold nil; use a Map or an Object
+--- field), `target` is not a schema, or the counts are not non-negative integers in order.
 const function Array<InnerSchema>(target: InnerSchema, options: TArrayOptions?): TArray<InnerSchema>
     options = options or ({} :: TArrayOptions)
     -- 배열은 1..n 이 빈틈없이 채워진 시퀀스만 허용한다. 원소 스키마가 nil 을 허용하면 nil 원소가 곧 구멍이 되어

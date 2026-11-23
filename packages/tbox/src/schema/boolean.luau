@@ -30,6 +30,7 @@ const BooleanKind = Kind.Kind("Boolean", {
     format = formatter,
 }, {})
 
+--- Creates a schema that accepts `true` and `false`.
 const function Boolean(options: TBooleanOptions?): TBoolean
     options = options or ({} :: TBooleanOptions)
     return Kind.New<<TBoolean>>(BooleanKind, options, {})

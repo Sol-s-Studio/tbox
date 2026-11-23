@@ -60,6 +60,10 @@ const OptionalKind = Kind.Kind("Optional", {
     children = inspectInner,
 }, {})
 
+--- Creates a schema that accepts `nil` or a value matching `target`.
+---
+--- As an Object field it makes the field optional. A failure of `target` is wrapped without adding
+--- a path step. Errors at construction when `target` is not a schema.
 const function Optional<InnerSchema>(target: InnerSchema, options: TOptionalOptions?): TOptional<InnerSchema>
     options = options or ({} :: TOptionalOptions)
     Util.checkSchema("optional inner", target)

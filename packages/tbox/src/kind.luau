@@ -26,11 +26,22 @@ export type Failure = {
     -- Union 타입 실패: 분기 순서대로의 실패
     read branches: { Failure }?,
     read phase: Phase,
-    -- 들여쓰기된 전체 메시지 (각 스키마 테스트의 기대 문자열이 이 렌더링을 글자 단위로 고정한다)
+    -- 각 스키마 테스트의 기대 문자열이 이 렌더링을 글자 단위로 고정한다
+    --- Returns the full message: this step's header, inner messages indented below.
+    ---
+    --- `tostring(failure)` returns the same string. A Union type failure lists one `branch i:` line
+    --- per member.
     message: (self: any) -> string,
-    -- key 가 있는 단계만 바깥부터. Union 타입 실패에서 멈춘다 (어느 분기로 내려가야 할지 정할 수 없으므로)
+    -- Union 타입 실패에서 멈추는 것은 어느 분기로 내려가야 할지 정할 수 없어서다
+    --- Returns the keys from the outermost step down to the failed spot.
+    ---
+    --- For example `{ "tags", 2 }`. Only steps with a `key` add to it (Optional adds none).
+    --- A missing required field or unknown field ends the path with its name. The path stops at a
+    --- Union type failure.
     path: (self: any) -> { string | number },
-    -- cause 를 끝까지 따라간 실패 (Union 타입 실패면 그 노드 자신)
+    --- Returns the innermost failure, following `cause` to the end.
+    ---
+    --- A Union type failure has no `cause`, so it is its own leaf.
     leaf: (self: any) -> Failure,
 }
 
@@ -48,13 +59,22 @@ export type Schema<T> = {
     id: string?,
     title: string?,
     description: string?,
-    -- 타입 -> 제약 순서의 전체 검사. 가장 흔한 용도. 실패하면 실패를 만드는 함수, 성공하면 nil
+    --- Checks the type, then the constraints. This is the check to use in most code.
+    ---
+    --- Returns nil on success, otherwise a function that builds the `Failure` when called. Stops at the
+    --- first failure found.
     check: (self: any, value: unknown) -> LazyFailure?,
-    -- 값이 이 타입인가. Union 은 이것만으로 분기를 고른다
+    --- Checks only whether the value has this schema's type.
+    ---
+    --- Union picks its branch with this alone. Returns nil on success, otherwise a function that
+    --- builds a `"type"` phase `Failure`.
     checkType: (self: any, value: unknown) -> LazyFailure?,
-    -- min/max 같은 제약. checkType 을 통과한 값에만 의미가 있다
+    --- Checks only the constraints (bounds, lengths, counts) of a value.
+    ---
+    --- The type is not checked again, so call it only on a value whose type check passed. Returns nil on
+    --- success, otherwise a function that builds a `"constraint"` phase `Failure`.
     checkConstraints: (self: any, value: unknown) -> LazyFailure?,
-    -- check 의 불리언판
+    --- Returns true when `check(value)` succeeds.
     is: (self: any, value: unknown) -> boolean,
     -- 실제 Luau 타입 소스 (`"{ a: string }"`)
     luau: (self: any) -> string,
@@ -102,6 +122,7 @@ const METHOD_NAMES = { "check", "checkType", "checkConstraints", "is", "luau", "
 
 -- 들여쓰기. 감싸는 실패의 message() 가 안쪽 메시지를 이것으로 붙인다. util.luau 가 이 모듈을 require 하므로
 -- 순환을 피해 여기 두고, Util.indent 는 이것을 그대로 가리킨다
+--- Indents every line of `str` by two spaces.
 const function indent(str: string): string
     return "  " .. string.gsub(str, "\n", "\n  ")
 end
@@ -114,10 +135,14 @@ const failureMeta = table.freeze({
     end,
 })
 
+--- Returns true when `value` is a failure object.
+---
+--- The function a check returns is not a failure; call it to get one.
 const function isFailure(value: unknown): boolean
     return type(value) == "table" and getmetatable(value :: any) == failureMeta
 end
 
+--- Returns the header with the inner messages indented below (`Failure.message`).
 function failureMethods.message(self: any): string
     const header = self.text
     const cause = self.cause
@@ -135,6 +160,7 @@ function failureMethods.message(self: any): string
     return header
 end
 
+--- Returns the keys from the outermost step to the failed spot (see `Failure.path`).
 function failureMethods.path(self: any): { string | number }
     const result: { string | number } = {}
     local node = self
@@ -148,6 +174,7 @@ function failureMethods.path(self: any): { string | number }
     return result
 end
 
+--- Returns the innermost failure, following `cause` to the end (see `Failure.leaf`).
 function failureMethods.leaf(self: any): Failure
     local node = self
     while node.cause do
@@ -170,24 +197,34 @@ const function checkKey(key: any)
     end
 end
 
--- 타입 검사의 잎 실패. checkType 이 돌려주는 함수 안에서 만든다. message 가 전체 메시지다.
--- key 는 이 실패가 말하는 멤버(Object 의 빠진 필드 이름 등)로, 있으면 path() 에 들어간다
+--- Creates a leaf failure of the `"type"` phase.
+---
+--- Call it inside the function that `checkType` returns, not in `checkType` itself. `message` is the
+--- whole message. `key` is the member the failure is about (a missing field name, for example); when
+--- given, it ends `path()`. Errors when `message` is not a string or `key` is not a string, number or nil.
 const function TypeFailure(message: string, key: (string | number)?): Failure
     checkText(message)
     checkKey(key)
     return table.freeze(setmetatable({ phase = "type", text = message, key = key }, failureMeta)) :: any
 end
 
--- 제약 검사의 잎 실패. checkConstraints 가 돌려주는 함수 안에서 만든다
+--- Creates a leaf failure of the `"constraint"` phase.
+---
+--- Call it inside the function that `checkConstraints` returns. `message` and `key` work as in
+--- `TypeFailure`, and the same argument errors apply.
 const function ConstraintFailure(message: string, key: (string | number)?): Failure
     checkText(message)
     checkKey(key)
     return table.freeze(setmetatable({ phase = "constraint", text = message, key = key }, failureMeta)) :: any
 end
 
--- 안쪽 스키마의 실패를 감싼다. key 는 경로에 들어갈 자리이고 nil 이면 경로에 남지 않는다 (Optional 처럼).
--- phase 는 cause 의 것을 물려받는다. header 는 이 단계의 머리말 한 줄이고, message() 가 안쪽 메시지를 들여 붙인다.
--- cause 는 안쪽 함수를 부른 결과다 (컨테이너의 함수 안에서 `inner()` 로 만든다)
+--- Wraps an inner schema's failure as one step of a container's failure.
+---
+--- `key` is this step's path key (nil adds no step, as Optional does). `cause` is the inner failure:
+--- call the inner check's function inside the function you return (`inner()`). `header` is this step's
+--- one-line heading; `message()` appends the inner message indented below it, so do not concatenate it
+--- yourself. The phase is inherited from `cause`. `target` (`"key"` or `"value"`) marks whether a map
+--- key or its value failed. Errors when `cause` is not a failure or another argument has the wrong type.
 const function WrapFailure(key: (string | number)?, cause: Failure, header: string, target: ("key" | "value")?): Failure
     if not isFailure(cause) then
         error(`wrapped failure cause must be a failure, but got {typeof(cause)}`, 2)
@@ -207,8 +244,8 @@ const function WrapFailure(key: (string | number)?, cause: Failure, header: stri
     }, failureMeta)) :: any
 end
 
--- Union 의 타입 실패 (내부 전용). 분기마다의 실패를 순서대로 들고, message() 가 `branch i: ...` 로 줄마다 붙인다.
 -- 제약 실패는 이것으로 감싸지 않는다: 타입 검사로 분기가 이미 정해졌으므로 그 분기의 실패를 그대로 돌려준다
+--- Creates a Union type failure with one failure per member, in order (internal).
 const function UnionFailure(branches: { Failure }, header: string): Failure
     return table.freeze(setmetatable({
         branches = table.freeze(branches),
@@ -227,6 +264,7 @@ const function noChildren(): { any }
     return {}
 end
 -- 실패하는 쪽의 함수를 그대로 돌려주므로 이 단계에서 생기는 것은 없다
+--- Runs `checkType`, then `checkConstraints`; returns nil or the first failure.
 const function check(self: any, value: unknown): LazyFailure?
     const typeFailure = self:checkType(value)
     if typeFailure then
@@ -234,6 +272,7 @@ const function check(self: any, value: unknown): LazyFailure?
     end
     return self:checkConstraints(value)
 end
+--- Returns true when `check(value)` returns nil.
 const function is(self: any, value: unknown): boolean
     return self:check(value) == nil
 end
@@ -241,6 +280,7 @@ end
 -- 내장 종류의 tag. 사용자 정의 종류가 같은 tag 를 쓰면 tag 로 분기하는 쪽(tbox_squish 등)이 내장 타입으로 오해한다
 const builtinTags: { [string]: boolean } = {}
 
+--- Builds a kind's method table and metatable; shared by `Kind` and `UserKind`.
 const function define(tag: string, methods: KindMethods, optionNames: { string }?): Kind
     const index = table.freeze({
         check = check,
@@ -268,9 +308,12 @@ const function define(tag: string, methods: KindMethods, optionNames: { string }
     return table.freeze({ tag = tag, meta = meta, methods = index :: KindMethods, options = options })
 end
 
--- 내장 종류를 정의한다 (src/schema/* 전용). optionNames 는 팩토리가 받는 옵션 이름 전부다: 오타나 사라진 옛 이름
--- (`isFinite`, `fixedLength` 등)을 조용히 무시하면 제약이 빠진 스키마가 만들어지므로 New 가 거부한다
+-- optionNames 는 팩토리가 받는 옵션 이름 전부다: 오타나 사라진 옛 이름(`isFinite`, `fixedLength` 등)을 조용히
+-- 무시하면 제약이 빠진 스키마가 만들어지므로 New 가 거부한다
 -- Ref: docs/code-review-2026-10-05.md agy regress4 OPT-02
+--- Defines a built-in kind (for `src/schema/*` only) and reserves its tag.
+---
+--- `optionNames` lists every option the factory accepts; `New` rejects any other option.
 const function Kind(tag: string, methods: KindMethods, optionNames: { string }): Kind
     builtinTags[tag] = true
     return define(tag, methods, optionNames)
@@ -324,8 +367,15 @@ const function checkedFailureMethod(tag: string, name: string, method: any, phas
     end
 end
 
--- 사용자 정의 종류를 만든다 (Type.Kind). 내장 타입과 같은 구조지만 메서드의 반환값을 확인한다.
--- optionNames 를 주면 New 가 그 밖의 옵션을 거부한다 (주지 않으면 확인하지 않는다).
+--- Defines a custom schema kind; create schemas of it with `Type.New`.
+---
+--- `methods` must have `checkType`, `luau` and `format`. `checkConstraints`, `isNilable` and `children`
+--- are optional (defaults: no constraints, does not accept nil, no inner schemas). A check method
+--- returns nil on success, otherwise a function that builds the failure with `Type.TypeFailure`
+--- (in `checkType`) or `Type.ConstraintFailure` (in `checkConstraints`). A method that breaks this
+--- contract errors where it returns; a failure of the wrong phase errors when its function is called.
+--- With `optionNames`, `Type.New` rejects any other option besides `id`, `title` and `description`.
+--- Errors when `tag` is empty or belongs to a built-in schema, or a method is missing or not a function.
 const function UserKind(tag: string, methods: KindMethods, optionNames: { string }?): Kind
     if type(tag) ~= "string" or tag == "" then
         error(`kind tag must be a non-empty string, but got {tag}`, 2)
@@ -359,12 +409,17 @@ const function UserKind(tag: string, methods: KindMethods, optionNames: { string
     }, optionNames)
 end
 
--- 종류와 데이터 필드로 스키마 인스턴스를 만든다. T 는 만들어질 스키마의 전체 타입이다 (New<<TNumber>>(...) 로 명시).
--- options 는 팩토리가 받은 옵션 테이블 그대로다: 공통 메타(id/title/description)를 옮겨 담고, 종류가 옵션 이름을
--- 선언했다면 모르는 옵션을 거부한다. 에러 레벨 3 은 팩토리를 부른 사용자 코드를 가리킨다.
+-- 모르는 옵션의 에러 레벨 3 은 팩토리를 부른 사용자 코드를 가리킨다.
 -- 만든 인스턴스는 얼린다: 스키마는 만든 뒤 바꾸지 않는다는 전제(검사 순서 캐시 등)가 있고, 인스턴스에 메서드와 같은
 -- 이름의 필드를 나중에 대입하면 그 메서드가 가려지기 때문이다
 -- Ref: docs/code-review-2026-10-05.md agy regress4 HOLE-04
+--- Creates a frozen schema instance of `kind` from its data fields.
+---
+--- Pass the full schema type as the explicit type argument (for example `Type.Schema<number>`).
+--- `options` is the options table your factory received: `id`, `title` and `description` are copied
+--- onto the schema, and when the kind declared option names any other key is an error reported at your
+--- factory's caller. `data` itself becomes the schema (a frozen `data` is copied first). Errors when a
+--- data field has a method's name (`check`, `format` and the like), since it would hide that method.
 const function New<T>(kind: Kind, options: SchemaOptions?, data: { [string]: any }): T
     const allowed = kind.options
     if options and allowed then
@@ -390,6 +445,9 @@ const function New<T>(kind: Kind, options: SchemaOptions?, data: { [string]: any
     return table.freeze(setmetatable(fields, kind.meta)) :: any
 end
 
+--- Returns true when `value` is a schema instance created through a kind.
+---
+--- A plain table with a `tag` field is not a schema.
 const function isSchema(value: unknown): boolean
     return type(value) == "table" and kindMetas[getmetatable(value :: any)] == true
 end

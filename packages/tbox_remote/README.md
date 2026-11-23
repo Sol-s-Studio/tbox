@@ -61,7 +61,7 @@ local price = remotes.Price:invoke("sword") -- 서버가 거부하면 nil
 ## 서버 요청 파이프라인
 
 ```
-인자 개수 -> [codec: maxWireBytes, decode] -> 크기 사전 검사 -> 스키마 검사 -> pre 훅 -> 핸들러 -> post 훅
+[codec: 와이어 1개, maxWireBytes, decode] -> 인자 개수 -> 크기 사전 검사 -> 스키마 검사 -> pre 훅 -> 핸들러 -> post 훅
 -> [checkReturns] -> [returnsCodec: encode]
 ```
 

@@ -92,6 +92,11 @@ const NumberRangeKind = Kind.Kind("NumberRange", {
     format = formatter,
 }, { "max", "maxSpan", "min", "minSpan", "nonEmptyOnly" })
 
+--- Creates a schema for a Roblox `NumberRange`.
+---
+--- `min` bounds `Min` from below and `max` bounds `Max` from above; `minSpan` and `maxSpan` bound
+--- `Max - Min`. All are compared as float32 like the stored fields. `nonEmptyOnly` rejects
+--- `Min == Max`. Errors at construction when bounds are out of order or NaN, or a span bound is negative.
 const function NumberRange(options: TNumberRangeOptions?): TNumberRange
     options = options or ({} :: TNumberRangeOptions)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)

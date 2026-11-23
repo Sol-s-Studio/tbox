@@ -110,6 +110,14 @@ const ColorSequenceKind = Kind.Kind("ColorSequence", {
     format = formatter,
 }, { "maxKeypoints", "minKeypoints", "sortedKeypointsOnly" })
 
+--- Creates a schema for a Roblox `ColorSequence`.
+---
+--- `minKeypoints` and `maxKeypoints` bound the keypoint count and must lie within the engine's
+--- limit of 2 to 20. `sortedKeypointsOnly` checks the engine's own rules (at least 2 keypoints, first
+--- time 0, last time 1, times in order); every real value already satisfies them, so it is off by
+--- default.
+--- Errors at construction when a count is not a non-negative integer, is outside 2 to 20, or
+--- `minKeypoints > maxKeypoints`.
 const function ColorSequence(options: TColorSequenceOptions?): TColorSequence
     options = options or ({} :: TColorSequenceOptions)
     -- 엔진은 키포인트 2~20개짜리 ColorSequence 만 만들 수 있다 (RobloxApi.md 4절). 이 범위 밖의 개수 경계는 모든 값을

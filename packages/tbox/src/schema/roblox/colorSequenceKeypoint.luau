@@ -60,6 +60,11 @@ const ColorSequenceKeypointKind = Kind.Kind("ColorSequenceKeypoint", {
     format = formatter,
 }, { "maxTime", "minTime" })
 
+--- Creates a schema for a Roblox `ColorSequenceKeypoint`.
+---
+--- `minTime` and `maxTime` bound `Time`, compared as float32 like the stored field. A keypoint made
+--- outside a sequence can have any `Time`. NaN is rejected when a bound is set.
+--- Errors at construction when the bounds are out of order or NaN.
 const function ColorSequenceKeypoint(options: TColorSequenceKeypointOptions?): TColorSequenceKeypoint
     options = options or ({} :: TColorSequenceKeypointOptions)
     -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)

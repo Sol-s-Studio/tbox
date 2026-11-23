@@ -14,18 +14,19 @@
 | (없음) | `s:is(v): boolean` | `check` 의 불리언판. 메시지가 필요 없을 때 |
 | `Type:luauBuild(s)` | `s:luau()` | Luau 타입 소스 문자열 |
 | `Type:format(s)` | `s:format()` + `tostring(s)` | `__tostring` 메타메서드로도 같은 값 |
-| `Type:canBeNil(s)` | `s:canBeNil()` | |
+| `Type:canBeNil(s)` | `s:isNilable()` | 결정 6 에서 개명 |
 | `Type:inspectInner(s)` | `s:children()` | 안쪽 스키마 목록 (없으면 빈 배열) |
 
-- 실패 결과는 `Type.Failure?` 입니다. 처음엔 메시지를 만드는 클로저 `(() -> string)?` 였고, 구조화 에러 경로(결정 11)를
-  붙이면서 얼린 실패 객체(`message()`/`path()`/`leaf()`, phase)로 바뀌었습니다 (`docs/error-path-design.md` "결정과 구현 사양").
+- 실패 결과는 `Type.LazyFailure?` (`() -> Failure`) 입니다. 처음엔 메시지를 만드는 클로저 `(() -> string)?` 였고, 구조화 에러
+  경로(결정 11)를 붙이면서 부르면 얼린 실패 객체(`message()`/`path()`/`leaf()`, phase)를 만드는 함수로 바뀌었습니다
+  (`docs/error-path-design.md` "v2").
 - 메서드의 `self` 는 `any` 로 선언합니다 (new solver 의 자기 참조 시그니처 문제, `docs/redesign-precedents.md`).
 
 ## 2. 라이브러리 표면 (`Type`)
 
 - 팩토리: `Type.Number(options)` 등 지금과 같음. `Type.Union`/`Type.Merge` 의 `Type.Tuple(...)` 인자는 그대로 둡니다
   (배열 API 실험은 TODO, A4-01).
-- 커스텀 타입: `Type.Kind(tag, methods)` 와 `Type.New<<T>>(kind, data)`, 스키마 판정 `Type.isSchema(v)`.
+- 커스텀 타입: `Type.Kind(tag, methods, optionNames?)` 와 `Type.New<<T>>(kind, options, data)`, 스키마 판정 `Type.isSchema(v)`.
   내장 타입도 같은 함수로 만들어집니다.
 - 정적 타입: `Type.Static<S>`, 모든 스키마의 공통 타입 `Type.Schema<T>` (`read __inner: T` 로 공변).
   타입별 이름 `Type.TNumber` 등과 옵션 타입 `Type.TNumberOptions` 는 유지합니다.

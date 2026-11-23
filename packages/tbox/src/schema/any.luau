@@ -29,6 +29,9 @@ const AnyKind = Kind.Kind("Any", {
     isNilable = isNilable,
 }, {})
 
+--- Creates a schema that accepts every value, including `nil`.
+---
+--- Its static type is `any`.
 const function Any(options: TAnyOptions?): TAny
     options = options or ({} :: TAnyOptions)
     return Kind.New<<TAny>>(AnyKind, options, {})

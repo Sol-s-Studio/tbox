@@ -215,6 +215,16 @@ const CFrameKind = Kind.Kind("CFrame", {
     "rightHandedOnly",
 })
 
+--- Creates a schema for a Roblox `CFrame`.
+---
+--- `minPosition` and `maxPosition` bound each position component; `minPositionMagnitude` and
+--- `maxPositionMagnitude` bound the distance from the origin. `notNan` and `notInf` check both position
+--- and rotation. `orthonormalOnly` requires unit, mutually perpendicular basis vectors within
+--- `orthonormalEpsilon` (default 1e-5). `rightHandedOnly` rejects mirrored rotations, which pass
+--- `orthonormalOnly` and survive `Orthonormalize()`. The 12-number `CFrame.new` and 4-argument
+--- `CFrame.fromMatrix` store any rotation unchecked, so enable both for untrusted input.
+--- Errors at construction when `orthonormalEpsilon` is negative or given without `orthonormalOnly`,
+--- or bounds are out of order or NaN, or `maxPositionMagnitude` is negative.
 const function CFrameType(options: TCFrameOptions?): TCFrame
     options = options or ({} :: TCFrameOptions)
     -- 허용 오차가 음수면 모든 값을, NaN 이면(비교가 항상 거짓) 역시 모든 값을 거부하는 스키마가 된다.

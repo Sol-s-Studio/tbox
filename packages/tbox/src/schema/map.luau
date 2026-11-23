@@ -144,6 +144,13 @@ const MapKind = Kind.Kind("Map", {
     children = inspectInner,
 }, { "maxItems", "minItems" })
 
+--- Creates a schema for a table whose keys match `key` and values match `value`.
+---
+--- `minItems` and `maxItems` bound the number of entries; they are constraints, so the type check
+--- visits every entry first. Metatables on the value are ignored. A failure at an entry has `target`
+--- `"key"` or `"value"`, and its path key is the table key (`tostring` of it unless a string or number).
+--- Errors at construction when `key` accepts nil, an argument is not a schema, or the counts are not
+--- non-negative integers with `minItems <= maxItems`.
 const function Map<KeySchema, ValueSchema>(key: KeySchema, value: ValueSchema, options: TMapOptions?): TMap<KeySchema, ValueSchema>
     options = options or ({} :: TMapOptions)
     -- 테이블 키는 nil 일 수 없으므로 nil 을 허용하는 키 스키마는 의미가 없고, luauBuild 도 { [nil]: T } 같은 타입을 낸다
