@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 18단계(끝 14), 하는 중 S14 [이후] 크기 사전 검사 진입점 (결정 9)
+description: 책상의 지금 계획 18단계(끝 16), 하는 중 S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
 status: active
 ---
 
@@ -29,13 +29,13 @@ status: active
   결정 대기
 - [x] S13 [이후] agy 5차 리뷰
   agy 5차(LAZY-01) 재현해 고침, 기록 .claude/audit/agy/2026-11-23-lazy-failure-5.md
-- [~] S14 [이후] 크기 사전 검사 진입점 (결정 9)
-  Q24~Q28 확정. 타입 수준(define 맵의 on/fire 시그니처) 시제품을 먼저 메인에서 확인한 뒤 구현을 서브에이전트에 맡김
-- [~] S15 [이후] tbox_remote 구현
-  opus 서브에이전트가 docs/remote-design.md 대로 구현 중 (limits, spec, pipeline, types, 얇은 바인딩, test-remote, analyze-remote). 끝나면 메인이 검증 후 커밋
+- [x] S14 [이후] 크기 사전 검사 진입점 (결정 9)
+  Remote.measure (tbox_remote/src/limits.luau), cd6f577
+- [x] S15 [이후] tbox_remote 구현
+  코어(spec, pipeline, types)와 얇은 바인딩 구현, 검토 통과, cd6f577. 바인딩은 Studio 미실행 (S16 에서)
 - [ ] S16 [이후] Studio 실환경 스위트
   Studio 연결 필요
-- [ ] S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
+- [~] S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
   글자 수 제한(minChars) TODO 추가
 - [x] S18 [기록만] OPT-02 정적 검사
   new solver 가 남는 키를 안 봐서 불가

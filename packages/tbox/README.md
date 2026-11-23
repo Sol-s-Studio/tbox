@@ -79,8 +79,9 @@ end
 ### Roblox 데이터타입
 
 `Type.Vector3()`, `Type.CFrame()`, `Type.Color3()` 등 17개 Roblox 타입이 있습니다 (옵션 목록은 `RobloxApi.md` 의
-"구현된 옵션"). `Instance` 와 `EnumItem` 은 정적 타입을 **명시적 타입 인자**로 받아야 합니다. 빼면 런타임 검사는
-되지만 `Type.Static` 이 `unknown` 이 됩니다.
+"구현된 옵션"). `Instance` 와 `EnumItem` 은 정적 타입을 **명시적 타입 인자**로 받습니다. 빼면 런타임 검사는
+되지만 `Type.Static` 이 `unknown` 이 됩니다 (`EnumItem` 은 `allowedItems` 를 주면 거기서 항목 타입이 추론됩니다).
+`EnumItem` 의 첫 인자는 `Enum`, `allowedItems` 는 그 Enum 의 항목만 정적으로 받습니다.
 
 ```luau
 local Target = Type.Instance<<BasePart>>("BasePart")
@@ -163,6 +164,8 @@ Pair:check({ 2, 3 }) -- array element type check failed at index 2. even number 
   내장 타입의 tag(`"Number"` 등)는 쓸 수 없습니다.
 - 스키마 인스턴스는 얼려 있습니다. 만든 뒤에는 바꿀 수 없습니다.
 - 스키마인지는 `Type.isSchema(value)` 로 판별합니다. `tag` 필드를 가진 평범한 테이블은 스키마가 아닙니다.
+- `Type.Merge` 는 Object/Merge(그리고 결과가 Object 인 `Partial`)만 합칩니다. 사용자 종류는 런타임도 정적 타입도 거부됩니다.
+  합칠 필드는 Object 로 두고, 사용자 종류는 합친 결과를 안쪽 스키마로 감싸는 쪽에 두세요.
 
 ## Code styles
 
@@ -201,4 +204,3 @@ type a = number & string
 
 이는 실제로 never 와 같으며 존재할 수 없는 타입이므로 TBox 에선 존재해선 안됩니다. 따라서 해당 문제를 해결하기 위해 오직 `TObject` 에 대해서만 합집합(필드의 합집합 — 값의 타입으로는 교집합) 생성을 가능케 합니다. `TMerge` 를 확인하세요.
 
-<!-- 부분집합 Partial 필요 -->

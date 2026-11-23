@@ -120,7 +120,7 @@ export type TInstanceOptions = Instance.TInstanceOptions
 export type TEnum = Enum.TEnum
 export type TEnumOptions = Enum.TEnumOptions
 export type TEnumItem<ItemType> = EnumItem.TEnumItem<ItemType>
-export type TEnumItemOptions = EnumItem.TEnumItemOptions
+export type TEnumItemOptions<ItemType> = EnumItem.TEnumItemOptions<ItemType>
 
 const Type = {
     String = String.factory,

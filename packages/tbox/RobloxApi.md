@@ -300,8 +300,8 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
     모든 값을 거부하는 스키마가 되어 팩토리가 `allowedItems must be an array of enum items` /
     `allowedItems must not be empty` 에러로 거부합니다.
   - `luauBuilder` 는 `Enum.{tostring(schema.enumType)}` 로 만들면 Roblox 타입과 정확히 일치합니다.
-  - `TODO.md` 에 "그냥 StrEnum 만들고 `Union<T...>` 하는 게 낫지 않나" 라는 메모가 있으니,
-    문자열 기반 열거는 기존 `TSingleton` + `TUnion` 조합으로 충분함을 유의하세요.
+  - `TODO.md` 의 열거 편의 팩토리 항목은 편의 문법 이야기입니다. 문자열 기반 열거는 지금도 `TSingleton` + `TUnion`
+    조합으로 충분합니다.
 
 ## 3. 아직 파일이 없는, 추가 검토 가치가 있는 Roblox 데이터타입
 

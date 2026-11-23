@@ -66,7 +66,8 @@ pesde install     # 저장소 루트에서. 워크스페이스 전체(모든 pac
   `mise run test-squish` 는 `src`/`test`/`roblox_packages` 를 링크를 풀어(`cp -rL`) 임시 디렉터리에 복사한 뒤 거기서
   돌립니다 (저장소의 링크는 건드리지 않음). 새 크로스 패키지 테스트도 같은 방식을 쓰세요.
   이 상태를 "고치려고" 코드 스타일을 바꾸지 마세요. 자세한 내용과 재현 방법은
-  `packages/tbox_squish/CLAUDE.md` 의 "알려진 이슈" 절을 보세요.
+  `packages/tbox_squish/CLAUDE.md` 의 "알려진 이슈" 절을 보세요. 워크스페이스 패키지의 파일을 지우면 의존하는 쪽의
+  `roblox_packages/.pesde/.../tbox/` 에 그 파일의 끊긴 링크가 남아 `cp -rL` 이 실패하니 `pesde install --force` 로 다시 링크하세요.
 
 ## 코드 스타일 (모든 패키지 공통)
 
@@ -168,7 +169,7 @@ luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
 `packages/tbox_squish`, `packages/tbox_remote` 워크스페이스 구조로 옮기고, `tbox_squish` 의
 `compile()` 을 실제로 구현했습니다. 이 전환은 `ef7b0e2` 로 커밋되었습니다 (사용자의 별개 작업이던
 `packages/tbox/src/schema/json/array.luau` 의 `numericIndexOnly` 옵션 제거도 같은 커밋에 들어 있습니다).
-그 뒤 `packages/tbox` 테스트 보강 작업의 상태는 `packages/tbox/test-todo.md` 에 있습니다.
+그 뒤의 `packages/tbox` 테스트 보강은 끝나 인수인계 파일(`test-todo.md`)은 지웠고, 남은 계획은 `packages/tbox/TODO.md` 에 있습니다.
 
 - `packages/tbox_squish/src/init.luau` 의 `compile()` 은 `Number`/`String`/`Boolean`/`Singleton`/
   `Optional`/`Array`/`Object`/`Merge`/`Union`/`Map` 을 지원하는 실제 구현입니다. `Any`/`Nil`/`Unsafe`/

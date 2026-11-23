@@ -296,7 +296,8 @@ Roblox 타입을 다룰 때 알아야 할 것:
   도 `"Vector3"` 이므로(같은 값) `TVector` 는 `"vector"` 와 `"Vector3"` 를 모두 받습니다.
 - `Instance` 와 `EnumItem` 은 `TUnsafe<T>` 처럼 정적 타입을 명시적 타입 인자로 받습니다:
   `Type.Instance<<BasePart>>("BasePart")`, `Type.EnumItem<<Enum.Material>>(Enum.Material)`.
-  런타임 판별에 필요한 정보(클래스명, Enum 객체)는 별도로 첫 인자로 넘깁니다.
+  런타임 판별에 필요한 정보(클래스명, Enum 객체)는 별도로 첫 인자로 넘깁니다. `EnumItem` 의 옵션 타입은 제네릭
+  (`allowedItems: { ItemType }?`)이라 `Types.Merge` 대신 교집합으로 합칩니다 (타입 함수는 제네릭 인자를 풀지 못함).
 - `Instance` 의 클래스 판별(`IsA`/`ClassName`)과 `EnumItem` 의 `EnumType` 판별은 **타입 검사**에 있습니다.
   유니온 분기 선택에 쓰여야 하기 때문입니다. `namePattern`, `requiredChildren`, `allowedItems` 는 제약 검사입니다.
 - 시퀀스 타입의 `sortedKeypointsOnly` 는 기본 꺼짐입니다. 엔진이 생성 시점에 이미 강제하는 규칙이라

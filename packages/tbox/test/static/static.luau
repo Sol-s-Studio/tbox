@@ -194,6 +194,18 @@ const _vector3Bad: Type.Static<typeof(vector3)> = 1 --! expect-error
 const basePart = Type.Instance<<BasePart>>("BasePart")
 const _instanceBad: Type.Static<typeof(basePart)> = 1 --! expect-error
 
+-- EnumItem: enumType 은 Enum 만, allowedItems 는 ItemType 의 항목만 받는다 (리뷰 B3-03)
+const material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = { Enum.Material.Plastic } })
+const _materialOk: Type.Static<typeof(material)> = Enum.Material.Wood
+const _materialBad: Type.Static<typeof(material)> = Enum.Font.Arial --! expect-error
+const _enumTypeBad = Type.EnumItem<<Enum.Material>>("Material") --! expect-error
+const _enumTypeItem = Type.EnumItem<<Enum.Material>>(Enum.Material.Plastic) --! expect-error
+const _allowedBad = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = { Enum.Font.Arial } }) --! expect-error
+-- 타입 인자를 빼도 allowedItems 에서 ItemType 이 추론된다
+const inferred = Type.EnumItem(Enum.Material, { allowedItems = { Enum.Material.Plastic } })
+const _inferredOk: Type.Static<typeof(inferred)> = Enum.Material.Wood
+const _inferredBad: Type.Static<typeof(inferred)> = Enum.Font.Arial --! expect-error
+
 -- 알려진 문제 -------------------------------------------------------------------------------------
 -- 아래는 아직 고치지 않은 정적 타입 결함이다 (docs/code-review-2026-10-05.md). 고치면 해당 줄이 실패한다.
 

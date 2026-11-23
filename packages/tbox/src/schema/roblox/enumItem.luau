@@ -6,11 +6,14 @@
 const Kind = require("../../kind")
 const Types = require("../../types")
 
+-- enumType 은 실제 Enum(Enum.Material 등)만, allowedItems 는 그 Enum 의 항목만 받도록 타입을 조인다. 다른 Enum 의 항목을
+-- 넣으면 정적으로 걸린다 (런타임은 모든 값을 거부하는 스키마가 된다). 옵션 타입은 제네릭이라 Types.Merge 대신 교집합을 쓴다
+-- (타입 함수는 제네릭 인자를 받으면 풀리지 않아 allowedItems 키를 잃는다)
 export type TEnumItem<ItemType> =
-    { enumType: any?, enumName: string?, allowedItems: { any }? }
+    { enumType: Enum?, enumName: string?, allowedItems: { ItemType }? }
     & Kind.Schema<ItemType>
     & Types.NamedType<"EnumItem">
-export type TEnumItemOptions = Types.Merge<{ allowedItems: { any }? }, Kind.SchemaOptions>
+export type TEnumItemOptions<ItemType> = { allowedItems: { ItemType }? } & Kind.SchemaOptions
 
 const function luauBuilder(schema: TEnumItem<any>): string
     -- tostring(Enum.Material) 은 "Material" 을 반환하므로 Enum. 접두사를 붙이면
@@ -73,8 +76,8 @@ const EnumItemKind = Kind.Kind("EnumItem", {
     format = formatter,
 }, { "allowedItems" })
 
-const function EnumItem<ItemType>(enumType: any?, options: TEnumItemOptions?): TEnumItem<ItemType>
-    options = options or ({} :: TEnumItemOptions)
+const function EnumItem<ItemType>(enumType: Enum?, options: TEnumItemOptions<ItemType>?): TEnumItem<ItemType>
+    options = options or ({} :: TEnumItemOptions<ItemType>)
     -- enumType 이 nil 이면 tostring 을 호출하지 않는다 (전역 Enum 없이도 로드 가능해야 한다)
     local enumName: string? = nil
     if enumType ~= nil then

@@ -313,10 +313,10 @@
   B2-01~B2-06, B3-01, B3-02, B3-04, B4-02, B4-03, C1-01~C1-04, C1-06~C1-12, C1-14, C1-16, C2-01~C2-04
 - **결정 대기**: A4-01 (Tuple 마지막 인자 — 정적 테스트에 고정, 배열 API 실험 후 결정)
 - **남김 (별도 작업)**:
-  - B3-03: Instance/EnumItem 을 타입 인자 없이 쓰면 Static 이 `unknown` — 문서화만 되어 있음
-  - B4-01: ColorSequence 키포인트 색상 제약 옵션 (기능 추가)
-  - C1-05: tbox_squish 의 squish 어댑터 (기능 추가), C1-13: tbox_squish/tbox_remote 테스트
-  - C2-05: 우회 방법 참고 경로가 저장소 밖 (`~/Projects/quad/...`)
+  - B4-01: ColorSequence 키포인트 색상 제약 옵션 (기능 추가, `packages/tbox/TODO.md`)
+- **2026-11-23 처리**: B3-03 (`EnumItem` 의 `enumType: Enum?`, `allowedItems: { ItemType }?`, 타입 인자 없이도 `allowedItems`
+  에서 추론. Instance 는 문서화 유지), C2-05 (저장소 밖 경로가 있던 `test-todo.md` 삭제), NEW-09 (Merge 는 Object/Merge 만
+  받는 제한으로 README 에 문서화, 사용자 종류의 참여는 Q29), C1-05 (`squishCodecs`), C1-13 (`test-squish`, `test-remote`)
 - **Studio 재확인 필요**: Roblox 스키마 변경(NaN 정책, Region3, CFrame Gram 검사, 메시지 문구, EnumItem 팩토리 검증 등) 뒤
   Studio 스위트를 아직 다시 돌리지 않았습니다 (MCP 연결 끊김). `mise run studio-bundle -- <part>` 로 재실행 필요.
 
