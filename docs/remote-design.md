@@ -1,4 +1,4 @@
-# tbox_remote 와 크기 사전 검사 설계 (종이 설계, 2026-11-23, Q24~Q27 반영, Q28 결정 전)
+# tbox_remote 와 크기 사전 검사 설계 (종이 설계, 2026-11-23, Q24~Q28 반영, 구현 전)
 
 리뷰 문서 결정 9("개수 상한은 타입 검사에 넣지 않고 원격 검증용 별도 진입점에 둔다")와 `packages/tbox_remote` 스캐폴드를
 실제 모양으로 옮기기 위한 설계입니다. 공개 API 라서 나중에 바꾸면 breaking 이므로, 구현 전에 모양을 정합니다.
@@ -107,7 +107,7 @@ const price = remotes.Price:invoke("sword")
   클라이언트에 알리지 않는다). 기본으로 아무것도 출력하지 않는다 (공격자가 로그를 채울 수 있다).
 - **훅은 논리 인자만 본다.** `pre(player, args) -> LazyFailure?` 는 검사를 통과한 인자를 받아 거부할 수 있고(레이트 리밋, 권한),
   `post(player, result) -> result` 는 핸들러의 결과를 바꾸거나 거부한다. 같은 자리의 훅은 `priority` 오름차순(같으면 등록 순)으로 돈다.
-- **코덱은 와이어 모양만 안다** (Q28 로 결정): `codec = { maxWireBytes, decode(wire) -> ...args, encode(...) -> wire }`. 기본은 항등
+- **코덱은 와이어 모양만 안다** (Q28): `codec = { maxWireBytes, decode(wire) -> ...args, encode(...) -> wire }`. 기본은 항등
   (인자 그대로). tbox_squish 코덱은 `args` 를 하나의 Object 로 묶은 스키마로 `compile` 한 것이고, 클라이언트 `fire` 가 같은 코덱으로
   `encode` 한다. 훅이 와이어를 볼 일이 없으므로 "보내는 바디와 받는 바디의 모양"을 아는 곳은 코덱 하나다.
 - 응답 검사: 기본 없음(서버는 신뢰 주체). 엔드포인트 옵션 `checkReturns = true` 면 `returns` 스키마로 항상 검사하고, 실패는
@@ -147,6 +147,21 @@ typeof(require("./defs"))` 만 있는 파일은 바이트코드에 require 가 �
 - 전역 `debug` (모든 엔드포인트 응답 검사), UnreliableRemoteEvent 바인딩 (1000바이트 상한과 유실 정책이 다르다).
 - 레이트 리밋 계산기 패키지와 그 pre 훅 연결자.
 
-## 정할 것
+## 타입 수준 검증 (2026-11-23, luau-lsp 1.70.1 new solver)
 
-- Q28: 와이어 변환(squish)을 코덱 슬롯으로 둘지 우선순위 훅으로 둘지. 이 문서는 코덱 슬롯을 전제로 썼다.
+시제품(`/code/Projects/tbox-scratch/remote-proto/`, 저장소 밖)으로 define 맵의 정적 타입이 나오는 것을 확인했다. 모양:
+
+- 명세 타입 `Event<P> = { kind: "Event", args: P, options }`, `Function<P, R> = { kind: "Function", args: P, returns: R, options }`.
+  `define<D>(defs: D): D` 는 타입 항등이고 런타임은 모양만 확인한다.
+- 타입 함수 `ServerMapOf(defs, player)` 와 `ClientMapOf(defs)` 가 명세 테이블의 프로퍼티를 돌며 `kind` 싱글톤으로 Event/Function 을
+  가르고, `args` 의 `_tup`(`Type.Pack` 이 보존하는 `(Components...) -> ()`)에서 인자 타입을 꺼내 `on: (self, (Player, ...Static) -> R)`,
+  `fire: (self, ...Static) -> ()`, `invoke: (self, ...Static) -> Static<R>` 를 `types.newfunction` 으로 만든다.
+- 타입 함수는 바깥 지역(다른 모듈의 타입 함수 포함)을 볼 수 없으므로 `Static`(`__inner` 읽기)을 tbox_remote 안에 다시 둔다
+  (`@copy-of: packages/tbox/src/types.luau#Static` 표시).
+- 확인된 진단: 핸들러 인자 타입 불일치, 반환 타입 불일치, 없는 엔드포인트, `fire` 인자 순서와 개수, `invoke` 반환 타입, Event 에
+  `invoke` 호출이 모두 에러이고 올바른 사용은 에러가 없다. `type Defs = typeof(require("./defs"))` 로 받은 클라이언트 타입도 같다.
+
+## 정한 것
+
+- Q24 (a) tbox_remote 독립 모듈, Q25 코어 + 얇은 바인딩(define 맵), Q26 `Type.Pack`, Q27 조용히 버림 + onReject + `checkReturns`,
+  Q28 코덱 슬롯.

@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 18단계(끝 14), 다음 S14 [이후] 크기 사전 검사 진입점 (결정 9)
+description: 책상의 지금 계획 18단계(끝 14), 하는 중 S14 [이후] 크기 사전 검사 진입점 (결정 9)
 status: active
 ---
 
@@ -29,8 +29,8 @@ status: active
   결정 대기
 - [x] S13 [이후] agy 5차 리뷰
   agy 5차(LAZY-01) 재현해 고침, 기록 .claude/audit/agy/2026-11-23-lazy-failure-5.md
-- [ ] S14 [이후] 크기 사전 검사 진입점 (결정 9)
-  tbox_remote 와 함께 설계
+- [~] S14 [이후] 크기 사전 검사 진입점 (결정 9)
+  Q24~Q28 확정. 타입 수준(define 맵의 on/fire 시그니처) 시제품을 먼저 메인에서 확인한 뒤 구현을 서브에이전트에 맡김
 - [ ] S15 [이후] tbox_remote 구현
 - [ ] S16 [이후] Studio 실환경 스위트
   Studio 연결 필요
