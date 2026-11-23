@@ -38,4 +38,56 @@ Helper.expectFail(
     "string too long. maximum allowed length is 2 bytes"
 )
 
+-- 코드포인트 수로 센다 ("한글" 은 6바이트, 코드포인트 2개)
+const chars = Type.String({ minCodepoints = 2, maxCodepoints = 3 })
+Helper.expectOk(chars:checkConstraints("한글"))
+Helper.expectOk(chars:checkConstraints("abc"))
+Helper.expectFail(chars:checkConstraints("한"), "string too short. minimum allowed length is 2 code points")
+Helper.expectFail(chars:checkConstraints("한글한글"), "string too long. maximum allowed length is 3 code points")
+-- 조합형: 한글 자모 3개(ᄒ ᅡ ᆫ)는 보이는 한 글자지만 코드포인트 3개라 maxCodepoints = 2 를 넘는다
+Helper.expectFail(
+    Type.String({ maxCodepoints = 2 }):checkConstraints("\u{1112}\u{1161}\u{11AB}"),
+    "string too long. maximum allowed length is 2 code points"
+)
+-- 코드포인트를 세려면 UTF-8 이어야 한다. validUtf8Only 없이도 잘못된 문자열은 같은 메시지로 거부한다
+Helper.expectFail(chars:checkConstraints("a" .. string.char(0xFF)), "invalid UTF-8 string")
+-- 바이트와 코드포인트 제한을 같이 주면 바이트가 먼저다
+Helper.expectFail(
+    Type.String({ maxBytes = 3, maxCodepoints = 10 }):checkConstraints("한글"),
+    "string too long. maximum allowed length is 3 bytes"
+)
+Helper.expectError(function()
+    Type.String({ minCodepoints = 3, maxCodepoints = 2 })
+end, "minCodepoints must not be greater than maxCodepoints, but got minCodepoints = 3 and maxCodepoints = 2")
+Helper.expectError(function()
+    Type.String({ maxCodepoints = -1 })
+end, "maxCodepoints must be a non-negative integer, but got -1")
+
+-- pattern 은 앵커 없는 Lua 패턴이다. 메시지에는 값이 아니라 패턴이 들어간다
+const ident = Type.String({ pattern = "^[%a_][%w_]*$" })
+Helper.expectOk(ident:checkConstraints("item_1"))
+Helper.expectFail(ident:checkConstraints("1item"), "string does not match pattern '^[%a_][%w_]*$'")
+Helper.expectOk(Type.String({ pattern = "Part" }):checkConstraints("SpawnPartX"))
+-- 패턴은 길이 검사 뒤에 돈다
+Helper.expectFail(
+    Type.String({ maxBytes = 2, pattern = "^%d+$" }):checkConstraints("abc"),
+    "string too long. maximum allowed length is 2 bytes"
+)
+-- 잘못된 패턴은 만드는 시점에 거부한다 ("%" 하나는 빈 문자열에서도 터진다)
+Helper.expectError(function()
+    Type.String({ pattern = "%" })
+end, "pattern is not a valid lua pattern: malformed pattern (ends with '%')")
+Helper.expectError(function()
+    Type.String({ pattern = 1 :: any })
+end, "pattern must be a string, but got number")
+-- 빈 문자열 확인을 빠져나가는 패턴("abc%" 는 빈 문자열에서 'a' 에서 멈춘다)은 검사할 때 제약 실패가 된다
+Helper.expectFail(
+    Type.String({ pattern = "abc%" }):checkConstraints("abc"),
+    "pattern is not a valid lua pattern: malformed pattern (ends with '%')"
+)
+Helper.expectFail(
+    Type.String({ pattern = "a[b" }):checkConstraints("abc"),
+    "pattern is not a valid lua pattern: malformed pattern (missing ']')"
+)
+
 return true
