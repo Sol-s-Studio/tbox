@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 18단계(끝 13), 하는 중 S13 [이후] agy 5차 리뷰
+description: 책상의 지금 계획 18단계(끝 14), 다음 S14 [이후] 크기 사전 검사 진입점 (결정 9)
 status: active
 ---
 
@@ -27,8 +27,8 @@ status: active
   v2 지연 실패로 구현, 4380bb1
 - [x] S12 Type.Tuple 개명 (Q11)
   결정 대기
-- [~] S13 [이후] agy 5차 리뷰
-  qwreey-delegate 로 agy 에게 v2 실패 경로 + 공개 API 를 공격적으로 검토시킴
+- [x] S13 [이후] agy 5차 리뷰
+  agy 5차(LAZY-01) 재현해 고침, 기록 .claude/audit/agy/2026-11-23-lazy-failure-5.md
 - [ ] S14 [이후] 크기 사전 검사 진입점 (결정 9)
   tbox_remote 와 함께 설계
 - [ ] S15 [이후] tbox_remote 구현

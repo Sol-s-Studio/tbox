@@ -1,13 +1,15 @@
 ---
 format: 1
 title: 지연 실패(안쪽은 클로저, 경계에서 Failure 객체)로 바꿀 때 공개 표면을 어떻게 할까?
-description: 지연 실패(안쪽은 클로저, 경계에서 Failure 객체)로 바꿀 때 공개 표면을 어떻게 할까? 권장 1-lazy) (1) 두 벌, 지연 메서드는 lazyCheckType / lazyCheckConstraints
-status: active; on hold until reopened on the desk
+description: "지연 실패(안쪽은 클로저, 경계에서 Failure 객체)로 바꿀 때 공개 표면을 어떻게 할까? 답 닫음: Q23 으로 해소됨. 두 벌 메서드는 두지 않고(사용자: 정본을 두 번 구현하게 됨) check/checkType/checkCons..."
+status: "archived; answered 닫음: Q23 으로 해소됨. 두 벌 메서드는 두지 않고(사용자: 정본을 두 번 구현하게 됨) check/checkType/checkCons..."
 id: Q22
 urgency: blocking
 blocks: 실패 경로 성능, S11 마무리
 recommended: 1-lazy
 created: 2026-11-22T09:19:46.143Z
+answered: 2026-11-23T01:40:48.519Z
+answer: "닫음: Q23 으로 해소됨. 두 벌 메서드는 두지 않고(사용자: 정본을 두 번 구현하게 됨) check/checkType/checkConstraints 하나가 LazyFailure 를 돌려줌"
 ---
 
 # Q22. 지연 실패(안쪽은 클로저, 경계에서 Failure 객체)로 바꿀 때 공개 표면을 어떻게 할까?
@@ -40,3 +42,7 @@ created: 2026-11-22T09:19:46.143Z
 
 - 2026-11-22T09:22:27.313Z user: 이럼 정본을 두번씩 구현해야하잖아. 구현자의 구현 충실도 부하가 늘어나는데. 할 거면 하나만 하는게 맞지 않나 싶음. 리턴을 함수로 두는 패턴이 극심히 희귀한것도 아니고 나름 흔한걸
 - 2026-11-22T09:32:46.005Z agent: 동의합니다. 두 벌은 접습니다. v2 계획에서는 `check`/`checkType`/`checkConstraints` 셋 다 `(() -> Failure)?` 하나만 돌려주고, 종류 구현자도 그 함수 하나만 돌려줍니다. 지연 메서드 같은 건 없습니다. 생성자도 `describe` 함수 대신 문자열만 받게 되어 표면이 오히려 줄어듭니다.
+
+## 답
+
+닫음: Q23 으로 해소됨. 두 벌 메서드는 두지 않고(사용자: 정본을 두 번 구현하게 됨) check/checkType/checkConstraints 하나가 LazyFailure 를 돌려줌

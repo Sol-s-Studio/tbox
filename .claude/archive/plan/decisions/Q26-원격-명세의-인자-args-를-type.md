@@ -1,13 +1,15 @@
 ---
 format: 1
 title: 원격 명세의 인자(args)를 Type.Pack 으로 받을까, 배열로 받을까?
-description: 원격 명세의 인자(args)를 Type.Pack 으로 받을까, 배열로 받을까? 권장 pack) Type.Pack
-status: active
+description: 원격 명세의 인자(args)를 Type.Pack 으로 받을까, 배열로 받을까? 답 pack) Type.Pack
+status: archived; answered pack) Type.Pack
 id: Q26
 urgency: soon
 blocks: S15 명세 모양
 recommended: pack
 created: 2026-11-23T01:10:17.569Z
+answered: 2026-11-23T01:39:31.791Z
+answer: pack
 ---
 
 # Q26. 원격 명세의 인자(args)를 Type.Pack 으로 받을까, 배열로 받을까?
@@ -30,3 +32,7 @@ created: 2026-11-23T01:10:17.569Z
 
 **권장 pack) Type.Pack**
 Union/Merge 가 이미 겪은 추론 문제를 다시 겪지 않는다
+
+## 답
+
+pack
