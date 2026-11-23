@@ -40,7 +40,7 @@
 
 - 값 자체의 경계는 `min`/`max`, 값에서 파생된 양의 경계는 `min<양>`/`max<양>` (`minBytes`, `minMagnitude`, `minTime`).
 - 모두 **포함** 경계이고 수학적 정의역입니다 (결정 8: `inf` 는 `min = 0` 을 만족).
-- 개수는 종류별 단위를 이름에 씁니다: 배열·Map 은 `Items`, 문자열은 `Bytes`(2026-11-19 에 `Length` 에서 바꿈)와 UTF-8 코드포인트 수 `Codepoints`(2026-11-23, "Chars" 는 인코딩과 단위를 말해 주지 않아 피함), 시퀀스는 `Keypoints`.
+- 개수는 종류별 단위를 이름에 씁니다: 배열·Map 은 `Items`, 문자열은 `Bytes`(2026-11-19 에 `Length` 에서 바꿈)와 `utf8.len` 의 UTF-8 문자 수 `Utf8Chars`(`Chars` 만으로는 인코딩을 모르고, `Codepoints` 는 허용 범위처럼 읽혀 피함), 시퀀스는 `Keypoints`.
 
 | 지금 | 제안 | 이유 |
 | --- | --- | --- |

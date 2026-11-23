@@ -38,6 +38,7 @@ answer: fail
 - 2026-11-23T06:54:41.592Z user: 그런데 minChars 는 그걸 내포하지 않는것 같은데. 특히 Char 가 utf8인코딩인지 알 수가 없는거니까
 - 2026-11-23T06:55:37.716Z agent: 맞습니다. "Chars" 는 인코딩도, 글자 단위(코드포인트 / 보이는 글자)도 말해 주지 않습니다. Luau 가 아는 인코딩은 UTF-8 뿐이라(utf8 라이브러리) 세는 것은 "UTF-8 로 읽은 코드포인트 수"이고, 이름을 그대로 `minCodepoints`/`maxCodepoints` 로 바꾸겠습니다. 잘못된 UTF-8 은 코드포인트를 셀 수 없으니 거부하는 것도 이름과 맞습니다. 다른 이름(`minUtf8Chars` 등)을 원하시면 알려 주세요. 이 이름으로 진행합니다.
 - 2026-11-23T06:55:39.331Z agent: 잘못된 UTF-8 은 제약 실패(invalid UTF-8 string). 옵션 이름은 인코딩과 단위를 드러내는 `minCodepoints`/`maxCodepoints` (utf8.len 의 코드포인트 수, 보이는 글자 수가 아님).
+- 2026-11-23T07:01:03.517Z agent: 잘못된 UTF-8 은 제약 실패(invalid UTF-8 string). 옵션 이름은 `minUtf8Chars`/`maxUtf8Chars` (utf8.len 이 세는 UTF-8 characters 수). `Chars` 만으로는 인코딩을 모르고, `Codepoints` 는 허용 범위처럼 읽혀 피함.
 
 ## 답
 

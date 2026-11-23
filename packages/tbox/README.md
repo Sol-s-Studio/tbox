@@ -103,7 +103,7 @@ local Material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = 
 - `allowUnknownProps = true` 인 Object 는 정의하지 않은 필드가 **값에 그대로 남은 채** 통과합니다 (정적 타입에는 없음).
   검증한 값을 그대로 다른 테이블에 병합하지 말고 필요한 필드만 꺼내 쓰세요.
 - `Type.String()` 은 NUL 등 임의의 바이트를 받습니다. 사용자 텍스트라면 `validUtf8Only` 와 길이 제한을 함께 두세요. `minBytes`/
-  `maxBytes` 는 바이트, `minCodepoints`/`maxCodepoints` 는 UTF-8 코드포인트 수(`utf8.len`, 보이는 글자 수가 아니고 잘못된 UTF-8 은 거부)이고, `pattern` 은 앵커 없는 Lua
+  `maxBytes` 는 바이트, `minUtf8Chars`/`maxUtf8Chars` 는 `utf8.len` 의 UTF-8 문자(코드포인트) 수(보이는 글자 수가 아니고 잘못된 UTF-8 은 거부)이고, `pattern` 은 앵커 없는 Lua
   패턴입니다 (`"^[%a_][%w_]*$"` 처럼 `^`/`$` 를 직접 붙이세요).
 - 개수 제한(`maxItems`)은 제약 검사라서 타입 검사가 먼저 모든 항목을 봅니다. 아주 큰 테이블이 올 수 있으면 검사 전에
   크기를 확인하세요.
