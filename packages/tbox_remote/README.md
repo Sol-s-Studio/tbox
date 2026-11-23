@@ -74,7 +74,8 @@ local price = remotes.Price:invoke("sword") -- 서버가 거부하면 nil
   `(player, result) -> (result, LazyFailure?)` 는 결과를 바꾸거나 거부합니다 (Event 의 result 는 nil). 같은 자리의 훅은
   `priority` 오름차순, 같으면 등록 순으로 돕니다.
 - 핸들러는 엔드포인트마다 하나이고, 서버는 첫 `on` 에서 `OnServerEvent`/`OnServerInvoke` 를 연결합니다 (연결 전에 온
-  RemoteEvent 는 엔진이 쌓아 두었다가 첫 연결에 전달한다고 알려져 있어, 핸들러 없이 먼저 연결해 그 몫을 버리지 않도록).
+  RemoteEvent 는 엔진이 쌓아 두었다가 첫 연결에 전달합니다. Studio 실측: 연결 전에 보낸 2건이 `on` 직후 모두 도착. 핸들러 없이
+  먼저 연결하면 그 몫을 버리게 되어 이렇게 둡니다).
   그래서 `Remote.server` 는 폴더마다 한 번만 부르고(두 번 부르면 각각 연결됩니다), 모든 Function 의 `on` 을 시작할 때 걸어
   두세요 (`OnServerInvoke` 가 비어 있으면 클라이언트의 `invoke` 가 기다립니다). 클라이언트의 `Remote.client` 는 `WaitForChild`
   로 서버가 인스턴스를 만들 때까지 기다립니다.

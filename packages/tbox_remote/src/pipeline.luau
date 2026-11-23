@@ -351,7 +351,7 @@ const function requiredCount(schemas: any): number
 end
 
 -- 바인딩은 bind 가 불릴 때(첫 on) OnServerEvent 를 연결한다. 연결 전에 온 RemoteEvent 는 엔진이 쌓아 두었다가 첫 연결에
--- 전달한다고 알려져 있어, 핸들러 없이 먼저 연결하면 그 몫을 버리게 된다
+-- 전달하므로(Studio 실측, docs/remote-design.md "Studio 실측"), 핸들러 없이 먼저 연결하면 그 몫을 버리게 된다
 --- Creates the endpoint for one spec; `bind` is called once, on the first `on`.
 ---
 --- The endpoint's limits are `settings.limits` overlaid with the spec's `limits`. Errors when `spec`

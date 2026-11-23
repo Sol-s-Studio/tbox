@@ -178,3 +178,27 @@ typeof(require("./defs"))` 만 있는 파일은 바이트코드에 require 가 �
 
 - Q24 (a) tbox_remote 독립 모듈, Q25 코어 + 얇은 바인딩(define 맵), Q26 `Type.Pack`, Q27 조용히 버림 + onReject + `checkReturns`,
   Q28 코덱 슬롯.
+
+## Studio 실측 (2026-11-23)
+
+tbox-test 플레이스, Play 모드, Server/Client DataModel 에 `packages/tbox_remote/test/studio/` 시나리오를 `execute_luau` 로 보내
+확인했습니다 (절차는 `packages/tbox_remote/CLAUDE.md` "Studio 실측"). 플레이스에는 아무것도 남기지 않았습니다.
+
+| 관찰 | 결과 | 영향 |
+| --- | --- | --- |
+| `Remote.server` 가 폴더 아래에 RemoteEvent 4개, RemoteFunction 3개를 만듦 | 이름, 클래스 모두 명세대로 | 인스턴스 생성 경로 확인 |
+| 클라이언트 `Remote.client` 의 `WaitForChild` | 폴더와 7개 모두 찾음 | 바인딩 순서(서버 먼저) 가정 확인 |
+| Event 정상 인자 (`"hello", 5`) | 핸들러가 Player 와 인자를 받음, pre 훅이 얼린 `{ n = 2 }` 를 받음 | |
+| 자리 2 타입 틀림, 자리 1 길이 초과 | `schema`, 경로 `{2}` / `{1}` | 자리 번호가 첫 키 |
+| 인자 3개 (명세 2개) | `arguments`, 메시지 `too many arguments. expected at most 2, but got 3` | |
+| Optional 뒤 인자 생략 / 필수 인자 생략 | 생략은 통과(핸들러에 nil), 필수 누락은 `arguments` | 뒤쪽 nil 규칙 확인 |
+| pre 훅이 실패를 돌려줌 | `pre`, 핸들러 안 불림 | |
+| JSON 코덱 (`maxWireBytes = 64`) 정상 / 80바이트 | 정상은 decode 뒤 핸들러 도달, 초과는 `wire` | 코덱 경로 확인 |
+| Function 정상 / 인자 틀림 / `checkReturns` 로 틀린 반환 | 50 / nil(`schema`) / nil(`returns`) | invoke 는 거부 시 nil |
+| `returnsCodec` 있는 Function | 서버 encode, 클라이언트 decode 로 `"echo:hi"` 왕복 | |
+| 서버 `fireClient` | 클라이언트 `on` 이 `"pong:hello", 6` 수신 | |
+| 엔드포인트 `limits = { maxDepth = 3 }` 에 깊이 4 값 | `size`, 경로 `{1, "a", "b", "c"}` | 엔드포인트 한도 덮어쓰기 확인 |
+| 서버가 `on` 을 걸기 전에 클라이언트가 보낸 Event 2건 | `on` 직후 2건 모두 핸들러 도달 | 첫 `on` 에서 연결하는 설계 근거 확인 |
+| `OnServerInvoke` 가 없을 때 클라이언트 `invoke` | 서버가 `on` 을 걸 때까지 기다렸다 응답(0.64초, 값 10) | README 의 "모든 Function 의 on 을 시작할 때" 안내 근거 |
+
+아직 안 잰 것: `fireAllClients`(fireClient 와 같은 경로), 플레이어 여러 명, `UnreliableRemoteEvent`(바인딩 없음).

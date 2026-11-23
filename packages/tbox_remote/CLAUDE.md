@@ -17,8 +17,8 @@ src/
   types.luau     ServerMapOf/ClientMapOf 타입 함수 (런타임 값 없음)
   server.luau    바인딩: 인스턴스 찾기/만들기, 첫 on 에서 OnServerEvent/OnServerInvoke 연결, fireClient/fireAllClients
   client.luau    바인딩: WaitForChild, fire/on/invoke, 클라이언트 쪽 코덱
-test/            run.luau(진입점), helper.luau, limits.luau, spec.luau, pipeline.luau, static/(정적 회귀)
-scripts/         analyze.luau (luau-lsp 정적 분석, packages/tbox/scripts/analyze.luau 와 같은 규칙)
+test/            run.luau(진입점), helper.luau, limits.luau, spec.luau, pipeline.luau, static/(정적 회귀), studio/(Play 모드 시나리오)
+scripts/         analyze.luau (luau-lsp 정적 분석), studio-bundle.luau (Studio 에 보낼 청크 생성)
 ```
 
 - tbox 는 `init.luau` 에서 `require("./roblox_packages/tbox")`, 그 밖의 `src/*.luau` 에서 `require("../roblox_packages/tbox")`
@@ -51,5 +51,19 @@ mise run analyze-remote   # luau-lsp: src 무에러 + test/static 의 --! expect
   "알려진 이슈"). luau-lsp 는 링크를 따라가서 `analyze-remote` 는 제자리에서 돕니다.
 - `roblox_packages/` 가 없거나 오래됐으면(tbox 의 새 공개 타입이 안 보이면) 저장소 루트에서 `pesde install` 을 실행합니다.
 - pipeline 테스트는 player 자리에 아무 테이블을 넘기고, 코덱은 문자열을 쓰는 가짜 코덱입니다.
-- **바인딩은 CLI 에서 실행되지 않고 Studio 에서도 아직 확인하지 않았습니다.** 고치면 눈으로 검토하고, 가능하면 Studio MCP 로
-  확인하세요.
+- 바인딩은 CLI 에서 실행되지 않습니다. 고치면 아래 "Studio 실측" 을 다시 돌리세요.
+
+## Studio 실측
+
+바인딩(`server.luau`, `client.luau`)은 Play 모드의 Server/Client DataModel 에서 `test/studio/` 시나리오로 확인합니다
+(결과 표와 실측 날짜는 `docs/remote-design.md` "Studio 실측"). 테스트 전용 플레이스에서만 돌리고 플레이스에
+아무것도 남기지 않습니다 (시나리오가 만든 폴더, 트리, `_G` 표식은 시나리오 자신이 지웁니다).
+
+1. `mise run studio-bundle-remote -- test/studio/play1-server.luau > /tmp/s.luau` 처럼 `-server`/`-client` 시나리오를 청크로
+   만듭니다. 청크는 두 패키지의 src 를 부모 nil 인 ModuleScript 트리로 재구성하는 `loadTree()` 뒤에 시나리오를 이어 붙인 것입니다
+   (약 90KB). `-read` 시나리오는 트리가 필요 없어 그대로 보냅니다.
+2. Studio MCP `start_stop_play`(is_start) 로 Play 를 시작하고 `get_studio_state` 에 Server/Client 가 보일 때까지 기다립니다.
+3. `execute_luau` 를 순서대로: Server 에 `play1-server`, Client 에 `play1-client`, Server 에 `play1-server-read`. 각 호출의 반환
+   문자열(`SERVER SETUP OK ...`, `CLIENT OK {...}`, `PROBE {...} / LEFTOVER nil`)을 읽습니다. `play2-*` 도 같은 순서이고 마지막에
+   Client 에 `play2-client-read` 를 보냅니다.
+4. `start_stop_play`(stop) 으로 Edit 로 돌아옵니다. `LEFTOVER nil` 이 아니면 플레이스에 폴더가 남은 것이니 지웁니다.

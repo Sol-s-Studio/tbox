@@ -181,7 +181,8 @@ luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
   (컨테이너는 주입된 `record`/`array`/`map`/`optional` 합성 빌더에 위임, `Union` 만 태그+payload 직접
   처리, `Squish.variant` 를 쓸 수 없는 이유)는 `packages/tbox_squish/CLAUDE.md` 를 보세요.
 - `packages/tbox_remote` 는 `docs/remote-design.md` 대로 구현되었습니다 (명세, 크기 사전 검사, 서버 파이프라인은 `mise run
-  test-remote` 로 검증, Roblox 바인딩은 Studio 미확인). 구조는 `packages/tbox_remote/CLAUDE.md` 를 보세요.
+  test-remote` 로 검증, Roblox 바인딩은 Play 모드 실측으로 확인, `packages/tbox_remote/CLAUDE.md` "Studio 실측"). 구조는 같은
+  파일을 보세요.
 - 워크스페이스 간 실제 `require` 는 제자리에서 실행할 수 없어서(위 "알려진 이슈"), `tbox_squish` 의 `compile()` 과
   `squishCodecs` 는 `mise run test-squish`(링크를 풀어 복사한 임시 디렉터리에서 실행)로 검증합니다.
 

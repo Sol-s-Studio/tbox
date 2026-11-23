@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: "책상의 지금 계획 19단계(끝 17), 하는 중 S19 주석 정리 (스캐너 + Ref: 꼬리 + --- 문서 주석)"
+description: 책상의 지금 계획 19단계(끝 18), 하는 중 S16 [이후] Studio 실환경 스위트
 status: active
 ---
 
@@ -33,11 +33,11 @@ status: active
   Remote.measure (tbox_remote/src/limits.luau), cd6f577
 - [x] S15 [이후] tbox_remote 구현
   코어(spec, pipeline, types)와 얇은 바인딩 구현, 검토 통과, cd6f577. 바인딩은 Studio 미실행 (S16 에서)
-- [ ] S16 [이후] Studio 실환경 스위트
-  Studio 연결 필요 (사용자가 나중에 연결)
+- [~] S16 [이후] Studio 실환경 스위트
+  tbox-test 플레이스(임시, 영속성 없음)에서 tbox Studio 스위트와 tbox_remote 바인딩 실측. 다른 플레이스는 건드리지 않음
 - [x] S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
   34463d2. EnumItem 옵션 타입 조임(B3-03), test-todo.md 삭제(C2-05), Merge 제한 문서화(NEW-09, Q29), TODO.md 는 열린 항목 6개만
 - [x] S18 [기록만] OPT-02 정적 검사
   new solver 가 남는 키를 안 봐서 불가
-- [~] S19 주석 정리 (스캐너 + Ref: 꼬리 + --- 문서 주석)
-  1) 스캐너 기계 수정 16건 커밋, 2) 이력 표현 21건 + 리뷰 id 약 100곳을 Ref: 꼬리로 (opus 서브에이전트), 3) 공개 API 약 100개 함수에 영어 --- 문서 주석 (Q30 doc-en)
+- [x] S19 주석 정리 (스캐너 + Ref: 꼬리 + --- 문서 주석)
+  a8617aa 기호 16건, cd109fa Ref 꼬리 107줄 + 이력 27줄, 문서 주석 커밋: 공개 API 약 90개 함수에 영어 ---. 한계: 다른 모듈에서 교집합으로 만든 Schema<T> 의 메서드 호버에는 문서가 안 뜸(luau-lsp)

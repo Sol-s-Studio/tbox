@@ -317,8 +317,8 @@
 - **2026-11-23 처리**: B3-03 (`EnumItem` 의 `enumType: Enum?`, `allowedItems: { ItemType }?`, 타입 인자 없이도 `allowedItems`
   에서 추론. Instance 는 문서화 유지), C2-05 (저장소 밖 경로가 있던 `test-todo.md` 삭제), NEW-09 (Merge 는 Object/Merge 만
   받는 제한으로 README 에 문서화. 사용자 종류의 참여는 Q29 에서 설계하지 않기로 확정), C1-05 (`squishCodecs`), C1-13 (`test-squish`, `test-remote`)
-- **Studio 재확인 필요**: Roblox 스키마 변경(NaN 정책, Region3, CFrame Gram 검사, 메시지 문구, EnumItem 팩토리 검증 등) 뒤
-  Studio 스위트를 아직 다시 돌리지 않았습니다 (MCP 연결 끊김). `mise run studio-bundle -- <part>` 로 재실행 필요.
+- **Studio 재확인**: 2026-11-23 에 `cli-core`/`cli-roblox`/`studio` 세 파트를 다시 돌려 모두 OK, pending 0 (지연 실패 v2,
+  EnumItem 타입 조임 이후). 청크 크기는 106~130KB 였고 Studio MCP 서버에 직접 보내면 받아들였습니다.
 
 ## Gemini(agy) 리뷰 — 1차 (roots)
 

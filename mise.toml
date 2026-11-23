@@ -86,3 +86,8 @@ run = "stylua --check packages"
 description = "Roblox Studio 에서 실행할 테스트 청크를 stdout 으로 출력 (인자: all | cli-core | cli-roblox | studio)"
 dir = "{{config_root}}/packages/tbox"
 run = "lute run scripts/studio-bundle.luau"
+
+[tasks.studio-bundle-remote]
+description = "tbox_remote 바인딩을 Studio Play 모드에서 실측할 청크를 stdout 으로 출력 (인자: test/studio/<시나리오>.luau)"
+dir = "{{config_root}}/packages/tbox_remote"
+run = "lute run scripts/studio-bundle.luau"
