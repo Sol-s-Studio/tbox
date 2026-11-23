@@ -1,13 +1,15 @@
 ---
 format: 1
 title: "NEW-09: Merge 에 Object/Merge 가 아닌 사용자 종류(객체형)를 넣을 수 있게 설계할까, 지금은 제한으로 문서화하고 닫을까?"
-description: "NEW-09: Merge 에 Object/Merge 가 아닌 사용자 종류(객체형)를 넣을 수 있게 설계할까, 지금은 제한으로 문서화하고 닫을까? 권장 doc) 제한으로 문서화하고 닫음"
-status: active
+description: "NEW-09: Merge 에 Object/Merge 가 아닌 사용자 종류(객체형)를 넣을 수 있게 설계할까, 지금은 제한으로 문서화하고 닫을까? 답 doc) 제한으로 문서화하고 닫음"
+status: archived; answered doc) 제한으로 문서화하고 닫음
 id: Q29
 urgency: later
 blocks: 없음 (문서 한 줄은 되돌리기 쉬움)
 recommended: doc
 created: 2026-11-23T04:23:59.150Z
+answered: 2026-11-23T04:28:20.545Z
+answer: doc
 ---
 
 # Q29. NEW-09: Merge 에 Object/Merge 가 아닌 사용자 종류(객체형)를 넣을 수 있게 설계할까, 지금은 제한으로 문서화하고 닫을까?
@@ -28,3 +30,7 @@ created: 2026-11-23T04:23:59.150Z
 
 **권장 doc) 제한으로 문서화하고 닫음**
 S17 에서는 권장안(문서화)으로 진행합니다. design 을 고르면 그때 별도 항목으로 뺍니다
+
+## 답
+
+doc

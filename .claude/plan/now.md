@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 18단계(끝 16), 하는 중 S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
+description: 책상의 지금 계획 18단계(끝 17), 다음 S16 [이후] Studio 실환경 스위트
 status: active
 ---
 
@@ -35,7 +35,7 @@ status: active
   코어(spec, pipeline, types)와 얇은 바인딩 구현, 검토 통과, cd6f577. 바인딩은 Studio 미실행 (S16 에서)
 - [ ] S16 [이후] Studio 실환경 스위트
   Studio 연결 필요
-- [~] S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
-  글자 수 제한(minChars) TODO 추가
+- [x] S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
+  34463d2. EnumItem 옵션 타입 조임(B3-03), test-todo.md 삭제(C2-05), Merge 제한 문서화(NEW-09, Q29), TODO.md 는 열린 항목 6개만
 - [x] S18 [기록만] OPT-02 정적 검사
   new solver 가 남는 키를 안 봐서 불가
