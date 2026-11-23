@@ -468,3 +468,14 @@
 
 런타임 결함(HOLE-01)이 하나 나왔고 나머지는 방어·테스트 보강입니다. 이식 자체의 동작 회귀는 발견되지 않았습니다.
 OPT-02 의 정적 검사는 위 이유로 불가능해 과제에서 뺍니다 (2026-11-19).
+
+## Gemini(agy) 리뷰 — 5차 (base `4380bb1`, 2026-11-23, 지연 실패 경로 버그 사냥)
+
+qwreey-delegate 로 한 메커니즘(검사가 돌려주는 `LazyFailure` 와 컨테이너의 조립)만 공격시켰다. 원문과 메인의 검증은
+`.claude/audit/agy/2026-11-23-lazy-failure-5.md`.
+
+| ID | 판정 | 처리 |
+| --- | --- | --- |
+| LAZY-01 Map/Array/Object 의 키 거부 경로가 `Util.describeKey` 를 검사 시점에 불러 Union 분기 거부가 약 2배 느림 | 확인 (bug, 메인이 sonnet 리뷰 수정에서 만든 것) | `Util.describeKeyNow`: 테이블, userdata 키만 지금 표시를 만들고 원시 키는 함수 안에서. 0.63µs -> 0.32µs (실패 객체 전 0.28µs). 회귀 테스트 추가 |
+| I2~I6 불변식 (중복 호출, 변이 후 호출, 중첩 Union 경로, Merge/Partial, 사용자 종류, squish) | 실측 통과 | 변경 없음 |
+| lute 2000단계 중첩 메시지 OOM (`ulimit -v 4000000`) | 참고 | `indent` 의 O(깊이²) 문자열. 원격 입력은 크기 사전 검사의 `maxDepth` 가 막는다 (`docs/remote-design.md`) |

@@ -441,4 +441,21 @@ const holeLazy = Type.Array(Type.Number()):check(holed) :: Type.LazyFailure
 holed[2] = 2
 Helper.expectEqual(holeLazy():message(), "array must not have holes, but index 2 is missing")
 
+-- 테이블 키의 표시(tostring)도 검사한 시점의 것이다: __tostring 이 나중에 다른 이름을 돌려줘도 경로와 메시지는 그대로다
+const namedKey = setmetatable({ name = "before" }, {
+    __tostring = function(self)
+        return self.name
+    end,
+})
+const keyedMapLazy = Type.Map(Type.String(), Type.Number()):check({ [namedKey] = 1 } :: any) :: Type.LazyFailure
+const keyedObjectLazy = Type.Object({}):check({ [namedKey] = 1 } :: any) :: Type.LazyFailure
+namedKey.name = "after"
+expectPath(keyedMapLazy(), { "before" })
+Helper.expectEqual(keyedMapLazy():leaf():message(), "string expected, but got table")
+Helper.expectEqual(
+    keyedMapLazy():message(),
+    "map key before (table) type check failed.\n  string expected, but got table"
+)
+Helper.expectEqual(keyedObjectLazy():message(), "object keys must be strings, but got key before (table)")
+
 return true

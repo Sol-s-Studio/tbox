@@ -48,12 +48,17 @@ const function runtimeTypeChecker(schema: TMap<any, any>, value: any): Kind.Lazy
         const keyCheck = schema.key:checkType(key)
         if keyCheck then
             -- 클로저 안에서는 if 의 좁히기가 풀리므로 타입을 적은 지역으로 받는다 (luau-kb unions-singletons).
-            -- 키의 tostring 은 Instance 의 Name 처럼 바뀌는 값을 읽을 수 있으므로 경로 키와 표시 문자열은 검사 시점에 만든다
+            -- 키의 tostring 은 Instance 의 Name 처럼 바뀌는 값을 읽을 수 있으므로 경로 키와 그런 키의 표시는 검사 시점에 만든다 (원시 키는 함수 안에서)
             const failed: Kind.LazyFailure = keyCheck
             const at = pathKey(key)
-            const shown = Util.describeKey(key)
+            const shown = Util.describeKeyNow(key)
             return function()
-                return Kind.WrapFailure(at, failed(), `map key {shown} type check failed.`, "key")
+                return Kind.WrapFailure(
+                    at,
+                    failed(),
+                    `map key {shown or Util.describeKey(key)} type check failed.`,
+                    "key"
+                )
             end
         end
 
@@ -61,9 +66,14 @@ const function runtimeTypeChecker(schema: TMap<any, any>, value: any): Kind.Lazy
         if valueCheck then
             const failed: Kind.LazyFailure = valueCheck
             const at = pathKey(key)
-            const shown = Util.describeKey(key)
+            const shown = Util.describeKeyNow(key)
             return function()
-                return Kind.WrapFailure(at, failed(), `map value type check failed at key {shown}.`, "value")
+                return Kind.WrapFailure(
+                    at,
+                    failed(),
+                    `map value type check failed at key {shown or Util.describeKey(key)}.`,
+                    "value"
+                )
             end
         end
     end
@@ -78,9 +88,14 @@ const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: 
         if keyCheck then
             const failed: Kind.LazyFailure = keyCheck
             const at = pathKey(key)
-            const shown = Util.describeKey(key)
+            const shown = Util.describeKeyNow(key)
             return function()
-                return Kind.WrapFailure(at, failed(), `map key {shown} constraint check failed.`, "key")
+                return Kind.WrapFailure(
+                    at,
+                    failed(),
+                    `map key {shown or Util.describeKey(key)} constraint check failed.`,
+                    "key"
+                )
             end
         end
 
@@ -88,9 +103,14 @@ const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: 
         if valueCheck then
             const failed: Kind.LazyFailure = valueCheck
             const at = pathKey(key)
-            const shown = Util.describeKey(key)
+            const shown = Util.describeKeyNow(key)
             return function()
-                return Kind.WrapFailure(at, failed(), `map value constraint check failed at key {shown}.`, "value")
+                return Kind.WrapFailure(
+                    at,
+                    failed(),
+                    `map value constraint check failed at key {shown or Util.describeKey(key)}.`,
+                    "value"
+                )
             end
         end
 

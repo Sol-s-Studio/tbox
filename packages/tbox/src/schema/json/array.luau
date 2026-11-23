@@ -42,9 +42,12 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.LazyFai
             -- 실패가 가리키는 자리는 그 키다. 경로에 넣을 수 있는 문자열과 숫자만 남기고, 그 밖은 nil 로 둔다
             const keyType = typeof(key)
             const pathKey = if keyType == "string" or keyType == "number" then key else nil
-            const shown = Util.describeKey(key)
+            const shown = Util.describeKeyNow(key)
             return function()
-                return Kind.TypeFailure(`array keys must be positive integers, but got key {shown}`, pathKey)
+                return Kind.TypeFailure(
+                    `array keys must be positive integers, but got key {shown or Util.describeKey(key)}`,
+                    pathKey
+                )
             end
         end
         count += 1

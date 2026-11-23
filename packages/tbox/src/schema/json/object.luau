@@ -99,11 +99,14 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): Kind.LazyFa
     for key: any in next, value do
         if typeof(key) ~= "string" then
             -- 실패가 가리키는 자리는 그 키다. 숫자면 경로에 남기고, 그 밖(테이블 등)은 경로로 표현할 수 없어 nil 로 둔다.
-            -- 키의 표시는 tostring 이 바뀌는 값(Instance 의 Name 등)을 읽을 수 있어 검사 시점에 만든다
+            -- 테이블 같은 키의 표시는 tostring 이 바뀔 수 있어 검사 시점에 만든다 (원시 키는 함수 안에서)
             const pathKey = if typeof(key) == "number" then key else nil
-            const shown = Util.describeKey(key)
+            const shown = Util.describeKeyNow(key)
             return function()
-                return Kind.TypeFailure(`object keys must be strings, but got key {shown}`, pathKey)
+                return Kind.TypeFailure(
+                    `object keys must be strings, but got key {shown or Util.describeKey(key)}`,
+                    pathKey
+                )
             end
         end
         -- 모르는 필드를 허용하느냐는 "필드가 더 많은 객체도 이 타입으로 볼 것인가"(공변성)의 문제라서 제약이

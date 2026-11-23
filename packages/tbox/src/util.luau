@@ -79,6 +79,18 @@ function module.describeKey(key: any): string
     return `{tostring(key)} ({typeof(key)})`
 end
 
+-- 실패 메시지의 키 표시 중 검사 시점에 고정해야 하는 것만 미리 만든다. 테이블과 userdata 는 tostring 이 나중에 바뀔 수 있어
+-- (Instance 의 Name, __tostring) 지금 만들고, 문자열, 숫자, 불리언은 바뀌지 않으므로 nil 을 돌려주어 메시지를 만들 때
+-- describeKey 로 만든다. Union 이 Map 이나 Array 분기를 키 때문에 거부하는 정상 흐름에서 이스케이프 비용을 내지 않기 위해서다
+-- (agy 5차)
+function module.describeKeyNow(key: any): string?
+    const ty = type(key)
+    if ty == "string" or ty == "number" or ty == "boolean" then
+        return nil
+    end
+    return module.describeKey(key)
+end
+
 -- 컨테이너 팩토리가 받은 값이 스키마인지 확인한다. 스키마가 아닌 값(숫자, Type.Pack 같은 인자 묶음 등)은 만들 때는
 -- 통과했다가 검사할 때 "type schema 'nil' does not exist" 나 "attempt to index number" 같은 내부 에러로 터진다
 -- (agy adversary B-2, regress3 API-02). error level 3 은 팩토리를 부른 사용자 코드를 가리킨다.
