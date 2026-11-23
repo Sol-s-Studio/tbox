@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 18단계(끝 12), 하는 중 S11 구조화 에러 경로 구현 (Q7, Q12, Q16)
+description: 책상의 지금 계획 18단계(끝 13), 하는 중 S13 [이후] agy 5차 리뷰
 status: active
 ---
 
@@ -23,12 +23,12 @@ status: active
 - [x] S9 개명: isNilable, namePattern, minBytes/maxBytes (Q13, Q15)
   기계적 치환, 각각 커밋
 - [x] S10 id 를 예약 필드로 문서화 (Q14)
-- [~] S11 구조화 에러 경로 구현 (Q7, Q12, Q16)
-  opus 서브에이전트가 구현 중. 끝나면 메인이 테스트와 diff 를 확인하고 커밋
+- [x] S11 구조화 에러 경로 구현 (Q7, Q12, Q16)
+  v2 지연 실패로 구현, 4380bb1
 - [x] S12 Type.Tuple 개명 (Q11)
   결정 대기
-- [ ] S13 [이후] agy 5차 리뷰
-  에러 경로가 들어간 뒤, qwreey-delegate 로
+- [~] S13 [이후] agy 5차 리뷰
+  qwreey-delegate 로 agy 에게 v2 실패 경로 + 공개 API 를 공격적으로 검토시킴
 - [ ] S14 [이후] 크기 사전 검사 진입점 (결정 9)
   tbox_remote 와 함께 설계
 - [ ] S15 [이후] tbox_remote 구현
