@@ -19,11 +19,10 @@ pesde.toml              워크스페이스 루트 매니페스트 (private = tru
 packages/
   tbox/                 qwreey/tbox         — 핵심 스키마 라이브러리 (구현 완료)
   tbox_squish/          qwreey/tbox_squish  — buffer 압축 직렬화 (compile() + squishCodecs 어댑터, test/ 있음)
-  tbox_remote/          qwreey/tbox_remote  — RemoteEvent/RemoteFunction 페이로드 검증 (스캐폴드만 존재)
+  tbox_remote/          qwreey/tbox_remote  — RemoteEvent/RemoteFunction 페이로드 검증 (define 맵, 크기 사전 검사, 요청 파이프라인, test/ 있음)
 ```
 
-각 패키지는 독립된 `pesde.toml` 과 `src/` 를 가지는 **하나의 pesde 패키지**입니다. `test/` 는 `packages/tbox` 와
-`packages/tbox_squish` 에 있고, (Rojo 용) `default.project.json` 은 `packages/tbox` 에만 있습니다. `tbox_squish`, `tbox_remote` 는 `tbox` 를 워크스페이스 의존성으로 참조합니다.
+각 패키지는 독립된 `pesde.toml` 과 `src/` 를 가지는 **하나의 pesde 패키지**입니다. `test/` 는 세 패키지 모두에 있고, (Rojo 용) `default.project.json` 은 `packages/tbox` 에만 있습니다. `tbox_squish`, `tbox_remote` 는 `tbox` 를 워크스페이스 의존성으로 참조합니다.
 
 ```toml
 # packages/tbox_squish/pesde.toml 발췌
@@ -61,7 +60,7 @@ pesde install     # 저장소 루트에서. 워크스페이스 전체(모든 pac
   (`mise.toml` 의 고정 버전). 설치 자체는 그때도 정상이었습니다. `const` 를 `local` 로 바꿔서 없애려 하지
   마세요 — 코드 스타일 위반입니다.
 - **알려진 이슈: 크로스 패키지 코드는 저장소에서 직접 실행할 수 없습니다.** `tbox_squish`, `tbox_remote` 처럼 다른
-  워크스페이스 패키지를 실제 require 하는 코드는 제자리에서 실행/테스트할 수 없습니다 (우회: 아래 `mise run test-squish`). pesde 가
+  워크스페이스 패키지를 실제 require 하는 코드는 제자리에서 실행/테스트할 수 없습니다 (우회: 아래 `mise run test-squish`, `test-remote`). pesde 가
   워크스페이스 의존성을 심볼릭 링크로 연결하는데, `luau` CLI 와 `lute`(1.0.0) 는 심볼릭 링크를 못 따라가고
   (`could not resolve child component`), `lune` 은 `const` 문법을 못 읽습니다(0.10.5 까지 확인). 그래서
   `mise run test-squish` 는 `src`/`test`/`roblox_packages` 를 링크를 풀어(`cp -rL`) 임시 디렉터리에 복사한 뒤 거기서
@@ -112,7 +111,8 @@ Luau 의 require-by-string 은 `init.luau` 를 **그 파일이 들어있는 디�
   일괄 치환하지 마세요. 이 규칙은 **오직 `init.luau` 에만** 특별하게 적용됩니다.
 - 워크스페이스 간 require 는 심볼릭 링크 문제로 제자리에서 실행 검증이 불가능합니다
   (`packages/tbox_squish/CLAUDE.md` 의 "알려진 이슈" 절). `tbox_squish` 는 `mise run test-squish` 가 실제 require 를
-  돌리므로 경로가 틀리면 거기서 걸립니다. 테스트가 없는 패키지(`tbox_remote`)는 **눈으로 검토해야 합니다.** 규칙 자체를 확인하고 싶으면 스크래치 디렉터리에 `pkg/src/init.luau` +
+  돌리므로 경로가 틀리면 거기서 걸립니다 (`tbox_remote` 는 `mise run test-remote`). CLI 에서 실행되지 않는 코드(`tbox_remote` 의
+  Roblox 바인딩 `src/server.luau`, `src/client.luau`)는 **눈으로 검토해야 합니다.** 규칙 자체를 확인하고 싶으면 스크래치 디렉터리에 `pkg/src/init.luau` +
   `pkg/roblox_packages/x.luau` 를 만들어 `luau` 로 직접 돌려보면 즉시 재현됩니다.
 
 ## 실행 / 검증
@@ -122,10 +122,12 @@ Luau 의 require-by-string 은 `init.luau` 를 **그 파일이 들어있는 디�
 실패하면 어서션이 그냥 `error()` 로 중단시킵니다 (`packages/tbox/test/helper.luau` 참고) — 별도 테스트 프레임워크를 억지로 두지 않았습니다.
 
 ```bash
-mise run check           # 커밋 전 전체 검사: 아래 test + test-squish + analyze + format-check
+mise run check           # 커밋 전 전체 검사: 아래 test + test-squish + test-remote + analyze + analyze-remote + format-check
 mise run test            # packages/tbox 스위트를 luau 와 lute 양쪽에서 실행
 mise run test-squish     # packages/tbox_squish 스위트 (링크를 풀어 복사한 임시 디렉터리에서, pesde install 필요)
+mise run test-remote     # packages/tbox_remote 스위트 (test-squish 와 같은 방식)
 mise run analyze         # luau-lsp 정적 분석: src 무에러 + test/static 정적 타입 회귀 테스트
+mise run analyze-remote  # packages/tbox_remote 의 같은 분석 (define 맵의 엔드포인트 타입)
 mise run format-check    # stylua --check packages (고칠 땐 mise run format, 이후 f<<T>> diff 확인)
 luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
 ```
@@ -173,7 +175,8 @@ luau packages/tbox/test/run.luau   # mise 없이 직접 실행할 때
   `Vector`/Roblox 데이터타입은 아직 미지원(TODO, compile 시점 error). 설계 근거와 최근 리팩터
   (컨테이너는 주입된 `record`/`array`/`map`/`optional` 합성 빌더에 위임, `Union` 만 태그+payload 직접
   처리, `Squish.variant` 를 쓸 수 없는 이유)는 `packages/tbox_squish/CLAUDE.md` 를 보세요.
-- `packages/tbox_remote` 는 여전히 스캐폴드만 있고 구현은 없습니다 (다음 후보 작업).
+- `packages/tbox_remote` 는 `docs/remote-design.md` 대로 구현되었습니다 (명세, 크기 사전 검사, 서버 파이프라인은 `mise run
+  test-remote` 로 검증, Roblox 바인딩은 Studio 미확인). 구조는 `packages/tbox_remote/CLAUDE.md` 를 보세요.
 - 워크스페이스 간 실제 `require` 는 제자리에서 실행할 수 없어서(위 "알려진 이슈"), `tbox_squish` 의 `compile()` 과
   `squishCodecs` 는 `mise run test-squish`(링크를 풀어 복사한 임시 디렉터리에서 실행)로 검증합니다.
 

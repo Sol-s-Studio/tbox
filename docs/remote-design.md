@@ -1,4 +1,4 @@
-# tbox_remote 와 크기 사전 검사 설계 (종이 설계, 2026-11-23, Q24~Q28 반영, 구현 전)
+# tbox_remote 와 크기 사전 검사 설계 (종이 설계, 2026-11-23, Q24~Q28 반영, 같은 날 구현)
 
 리뷰 문서 결정 9("개수 상한은 타입 검사에 넣지 않고 원격 검증용 별도 진입점에 둔다")와 `packages/tbox_remote` 스캐폴드를
 실제 모양으로 옮기기 위한 설계입니다. 공개 API 라서 나중에 바꾸면 breaking 이므로, 구현 전에 모양을 정합니다.
@@ -160,6 +160,19 @@ typeof(require("./defs"))` 만 있는 파일은 바이트코드에 require 가 �
   (`@copy-of: packages/tbox/src/types.luau#Static` 표시).
 - 확인된 진단: 핸들러 인자 타입 불일치, 반환 타입 불일치, 없는 엔드포인트, `fire` 인자 순서와 개수, `invoke` 반환 타입, Event 에
   `invoke` 호출이 모두 에러이고 올바른 사용은 에러가 없다. `type Defs = typeof(require("./defs"))` 로 받은 클라이언트 타입도 같다.
+
+## 구현에서 넓힌 것 (2026-11-23)
+
+설계에 없던 것 중 구현하며 필요해서 넣은 것. 사용법은 `packages/tbox_remote/README.md`.
+
+- `returnsCodec`: 요청과 응답은 스키마가 달라 코덱 하나로 둘 다 인코드할 수 없다. Function 에 응답 코덱을 따로 둔다.
+- `Remote.client(names, folder, { codecs, returnsCodecs })`: 클라이언트는 명세 런타임이 없어 코덱을 받을 길이 없으므로 옵션으로 받는다.
+- `onReject(player, name, fail, stage)`: "phase 와 함께 알린다" 를 거부 단계 이름(`arguments`, `wire`, `size`, `schema`, `pre`, `post`,
+  `returns`)으로 구현했다. 실패 객체의 phase(type/constraint)는 `fail()` 에서 따로 읽는다.
+- 서버 `fireClient`/`fireAllClients` 와 클라이언트 `on`: 보내는 쪽만 있으면 쓸모가 없어 받는 쪽도 두었다. 둘 다 검사하지 않는다.
+- post 훅은 `(player, result) -> (result, LazyFailure?)`, 크기 예산은 요청의 인자 전체가 나눈다, 핸들러와 훅의 에러는 잡지 않는다.
+
+바인딩(`server.luau`, `client.luau`)은 타입 검사와 읽기로만 확인했고 Studio 에서 돌리지 않았다 (S16 Studio 스위트에서).
 
 ## 정한 것
 
