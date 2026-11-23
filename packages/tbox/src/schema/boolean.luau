@@ -14,12 +14,12 @@ const function formatter(schema: TBoolean): string
     return "TBoolean"
 end
 
-const function runtimeTypeChecker(schema: TBoolean, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TBoolean, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "boolean" then
-        return Kind.TypeFailure(function()
-            return `boolean expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`boolean expected, but got {ty}`)
+        end
     end
     return nil
 end

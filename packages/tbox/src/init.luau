@@ -48,6 +48,7 @@ const Kind = require("@self/kind")
 export type Schema<T> = Kind.Schema<T>
 export type SchemaOptions = Kind.SchemaOptions
 export type Failure = Kind.Failure
+export type LazyFailure = Kind.LazyFailure
 export type Phase = Kind.Phase
 export type Kind = Kind.Kind
 export type KindMethods = Kind.KindMethods

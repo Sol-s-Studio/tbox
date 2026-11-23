@@ -29,25 +29,38 @@ const function formatter(schema: TUnion<any>): string
     return `TUnion<{table.concat(items, ", ")}>`
 end
 
--- 어느 분기도 맞지 않으면 분기마다의 실패를 순서대로 든 Union 실패를 돌려준다. 경로는 여기서 멈춘다 (Failure.path)
-const function runtimeTypeChecker(schema: TUnion<any>, value: any): Kind.Failure?
-    const branches = table.create(schema.components.n) :: { Kind.Failure }
+-- 어느 분기도 맞지 않으면 분기마다의 실패를 순서대로 든 Union 실패를 돌려준다. 경로는 여기서 멈춘다 (Failure.path).
+-- 분기를 고르는 것은 정상 흐름이므로 거부한 분기의 함수만 모아 두고, 실패 객체는 돌려준 함수를 부를 때 분기마다 만든다.
+-- 모으는 테이블도 첫 분기가 거부됐을 때 만든다 (첫 분기가 맞으면 할당이 없다)
+const function runtimeTypeChecker(schema: TUnion<any>, value: any): Kind.LazyFailure?
+    const count = schema.components.n
+    local rejected: { Kind.LazyFailure }? = nil
 
-    for key = 1, schema.components.n do
+    for key = 1, count do
         const inner = schema.components[key] :: Kind.Schema<any>
         const check = inner:checkType(value)
         if not check then
             return nil
         end
-        table.insert(branches, check)
+        if rejected == nil then
+            rejected = table.create(count) :: { Kind.LazyFailure }
+        end
+        table.insert(rejected :: { Kind.LazyFailure }, check)
     end
 
-    return Kind.UnionFailure(branches, "union value check failed. value did not match any of the union members.")
+    const failures = rejected :: { Kind.LazyFailure }
+    return function()
+        const branches = table.create(count) :: { Kind.Failure }
+        for index, fail in failures do
+            branches[index] = fail()
+        end
+        return Kind.UnionFailure(branches, "union value check failed. value did not match any of the union members.")
+    end
 end
 
 -- 타입 검사로 분기가 이미 정해졌으므로 Union 노드로 감싸지 않고 그 분기의 실패를 그대로 돌려준다.
 -- 그래서 제약 실패의 경로는 분기 안으로 이어진다
-const function runtimeConstraintChecker(schema: TUnion<any>, value: any): Kind.Failure?
+const function runtimeConstraintChecker(schema: TUnion<any>, value: any): Kind.LazyFailure?
     for key = 1, schema.components.n do
         const inner = schema.components[key] :: Kind.Schema<any>
         const check = inner:checkType(value)

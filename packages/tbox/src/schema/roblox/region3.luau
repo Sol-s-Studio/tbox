@@ -23,17 +23,17 @@ const function formatter(_schema: TRegion3): string
     return "TRegion3"
 end
 
-const function runtimeTypeChecker(_schema: TRegion3, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TRegion3, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "Region3" then
-        return Kind.TypeFailure(function()
-            return `Region3 expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`Region3 expected, but got {ty}`)
+        end
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TRegion3, value: Region3): Kind.Failure?
+const function runtimeConstraintChecker(schema: TRegion3, value: Region3): Kind.LazyFailure?
     -- Region3 은 Min/Max 프로퍼티가 없으므로 Size 성분으로만 검사한다. Region3.new 는 뒤집힌 모서리(min > max)를
     -- 정규화하지 않고 음수 Size 로 저장하므로 (Studio 에서 확인, RobloxApi.md 4절) 축마다 크기(절댓값)로 비교한다.
     -- 그렇지 않으면 뒤집힌 영역이 maxSize 는 항상 통과하고, 실제로 충분히 큰 영역이 minSize 에서 거부된다.
@@ -46,45 +46,51 @@ const function runtimeConstraintChecker(schema: TRegion3, value: Region3): Kind.
     -- maxVolume 만 지정해도 세 축을 모두 본다.
     if schema.minSize or schema.maxSize or schema.maxVolume then
         if sizeX ~= sizeX then
-            return Kind.ConstraintFailure("size.x must not be nan")
+            return function()
+                return Kind.ConstraintFailure("size.x must not be nan")
+            end
         elseif sizeY ~= sizeY then
-            return Kind.ConstraintFailure("size.y must not be nan")
+            return function()
+                return Kind.ConstraintFailure("size.y must not be nan")
+            end
         elseif sizeZ ~= sizeZ then
-            return Kind.ConstraintFailure("size.z must not be nan")
+            return function()
+                return Kind.ConstraintFailure("size.z must not be nan")
+            end
         end
     end
 
     const max = schema.maxSize
     if max then
         if sizeX > max.X then
-            return Kind.ConstraintFailure(function()
-                return `size.x too big. maximum allowed size.x value is {max.X}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`size.x too big. maximum allowed size.x value is {max.X}`)
+            end
         elseif sizeY > max.Y then
-            return Kind.ConstraintFailure(function()
-                return `size.y too big. maximum allowed size.y value is {max.Y}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`size.y too big. maximum allowed size.y value is {max.Y}`)
+            end
         elseif sizeZ > max.Z then
-            return Kind.ConstraintFailure(function()
-                return `size.z too big. maximum allowed size.z value is {max.Z}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`size.z too big. maximum allowed size.z value is {max.Z}`)
+            end
         end
     end
 
     const min = schema.minSize
     if min then
         if sizeX < min.X then
-            return Kind.ConstraintFailure(function()
-                return `size.x too small. minimum allowed size.x value is {min.X}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`size.x too small. minimum allowed size.x value is {min.X}`)
+            end
         elseif sizeY < min.Y then
-            return Kind.ConstraintFailure(function()
-                return `size.y too small. minimum allowed size.y value is {min.Y}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`size.y too small. minimum allowed size.y value is {min.Y}`)
+            end
         elseif sizeZ < min.Z then
-            return Kind.ConstraintFailure(function()
-                return `size.z too small. minimum allowed size.z value is {min.Z}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`size.z too small. minimum allowed size.z value is {min.Z}`)
+            end
         end
     end
 
@@ -94,12 +100,14 @@ const function runtimeConstraintChecker(schema: TRegion3, value: Region3): Kind.
         const volume = math.abs(value.Size.X * value.Size.Y * value.Size.Z)
         -- 한 축이 0 이고 다른 축이 inf 면 각 축은 NaN 이 아닌데 곱만 NaN 이 되어 비교를 그대로 통과한다
         if volume ~= volume then
-            return Kind.ConstraintFailure("volume must not be nan")
+            return function()
+                return Kind.ConstraintFailure("volume must not be nan")
+            end
         end
         if volume > schema.maxVolume then
-            return Kind.ConstraintFailure(function()
-                return `volume too big. maximum allowed volume is {schema.maxVolume}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`volume too big. maximum allowed volume is {schema.maxVolume}`)
+            end
         end
     end
 

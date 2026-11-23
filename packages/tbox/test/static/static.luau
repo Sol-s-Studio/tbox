@@ -109,16 +109,20 @@ const _notASchema: Type.Schema<unknown> = 1 --! expect-error
 
 -- 메서드 호출의 타입
 const methodSchema = Type.Number()
-const _failure: Type.Failure? = methodSchema:check(1)
-const _checkTypeFailure: Type.Failure? = methodSchema:checkType(1)
-const _notAClosure: (() -> string)? = methodSchema:check(1) --! expect-error
+const _fail: Type.LazyFailure? = methodSchema:check(1)
+const _checkTypeFail: Type.LazyFailure? = methodSchema:checkType(1)
+const _notAFailure: Type.Failure? = methodSchema:check(1) --! expect-error
+const _notAMessageClosure: (() -> string)? = methodSchema:check(1) --! expect-error
+const _madeFailure: Type.Failure = (methodSchema:check(1) :: Type.LazyFailure)()
 
 -- 검사 실패: 공개 생성자와 필드, 메서드의 타입
 const leafFailure: Type.Failure = Type.TypeFailure("x")
-const _lazyFailure: Type.Failure = Type.ConstraintFailure(function()
+const _keyedFailure: Type.Failure = Type.ConstraintFailure("x", "key")
+const _badMessage = Type.TypeFailure(1) --! expect-error
+const _badDescribe = Type.ConstraintFailure(function() --! expect-error
     return "x"
 end)
-const _badDescribe = Type.TypeFailure(1) --! expect-error
+const _badKey = Type.TypeFailure("x", true) --! expect-error
 const wrappedFailure: Type.Failure = Type.WrapFailure("a", leafFailure, "a.", "value")
 const _badTarget = Type.WrapFailure("a", leafFailure, "a.", "index") --! expect-error
 const _phase: Type.Phase = wrappedFailure.phase
@@ -135,7 +139,9 @@ const _badLuauText: number = methodSchema:luau() --! expect-error
 const EvenKind = Type.Kind("StaticEven", {
     checkType = function(_self, value)
         if value % 2 ~= 0 then
-            return Type.TypeFailure("even number expected")
+            return function()
+                return Type.TypeFailure("even number expected")
+            end
         end
         return nil
     end,

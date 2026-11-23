@@ -54,12 +54,12 @@ const function formatter(schema: TSingleton<any>): string
     return `TSingleton<{describe(schema.value)}>`
 end
 
-const function runtimeTypeChecker(schema: TSingleton<any>, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TSingleton<any>, value: any): Kind.LazyFailure?
     if schema.value ~= value then
         -- 받은 값의 타입만 보여주면 "string 을 기대했는데 string 을 받음" 처럼 무엇이 틀렸는지 알 수 없다 (리뷰 A1-11)
-        return Kind.TypeFailure(function()
-            return `{describe(schema.value)} expected, but got {describe(value)}`
-        end)
+        return function()
+            return Kind.TypeFailure(`{describe(schema.value)} expected, but got {describe(value)}`)
+        end
     end
 
     return nil

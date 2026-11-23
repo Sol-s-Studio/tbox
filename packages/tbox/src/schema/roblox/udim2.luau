@@ -50,12 +50,12 @@ const function formatter(_schema: TUDim2): string
     return "TUDim2"
 end
 
-const function runtimeTypeChecker(_schema: TUDim2, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TUDim2, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "UDim2" then
-        return Kind.TypeFailure(function()
-            return `UDim2 expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`UDim2 expected, but got {ty}`)
+        end
     end
     return nil
 end
@@ -70,67 +70,67 @@ const function checkAxis(
     maxScale: number?,
     minOffset: number?,
     maxOffset: number?
-): Kind.Failure?
+): Kind.LazyFailure?
     if schema.scaleOnly and value.Offset ~= 0 then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} offset must be zero when scaleOnly is set, but got {value.Offset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} offset must be zero when scaleOnly is set, but got {value.Offset}`)
+        end
     end
 
     if schema.offsetOnly and value.Scale ~= 0 then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} scale must be zero when offsetOnly is set, but got {value.Scale}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} scale must be zero when offsetOnly is set, but got {value.Scale}`)
+        end
     end
 
     if schema.integerOffsetOnly and value.Offset % 1 ~= 0 then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} offset must be an integer, but got {value.Offset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} offset must be an integer, but got {value.Offset}`)
+        end
     end
 
     -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 이 축에 경계를 지정했다면 NaN 은
     -- 그 범위 안이라고 할 수 없으므로 거부한다 (number.luau, udim.luau 와 같은 정책).
     if (minScale or maxScale) and value.Scale ~= value.Scale then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} scale must not be nan`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} scale must not be nan`)
+        end
     end
 
     if (minOffset or maxOffset) and value.Offset ~= value.Offset then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} offset must not be nan`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} offset must not be nan`)
+        end
     end
 
     if maxScale and value.Scale > Util.toFloat32(maxScale) then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} scale too big. maximum allowed {prefix} scale is {maxScale}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} scale too big. maximum allowed {prefix} scale is {maxScale}`)
+        end
     end
 
     if minScale and value.Scale < Util.toFloat32(minScale) then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} scale too small. minimum allowed {prefix} scale is {minScale}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} scale too small. minimum allowed {prefix} scale is {minScale}`)
+        end
     end
 
     if maxOffset and value.Offset > maxOffset then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} offset too big. maximum allowed {prefix} offset is {maxOffset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} offset too big. maximum allowed {prefix} offset is {maxOffset}`)
+        end
     end
 
     if minOffset and value.Offset < minOffset then
-        return Kind.ConstraintFailure(function()
-            return `{prefix} offset too small. minimum allowed {prefix} offset is {minOffset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`{prefix} offset too small. minimum allowed {prefix} offset is {minOffset}`)
+        end
     end
 
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TUDim2, value: UDim2): Kind.Failure?
+const function runtimeConstraintChecker(schema: TUDim2, value: UDim2): Kind.LazyFailure?
     return checkAxis("x", schema, value.X, schema.minXScale, schema.maxXScale, schema.minXOffset, schema.maxXOffset)
         or checkAxis("y", schema, value.Y, schema.minYScale, schema.maxYScale, schema.minYOffset, schema.maxYOffset)
 end

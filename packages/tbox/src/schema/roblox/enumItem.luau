@@ -25,25 +25,27 @@ const function formatter(schema: TEnumItem<any>): string
     return `TEnumItem<{luauBuilder(schema)}>`
 end
 
-const function runtimeTypeChecker(schema: TEnumItem<any>, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TEnumItem<any>, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "EnumItem" then
-        return Kind.TypeFailure(function()
-            return `EnumItem expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`EnumItem expected, but got {ty}`)
+        end
     end
 
     -- 어느 Enum 에 속하는지는 타입 정보이므로 타입 검사 단계에서 판별한다
     if schema.enumType ~= nil and value.EnumType ~= schema.enumType then
-        return Kind.TypeFailure(function()
-            return `EnumItem of {luauBuilder(schema)} expected, but got Enum.{tostring(value.EnumType)}.{value.Name}`
-        end)
+        return function()
+            return Kind.TypeFailure(
+                `EnumItem of {luauBuilder(schema)} expected, but got Enum.{tostring(value.EnumType)}.{value.Name}`
+            )
+        end
     end
 
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TEnumItem<any>, value: any): Kind.Failure?
+const function runtimeConstraintChecker(schema: TEnumItem<any>, value: any): Kind.LazyFailure?
     -- value 는 이미 타입 검사를 통과했다고 가정한다
     if schema.allowedItems then
         for _, item in schema.allowedItems do
@@ -51,13 +53,15 @@ const function runtimeConstraintChecker(schema: TEnumItem<any>, value: any): Kin
                 return nil
             end
         end
-        return Kind.ConstraintFailure(function()
+        return function()
             const names = table.create(#schema.allowedItems)
             for _, item in schema.allowedItems do
                 table.insert(names, tostring(item))
             end
-            return `enum item must be one of [{table.concat(names, ", ")}], but got {tostring(value)}`
-        end)
+            return Kind.ConstraintFailure(
+                `enum item must be one of [{table.concat(names, ", ")}], but got {tostring(value)}`
+            )
+        end
     end
     return nil
 end

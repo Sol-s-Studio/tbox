@@ -5,24 +5,25 @@
 
 -- Studio 번들에서도 그대로 돌도록 src 를 require 하지 않고 필요한 모양만 적는다
 type Failure = { message: (self: any) -> string }
+type LazyFailure = () -> Failure
 
 const Helper = {}
 
--- 검사가 실패를 돌려주되, 그 실패의 message() 가 정확히 expected 와 일치하는지 확인한다
-function Helper.expectFail(failure: Failure?, expected: string)
-    if not failure then
+-- 검사가 실패(실패를 만드는 함수)를 돌려주되, 그 함수로 만든 실패의 message() 가 정확히 expected 와 일치하는지 확인한다
+function Helper.expectFail(fail: LazyFailure?, expected: string)
+    if not fail then
         error(`expected a failure (message: "{expected}"), but the check passed`, 2)
     end
-    const message = failure:message()
+    const message = fail():message()
     if message ~= expected then
         error(`expected failure message:\n  {expected}\nbut got:\n  {message}`, 2)
     end
 end
 
 -- 검사가 nil(성공)을 돌려주는지 확인한다
-function Helper.expectOk(failure: Failure?)
-    if failure then
-        error(`expected success, but the check failed with: {failure:message()}`, 2)
+function Helper.expectOk(fail: LazyFailure?)
+    if fail then
+        error(`expected success, but the check failed with: {fail():message()}`, 2)
     end
 end
 

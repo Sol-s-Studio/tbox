@@ -23,12 +23,12 @@ const function formatter(schema: TArray<any>): string
     return `TArray<{schema.inner:format()}>`
 end
 
-const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "table" then
-        return Kind.TypeFailure(function()
-            return `table expected for {formatter(schema)}, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`table expected for {formatter(schema)}, but got {ty}`)
+        end
     end
 
     -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
@@ -39,9 +39,13 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.Failure
     local maxKey = 0
     for key: any, innerValue: any in next, value do
         if typeof(key) ~= "number" or key < 1 or key % 1 ~= 0 then
-            return Kind.TypeFailure(function()
-                return `array keys must be positive integers, but got key {Util.describeKey(key)}`
-            end)
+            -- 실패가 가리키는 자리는 그 키다. 경로에 넣을 수 있는 문자열과 숫자만 남기고, 그 밖은 nil 로 둔다
+            const keyType = typeof(key)
+            const pathKey = if keyType == "string" or keyType == "number" then key else nil
+            const shown = Util.describeKey(key)
+            return function()
+                return Kind.TypeFailure(`array keys must be positive integers, but got key {shown}`, pathKey)
+            end
         end
         count += 1
         if key > maxKey then
@@ -49,50 +53,53 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.Failure
         end
         const check = schema.inner:checkType(innerValue)
         if check then
-            return Kind.WrapFailure(key, check, function()
-                return `array element type check failed at index {key}.`
-            end)
+            -- 클로저 안에서는 if 의 좁히기가 풀리므로 타입을 적은 지역으로 받는다 (luau-kb unions-singletons)
+            const failed: Kind.LazyFailure = check
+            return function()
+                return Kind.WrapFailure(key, failed(), `array element type check failed at index {key}.`)
+            end
         end
     end
     if count ~= maxKey then
-        -- 빈 자리는 지금 찾는다: message() 를 나중에 부를 때 찾으면 그사이 바뀐 배열을 보고 엉뚱한 자리를 말한다
+        -- 빈 자리는 지금 찾는다: 실패를 나중에 만들 때 찾으면 그사이 바뀐 배열을 보고 엉뚱한 자리를 말한다
         local missing = 1
         while rawget(value, missing) ~= nil do
             missing += 1
         end
-        return Kind.TypeFailure(function()
-            return `array must not have holes, but index {missing} is missing`
-        end)
+        return function()
+            return Kind.TypeFailure(`array must not have holes, but index {missing} is missing`, missing)
+        end
     end
 
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): Kind.Failure?
+const function runtimeConstraintChecker(schema: TArray<any>, value: { any }): Kind.LazyFailure?
     -- 타입 검사가 1..n 연속임을 보장하므로 여기서는 # 가 곧 원소 개수다
     const len = rawlen(value)
     if schema.exactItems and len ~= schema.exactItems then
-        return Kind.ConstraintFailure(function()
-            return `array length must be exactly {schema.exactItems}, but got {len}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`array length must be exactly {schema.exactItems}, but got {len}`)
+        end
     end
     if schema.maxItems and len > schema.maxItems then
-        return Kind.ConstraintFailure(function()
-            return `array too long. maximum allowed length is {schema.maxItems}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`array too long. maximum allowed length is {schema.maxItems}`)
+        end
     end
     if schema.minItems and len < schema.minItems then
-        return Kind.ConstraintFailure(function()
-            return `array too short. minimum allowed length is {schema.minItems}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`array too short. minimum allowed length is {schema.minItems}`)
+        end
     end
 
     for key, innerValue: any in next, value do
         const check = schema.inner:checkConstraints(innerValue)
         if check then
-            return Kind.WrapFailure(key, check, function()
-                return `array element constraint check failed at index {key}.`
-            end)
+            const failed: Kind.LazyFailure = check
+            return function()
+                return Kind.WrapFailure(key, failed(), `array element constraint check failed at index {key}.`)
+            end
         end
     end
 

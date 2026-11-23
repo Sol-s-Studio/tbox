@@ -47,37 +47,41 @@ const function formatter(_schema: TNumber): string
     return "TNumber"
 end
 
-const function runtimeTypeChecker(schema: TNumber, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TNumber, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "number" then
-        return Kind.TypeFailure(function()
-            return `number expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`number expected, but got {ty}`)
+        end
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TNumber, value: number): Kind.Failure?
+const function runtimeConstraintChecker(schema: TNumber, value: number): Kind.LazyFailure?
     if schema.notInf and math.isinf(value) then
-        return Kind.ConstraintFailure("inf is not allowed")
+        return function()
+            return Kind.ConstraintFailure("inf is not allowed")
+        end
     end
 
     -- NaN 과의 비교는 항상 거짓이라 아래 min/max 검사를 그대로 통과해버린다. 범위를 지정했다면 NaN 은 그
     -- 범위 안에 있다고 할 수 없으므로, notNan 을 따로 주지 않아도 거부한다.
     if (schema.notNan or schema.max ~= nil or schema.min ~= nil) and math.isnan(value) then
-        return Kind.ConstraintFailure("nan is not allowed")
+        return function()
+            return Kind.ConstraintFailure("nan is not allowed")
+        end
     end
 
     if schema.max and value > schema.max then
-        return Kind.ConstraintFailure(function()
-            return `number too big. maximum allowed value is {schema.max}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`number too big. maximum allowed value is {schema.max}`)
+        end
     end
 
     if schema.min and value < schema.min then
-        return Kind.ConstraintFailure(function()
-            return `number too small. minimum allowed value is {schema.min}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`number too small. minimum allowed value is {schema.min}`)
+        end
     end
 
     const encoding = schema.encoding
@@ -85,14 +89,18 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): Kind.Fa
         const range = integerEncodingRanges[encoding]
         if range then
             if not (value % 1 == 0 and value >= range[1] and value <= range[2]) then
-                return Kind.ConstraintFailure(function()
-                    return `number does not fit {encoding}. expected an integer between {range[1]} and {range[2]}, but got {value}`
-                end)
+                return function()
+                    return Kind.ConstraintFailure(
+                        `number does not fit {encoding}. expected an integer between {range[1]} and {range[2]}, but got {value}`
+                    )
+                end
             end
         elseif encoding == "f32le" and math.isfinite(value) and math.abs(value) > FLOAT32_MAX then
-            return Kind.ConstraintFailure(function()
-                return `number does not fit f32le. maximum allowed magnitude is {FLOAT32_MAX}, but got {value}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(
+                    `number does not fit f32le. maximum allowed magnitude is {FLOAT32_MAX}, but got {value}`
+                )
+            end
         end
     end
 
@@ -115,9 +123,11 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): Kind.Fa
             isMultiple = math.abs(quotient - math.round(quotient)) <= tolerance
         end
         if not isMultiple then
-            return Kind.ConstraintFailure(function()
-                return `value must be multiple of {multipleOf} with offset {offset}, but got {value}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(
+                    `value must be multiple of {multipleOf} with offset {offset}, but got {value}`
+                )
+            end
         end
     end
 

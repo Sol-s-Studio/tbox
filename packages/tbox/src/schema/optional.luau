@@ -22,7 +22,7 @@ const function isNilable(_schema: TOptional<any>): boolean
     return true
 end
 
-const function runtimeTypeChecker(schema: TOptional<any>, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TOptional<any>, value: any): Kind.LazyFailure?
     if value == nil then
         return nil
     end
@@ -32,11 +32,15 @@ const function runtimeTypeChecker(schema: TOptional<any>, value: any): Kind.Fail
         return nil
     end
 
-    -- 자리가 없는 감싸기라 key 는 nil 이다 (경로에 단계를 더하지 않는다)
-    return Kind.WrapFailure(nil, innerCheck, "optional value is not nil, but its inner type check failed.")
+    -- 자리가 없는 감싸기라 key 는 nil 이다 (경로에 단계를 더하지 않는다).
+    -- 클로저 안에서는 위 if 의 좁히기가 풀리므로 타입을 적은 지역으로 받는다 (luau-kb unions-singletons)
+    const failed: Kind.LazyFailure = innerCheck
+    return function()
+        return Kind.WrapFailure(nil, failed(), "optional value is not nil, but its inner type check failed.")
+    end
 end
 
-const function runtimeConstraintChecker(schema: TOptional<any>, value: any): Kind.Failure?
+const function runtimeConstraintChecker(schema: TOptional<any>, value: any): Kind.LazyFailure?
     if value == nil then
         return nil
     end

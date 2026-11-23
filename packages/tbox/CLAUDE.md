@@ -99,8 +99,8 @@ src/
 
 | 메서드 | 필수 | 역할 |
 | --- | --- | --- |
-| `checkType(self, value)` | O | 런타임 타입이 맞는가. 실패 시 **실패 객체**(`Failure`, phase `"type"`)를 반환, 성공 시 `nil` |
-| `checkConstraints(self, value)` | X | min/max/length 등 제약. **타입 검사를 이미 통과했다고 가정**. 실패 시 phase `"constraint"` 의 `Failure` |
+| `checkType(self, value)` | O | 런타임 타입이 맞는가. 실패 시 **실패 객체를 만드는 함수**(`LazyFailure`, 만든 객체의 phase 는 `"type"`)를 반환, 성공 시 `nil` |
+| `checkConstraints(self, value)` | X | min/max/length 등 제약. **타입 검사를 이미 통과했다고 가정**. 실패 시 phase `"constraint"` 의 객체를 만드는 함수 |
 | `luau(self)` | O | 실제 Luau 타입 소스 문자열 (`"number"`, `"{ a: string }"`) |
 | `format(self)` | O | 디버깅용 표현 (`"TNumber"`, `"TArray<TString>"`). `__tostring` 으로도 쓰인다 |
 | `isNilable(self)` | X | nil 을 허용하는가. `TObject` 가 필수 필드 여부를 판단할 때 사용 |
@@ -121,9 +121,10 @@ src/
 - **모르는 옵션은 `New` 가 거부합니다** (`unknown option 'isFinite' for Number`). `Kind.Kind` 의 세 번째 인자가 그 종류의
   팩토리가 받는 옵션 이름 전부입니다 — 옵션을 추가하면 이 목록에도 넣어야 합니다 (빠뜨리면 그 옵션을 쓰는 테스트가 바로 실패).
   정적 타입은 옵션 테이블의 모르는 키를 잡지 못합니다 (new solver 가 테이블 리터럴의 남는 키를 검사하지 않음 — 옵션 타입을 어떻게 만들든 같음). 그래서 런타임 거부가 유일한 방어입니다.
-- 사용자용 `Type.Kind` 는 `Kind.UserKind` 입니다. 내장 tag 를 거부하고, 메서드의 반환값이 규약(`checkType` 은 nil 또는 `Failure`,
+- 사용자용 `Type.Kind` 는 `Kind.UserKind` 입니다. 내장 tag 를 거부하고, 메서드의 반환값이 규약(`checkType` 은 nil 또는 함수,
   `luau`/`format` 은 문자열 등)과 다르면 그 자리에서 에러를 냅니다 — `checkType` 이 `false` 를 돌려주면 모든 값이 조용히
-  통과하기 때문입니다. 내장 종류에는 이 확인을 씌우지 않습니다 (검사마다 함수 호출이 하나 더 생김).
+  통과하기 때문입니다. 그 함수가 실제로 맞는 phase 의 실패 객체를 만드는지는 함수를 부를 때 확인합니다 (사용자 종류만 실패
+  단계당 래퍼 클로저 하나가 더 생김). 내장 종류에는 이 확인을 씌우지 않습니다 (검사마다 함수 호출이 하나 더 생김).
 - `children()` 은 "검사할 때 내려가는 안쪽 스키마"입니다. Merge 는 구성 요소 Object 들이 아니라 합쳐진 필드의 스키마를
   돌려줍니다 (구성 요소는 `schema.components`). Object 는 `children()` 이 비어 있지 않은 필드를 컨테이너로 보고 나중에 검사합니다.
 
@@ -141,22 +142,32 @@ Luau 타입과 어긋난 동작이 생기기 때문입니다. 그래서 제약 �
 
 ### 검사 실패 (Failure)
 
-실패는 문자열이 아니라 **얼린 실패 객체**(`Kind.Failure`)입니다. 설계와 결정 경위는 `docs/error-path-design.md` 의
-"결정과 구현 사양" 절에 있습니다.
+검사 메서드는 실패하면 **실패 객체를 만드는 함수**(`Kind.LazyFailure = () -> Failure`)를, 성공하면 nil 을 돌려줍니다. 실패 객체
+(`Kind.Failure`)는 얼린 트리이고 사용자가 그 함수를 부를 때 비로소 만들어집니다. 설계와 결정 경위는 `docs/error-path-design.md` 의
+"v2" 절에 있습니다.
 
-- 잎은 `Kind.TypeFailure(describe)` (checkType 안) / `Kind.ConstraintFailure(describe)` (checkConstraints 안) 로 만듭니다.
-  phase 가 생성자 이름으로 정해지므로 **어느 메서드 안에 있느냐에 맞춰 고르세요** (헬퍼 함수 안이면 그 헬퍼를 부르는 메서드 기준,
-  `udim2.luau` 의 `checkAxis` 는 제약).
-- 컨테이너는 안쪽 실패를 `Kind.WrapFailure(key, cause, describe, target?)` 로 감쌉니다. `describe` 는 **머리말 한 줄만**
-  (`object property 'a' type check failed.`) 만들고, 안쪽 메시지는 `message()` 가 `Kind.indent` 로 붙입니다. phase 는 cause 의 것.
-  Optional 처럼 자리가 없으면 key 는 nil, Map 은 `target` 으로 키/값을 구분하고 문자열·숫자가 아닌 키는 `tostring` 합니다.
-- Union 의 타입 실패는 내부 전용 `Kind.UnionFailure(branches, describe)` 입니다 (`path()` 가 여기서 멈춤). 제약 실패는 감싸지 않고
-  고른 분기의 실패를 그대로 돌려줍니다.
-- `describe` 는 문자열 또는 문자열을 돌려주는 함수입니다. **값을 끼워 넣는 메시지는 함수로** 넘겨 `message()` 를 부를 때만 만듭니다.
-  `TUnion` 처럼 실패가 정상 흐름인 곳에서 문자열 포매팅 비용을 내지 않기 위함입니다. 고정 문자열은 그대로 넘깁니다.
-  함수는 나중에 불리므로, 바뀔 수 있는 값(테이블의 내용, Instance 의 `Name`)은 실패를 만들 때 지역 변수로 뽑아 두고 그것을 씁니다.
-  Roblox 데이터타입(Vector3 등)과 원시값은 바뀌지 않으니 그대로 읽어도 됩니다.
+- 검사는 실패하는 단계마다 클로저 하나만 만들고 실패 객체는 만들지 않습니다. Union 이 분기를 거부하는 것은 정상 흐름이라, 거기서
+  객체를 만들면 성공하는 검사까지 비용을 냅니다 (검사 시점에 객체를 만들면 Union 경로가 2배 느려집니다. 설계 문서의 실측 참고).
+- 잎은 `function() return Kind.TypeFailure(message, key?) end` (checkType 안) / `Kind.ConstraintFailure(message, key?)`
+  (checkConstraints 안) 입니다. 생성자는 문자열만 받고 **그 함수 안에서** 부릅니다. phase 가 생성자 이름으로 정해지므로
+  **어느 메서드 안에 있느냐에 맞춰 고르세요** (헬퍼 함수 안이면 그 헬퍼를 부르는 메서드 기준, `udim2.luau` 의 `checkAxis` 는 제약).
+  `key` 는 그 실패가 말하는 멤버입니다: Object 의 빠진 필드와 허용되지 않은 필드는 그 이름, Array 의 빈 자리는 그 번호, 문자열이
+  아닌 키는 경로에 넣을 수 있는 것(문자열, 숫자)만. 기본형의 잎은 nil 입니다.
+- 컨테이너는 안쪽 스키마가 돌려준 함수를 **자기 함수 안에서 불러** `Kind.WrapFailure(key, inner(), header, target?)` 로 감쌉니다.
+  `header` 는 **머리말 한 줄만** (`object property 'a' type check failed.`) 이고, 안쪽 메시지는 `message()` 가 `Kind.indent` 로
+  붙입니다. phase 는 cause 의 것. Optional 처럼 자리가 없으면 key 는 nil, Map 은 `target` 으로 키/값을 구분하고 문자열, 숫자가 아닌
+  키는 `tostring` 합니다. `mise run analyze`(luau-lsp, new solver)는 클로저 안에서 `if inner then` 의 좁히기를 풀어 `inner()` 를
+  "nil 일 수 있는 값 호출"로 거부하므로(`const` 여도), 함수를 만들기 전에 `const failed: Kind.LazyFailure = inner` 로 받아 그것을
+  부릅니다 (Object 는 `props[key]` 가 any 라서 걸리지 않을 뿐입니다).
+- Union 은 거부한 분기의 함수만 모아 두고(첫 실패 때 테이블을 만듦), 돌려준 함수를 부를 때 분기마다 객체를 만들어 내부 전용
+  `Kind.UnionFailure(branches, header)` 에 담습니다 (`path()` 가 여기서 멈춤). 제약 실패는 감싸지 않고 고른 분기의 함수를 그대로
+  돌려줍니다.
+- 함수는 나중에 불리므로, 바뀔 수 있는 값(테이블의 내용, Instance 의 `Name`, 배열의 빈 자리 번호, 임의의 키를 `tostring` 한
+  경로 키와 표시 문자열)은 검사하는 시점에 지역 변수로 뽑아 두고 그것을 씁니다. Roblox 데이터타입(Vector3 등)과 원시값은 바뀌지
+  않으니 그대로 읽어도 됩니다.
 - 검사한 값은 실패의 어떤 필드에도 넣지 않습니다. 여러 실패를 모으지 않고 처음 찾은 하나만 돌려줍니다.
+- 사용자 종류(`Type.Kind`)도 같은 규약입니다. 래퍼가 반환값이 함수인지는 바로, 만든 객체가 실패이고 phase 가 맞는지는 함수를
+  부를 때 확인합니다.
 - 각 스키마 테스트의 기대 문자열이 `message()` 의 렌더링(머리말 줄 + 들여쓴 안쪽 메시지)을 고정합니다.
 - `util.luau` 가 `kind.luau` 를 require 하므로 들여쓰기 함수는 `Kind.indent` 에 있고 `Util.indent` 는 그것을 가리킵니다.
 
@@ -208,22 +219,23 @@ const function formatter(_schema: TFoo): string
     return "TFoo"
 end
 
-const function runtimeTypeChecker(_schema: TFoo, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TFoo, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "Foo" then
-        -- 값을 끼워 넣는 메시지는 함수로 (message() 를 부를 때만 만든다)
-        return Kind.TypeFailure(function()
-            return `Foo expected, but got {ty}`
-        end)
+        -- 실패 객체를 만드는 함수를 돌려준다. 생성자는 그 함수 안에서 부른다 (검사 시점에는 클로저 하나만 생긴다)
+        return function()
+            return Kind.TypeFailure(`Foo expected, but got {ty}`)
+        end
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TFoo, value: Foo): Kind.Failure?
+const function runtimeConstraintChecker(schema: TFoo, value: Foo): Kind.LazyFailure?
     -- value 는 이미 타입 검사를 통과했다고 가정한다
     if schema.someOption and value.Size > schema.someOption then
-        -- 고정 문자열은 그대로 넘긴다
-        return Kind.ConstraintFailure("foo too big")
+        return function()
+            return Kind.ConstraintFailure("foo too big")
+        end
     end
     return nil
 end
@@ -307,7 +319,7 @@ Roblox 타입을 다룰 때 알아야 할 것:
 - `Default`, `Never`, `Intersect` 타입을 추가하지 마세요. 의도적으로 제외된 것이며 이유는 `README.md` 에 있습니다.
   객체 합성이 필요하면 `TMerge` 를 씁니다.
 - 제약 검사(`checkConstraints`) 안에서 타입 검사를 다시 하지 마세요. 호출 규약상 타입은 이미 보장됩니다.
-- 실패를 문자열이나 클로저로 반환하지 마세요. 반드시 `Kind.TypeFailure`/`Kind.ConstraintFailure`/`Kind.WrapFailure` 로 만들고,
-  값을 끼워 넣는 메시지는 `describe` 를 함수로 넘겨 `message()` 를 부를 때만 만듭니다. 컨테이너의 `describe` 에 안쪽 메시지를
-  직접 이어 붙이지 마세요 (`message()` 가 붙입니다).
+- 실패를 문자열로 반환하거나 실패 객체를 검사 시점에 만들지 마세요. 반드시 "부르면 `Kind.TypeFailure`/`Kind.ConstraintFailure`/
+  `Kind.WrapFailure` 로 객체를 만드는 함수"를 돌려줍니다. 컨테이너의 `header` 에 안쪽 메시지를 직접 이어 붙이지 마세요
+  (`message()` 가 붙입니다).
 - `.trash/` 는 gitignore 된 폐기 코드 보관소입니다. 참고만 하고 수정하지 마세요.

@@ -35,50 +35,50 @@ const function formatter(_schema: TColorSequence): string
     return "TColorSequence"
 end
 
-const function runtimeTypeChecker(_schema: TColorSequence, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TColorSequence, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "ColorSequence" then
-        return Kind.TypeFailure(function()
-            return `ColorSequence expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`ColorSequence expected, but got {ty}`)
+        end
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequence): Kind.Failure?
+const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequence): Kind.LazyFailure?
     const keypoints = value.Keypoints
     const len = #keypoints
 
     if schema.maxKeypoints and len > schema.maxKeypoints then
-        return Kind.ConstraintFailure(function()
-            return `too many keypoints. maximum allowed keypoint count is {schema.maxKeypoints}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`too many keypoints. maximum allowed keypoint count is {schema.maxKeypoints}`)
+        end
     end
 
     if schema.minKeypoints and len < schema.minKeypoints then
-        return Kind.ConstraintFailure(function()
-            return `too few keypoints. minimum allowed keypoint count is {schema.minKeypoints}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`too few keypoints. minimum allowed keypoint count is {schema.minKeypoints}`)
+        end
     end
 
     if schema.sortedKeypointsOnly then
         -- 아래 규칙들은 엔진이 생성 시점에 이미 강제하지만, 명시적으로 켜졌을 때만 다시 확인한다
         if len < 2 then
-            return Kind.ConstraintFailure(function()
-                return `color sequence must have at least 2 keypoints, but got {len}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`color sequence must have at least 2 keypoints, but got {len}`)
+            end
         end
 
         if keypoints[1].Time ~= 0 then
-            return Kind.ConstraintFailure(function()
-                return `first keypoint time must be 0, but got {keypoints[1].Time}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`first keypoint time must be 0, but got {keypoints[1].Time}`)
+            end
         end
 
         if keypoints[len].Time ~= 1 then
-            return Kind.ConstraintFailure(function()
-                return `last keypoint time must be 1, but got {keypoints[len].Time}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`last keypoint time must be 1, but got {keypoints[len].Time}`)
+            end
         end
 
         for index = 2, len do
@@ -86,14 +86,16 @@ const function runtimeConstraintChecker(schema: TColorSequence, value: ColorSequ
             -- 순서에도 놓일 수 없으므로 따로 거부한다 (첫 키포인트는 위의 "time must be 0" 검사에서 걸린다)
             const time = keypoints[index].Time
             if time ~= time then
-                return Kind.ConstraintFailure(function()
-                    return `keypoint {index} time must not be nan`
-                end)
+                return function()
+                    return Kind.ConstraintFailure(`keypoint {index} time must not be nan`)
+                end
             end
             if time < keypoints[index - 1].Time then
-                return Kind.ConstraintFailure(function()
-                    return `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1} ({time} < {keypoints[index - 1].Time})`
-                end)
+                return function()
+                    return Kind.ConstraintFailure(
+                        `keypoint times must be in non-decreasing order, but keypoint {index} has a smaller time than keypoint {index - 1} ({time} < {keypoints[index - 1].Time})`
+                    )
+                end
             end
         end
     end

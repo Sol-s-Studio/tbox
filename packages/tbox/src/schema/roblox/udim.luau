@@ -32,69 +32,73 @@ const function formatter(_schema: TUDim): string
     return "TUDim"
 end
 
-const function runtimeTypeChecker(_schema: TUDim, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TUDim, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "UDim" then
-        return Kind.TypeFailure(function()
-            return `UDim expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`UDim expected, but got {ty}`)
+        end
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TUDim, value: UDim): Kind.Failure?
+const function runtimeConstraintChecker(schema: TUDim, value: UDim): Kind.LazyFailure?
     -- scaleOnly / offsetOnly 는 생성자가 강제하지 않는 조합 제약이라 여기서 검사한다
     if schema.scaleOnly and value.Offset ~= 0 then
-        return Kind.ConstraintFailure(function()
-            return `offset must be zero when scaleOnly is set, but got {value.Offset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`offset must be zero when scaleOnly is set, but got {value.Offset}`)
+        end
     end
 
     if schema.offsetOnly and value.Scale ~= 0 then
-        return Kind.ConstraintFailure(function()
-            return `scale must be zero when offsetOnly is set, but got {value.Scale}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`scale must be zero when offsetOnly is set, but got {value.Scale}`)
+        end
     end
 
     if schema.integerOffsetOnly and value.Offset % 1 ~= 0 then
-        return Kind.ConstraintFailure(function()
-            return `offset must be an integer, but got {value.Offset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`offset must be an integer, but got {value.Offset}`)
+        end
     end
 
     -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 경계를 지정했다면 NaN 은 그 범위
     -- 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). 위의 scaleOnly / offsetOnly /
     -- integerOffsetOnly 는 NaN 이면 이미 실패하므로(NaN ~= 0) 그 메시지를 바꾸지 않도록 그 뒤에 둔다.
     if (schema.minScale or schema.maxScale) and value.Scale ~= value.Scale then
-        return Kind.ConstraintFailure("scale must not be nan")
+        return function()
+            return Kind.ConstraintFailure("scale must not be nan")
+        end
     end
 
     if (schema.minOffset or schema.maxOffset) and value.Offset ~= value.Offset then
-        return Kind.ConstraintFailure("offset must not be nan")
+        return function()
+            return Kind.ConstraintFailure("offset must not be nan")
+        end
     end
 
     if schema.maxScale and value.Scale > Util.toFloat32(schema.maxScale) then
-        return Kind.ConstraintFailure(function()
-            return `scale too big. maximum allowed scale is {schema.maxScale}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`scale too big. maximum allowed scale is {schema.maxScale}`)
+        end
     end
 
     if schema.minScale and value.Scale < Util.toFloat32(schema.minScale) then
-        return Kind.ConstraintFailure(function()
-            return `scale too small. minimum allowed scale is {schema.minScale}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`scale too small. minimum allowed scale is {schema.minScale}`)
+        end
     end
 
     if schema.maxOffset and value.Offset > schema.maxOffset then
-        return Kind.ConstraintFailure(function()
-            return `offset too big. maximum allowed offset is {schema.maxOffset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`offset too big. maximum allowed offset is {schema.maxOffset}`)
+        end
     end
 
     if schema.minOffset and value.Offset < schema.minOffset then
-        return Kind.ConstraintFailure(function()
-            return `offset too small. minimum allowed offset is {schema.minOffset}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`offset too small. minimum allowed offset is {schema.minOffset}`)
+        end
     end
 
     return nil

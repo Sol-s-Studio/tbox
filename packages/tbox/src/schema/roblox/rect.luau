@@ -34,98 +34,112 @@ const function formatter(_schema: TRect): string
     return "TRect"
 end
 
-const function runtimeTypeChecker(_schema: TRect, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TRect, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "Rect" then
-        return Kind.TypeFailure(function()
-            return `Rect expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`Rect expected, but got {ty}`)
+        end
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TRect, value: Rect): Kind.Failure?
+const function runtimeConstraintChecker(schema: TRect, value: Rect): Kind.LazyFailure?
     -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 어떤 필드를 비교하는 옵션을 지정했다면
     -- 그 필드의 NaN 은 범위 안에 있다고 할 수 없으므로 notNan 없이도 거부한다 (number.luau 와 같은 정책).
     -- normalizedOnly 는 Min 과 Max 를 서로 비교하므로 양쪽 모서리를 모두 본다.
     if schema.min or schema.normalizedOnly then
         if value.Min.X ~= value.Min.X then
-            return Kind.ConstraintFailure("min.x must not be nan")
+            return function()
+                return Kind.ConstraintFailure("min.x must not be nan")
+            end
         elseif value.Min.Y ~= value.Min.Y then
-            return Kind.ConstraintFailure("min.y must not be nan")
+            return function()
+                return Kind.ConstraintFailure("min.y must not be nan")
+            end
         end
     end
     if schema.max or schema.normalizedOnly then
         if value.Max.X ~= value.Max.X then
-            return Kind.ConstraintFailure("max.x must not be nan")
+            return function()
+                return Kind.ConstraintFailure("max.x must not be nan")
+            end
         elseif value.Max.Y ~= value.Max.Y then
-            return Kind.ConstraintFailure("max.y must not be nan")
+            return function()
+                return Kind.ConstraintFailure("max.y must not be nan")
+            end
         end
     end
     -- Width/Height 는 Max - Min 이라 모서리의 NaN 은 물론 inf - inf 로도 NaN 이 될 수 있으므로 값 자체를 본다
     if (schema.minWidth or schema.maxWidth) and value.Width ~= value.Width then
-        return Kind.ConstraintFailure("width must not be nan")
+        return function()
+            return Kind.ConstraintFailure("width must not be nan")
+        end
     end
     if (schema.minHeight or schema.maxHeight) and value.Height ~= value.Height then
-        return Kind.ConstraintFailure("height must not be nan")
+        return function()
+            return Kind.ConstraintFailure("height must not be nan")
+        end
     end
 
     -- 실제 Rect.new 는 모서리를 정렬해 Min <= Max 로 저장하므로(RobloxApi.md 4절) 이 검사는 손으로 만든 값이나
     -- 다른 출처(역직렬화 등)의 값을 위한 것이다. NaN 모서리는 위의 NaN 검사에서 먼저 걸린다
     if schema.normalizedOnly then
         if value.Min.X > value.Max.X or value.Min.Y > value.Max.Y then
-            return Kind.ConstraintFailure("rect must be normalized, expected Min.X <= Max.X and Min.Y <= Max.Y")
+            return function()
+                return Kind.ConstraintFailure("rect must be normalized, expected Min.X <= Max.X and Min.Y <= Max.Y")
+            end
         end
     end
 
     const max = schema.max
     if max then
         if value.Max.X > max.X then
-            return Kind.ConstraintFailure(function()
-                return `max.x too big. maximum allowed max.x value is {max.X}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`max.x too big. maximum allowed max.x value is {max.X}`)
+            end
         elseif value.Max.Y > max.Y then
-            return Kind.ConstraintFailure(function()
-                return `max.y too big. maximum allowed max.y value is {max.Y}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`max.y too big. maximum allowed max.y value is {max.Y}`)
+            end
         end
     end
 
     const min = schema.min
     if min then
         if value.Min.X < min.X then
-            return Kind.ConstraintFailure(function()
-                return `min.x too small. minimum allowed min.x value is {min.X}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`min.x too small. minimum allowed min.x value is {min.X}`)
+            end
         elseif value.Min.Y < min.Y then
-            return Kind.ConstraintFailure(function()
-                return `min.y too small. minimum allowed min.y value is {min.Y}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`min.y too small. minimum allowed min.y value is {min.Y}`)
+            end
         end
     end
 
     if schema.maxWidth and value.Width > Util.toFloat32(schema.maxWidth) then
-        return Kind.ConstraintFailure(function()
-            return `width too big. maximum allowed width is {schema.maxWidth}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`width too big. maximum allowed width is {schema.maxWidth}`)
+        end
     end
 
     if schema.minWidth and value.Width < Util.toFloat32(schema.minWidth) then
-        return Kind.ConstraintFailure(function()
-            return `width too small. minimum allowed width is {schema.minWidth}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`width too small. minimum allowed width is {schema.minWidth}`)
+        end
     end
 
     if schema.maxHeight and value.Height > Util.toFloat32(schema.maxHeight) then
-        return Kind.ConstraintFailure(function()
-            return `height too big. maximum allowed height is {schema.maxHeight}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`height too big. maximum allowed height is {schema.maxHeight}`)
+        end
     end
 
     if schema.minHeight and value.Height < Util.toFloat32(schema.minHeight) then
-        return Kind.ConstraintFailure(function()
-            return `height too small. minimum allowed height is {schema.minHeight}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`height too small. minimum allowed height is {schema.minHeight}`)
+        end
     end
 
     return nil

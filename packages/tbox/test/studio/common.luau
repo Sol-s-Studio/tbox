@@ -9,10 +9,13 @@ const Common = {}
 -- 실제 값은 반드시 schema:checkType 을 먼저 통과해야 한다. mock 테이블로는 typeof 분기를
 -- 태울 수 없었다는 것이 이 스위트를 따로 둔 이유이므로, 제약 검사만 따로 부르지 않고 항상 이 경로를 거친다.
 -- 타입 검사를 통과하면 schema:checkConstraints 의 결과를 돌려주어 expectOk/expectFail 로 이어 쓴다.
-function Common.check(schema: any, value: any): Type.Failure?
+function Common.check(schema: any, value: any): Type.LazyFailure?
     const typeCheck = schema:checkType(value)
     if typeCheck then
-        error(`expected the type check to pass before the constraint check, but it failed with: {typeCheck()}`, 2)
+        error(
+            `expected the type check to pass before the constraint check, but it failed with: {typeCheck():message()}`,
+            2
+        )
     end
     return schema:checkConstraints(value)
 end

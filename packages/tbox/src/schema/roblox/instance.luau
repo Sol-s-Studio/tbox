@@ -27,12 +27,12 @@ const function formatter(schema: TInstance<any>): string
     return `TInstance<{schema.className}>`
 end
 
-const function runtimeTypeChecker(schema: TInstance<any>, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TInstance<any>, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "Instance" then
-        return Kind.TypeFailure(function()
-            return `Instance expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`Instance expected, but got {ty}`)
+        end
     end
 
     -- 클래스 판별은 유니온 분기 선택에도 쓰이므로 타입 검사 단계에 둔다.
@@ -40,47 +40,49 @@ const function runtimeTypeChecker(schema: TInstance<any>, value: any): Kind.Fail
     -- (임의의 사용자 정의 프로퍼티는 존재하지 않으면 인덱싱 자체가 에러를 던지므로 접근하지 않는다.)
     if schema.exactClassOnly then
         if value.ClassName ~= schema.className then
-            return Kind.TypeFailure(function()
-                return `Instance of class '{schema.className}' expected, but got '{value.ClassName}'`
-            end)
+            return function()
+                return Kind.TypeFailure(`Instance of class '{schema.className}' expected, but got '{value.ClassName}'`)
+            end
         end
     else
         if not value:IsA(schema.className) then
-            return Kind.TypeFailure(function()
-                return `Instance of class '{schema.className}' (or subclass) expected, but got '{value.ClassName}'`
-            end)
+            return function()
+                return Kind.TypeFailure(
+                    `Instance of class '{schema.className}' (or subclass) expected, but got '{value.ClassName}'`
+                )
+            end
         end
     end
 
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TInstance<any>, value: any): Kind.Failure?
+const function runtimeConstraintChecker(schema: TInstance<any>, value: any): Kind.LazyFailure?
     -- value 는 이미 타입 검사를 통과했다고 가정한다
     const namePattern = schema.namePattern
     if namePattern then
         -- 팩토리의 빈 문자열 확인을 빠져나간 잘못된 패턴("a[b" 등)이 실제 이름에서 터질 수 있으므로 pcall 로 감싼다
         const ok, matched = pcall(string.match, value.Name, namePattern)
         if not ok then
-            return Kind.ConstraintFailure(function()
-                return `namePattern is not a valid lua pattern: {matched}`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`namePattern is not a valid lua pattern: {matched}`)
+            end
         end
         if not matched then
             -- Name 은 바뀔 수 있으므로 검사한 시점의 이름을 담는다 (message() 는 나중에 불릴 수 있다)
             const name = value.Name
-            return Kind.ConstraintFailure(function()
-                return `instance name '{name}' does not match pattern '{namePattern}'`
-            end)
+            return function()
+                return Kind.ConstraintFailure(`instance name '{name}' does not match pattern '{namePattern}'`)
+            end
         end
     end
 
     if schema.requiredChildren then
         for _, name in schema.requiredChildren do
             if not value:FindFirstChild(name) then
-                return Kind.ConstraintFailure(function()
-                    return `instance is missing required child '{name}'`
-                end)
+                return function()
+                    return Kind.ConstraintFailure(`instance is missing required child '{name}'`)
+                end
             end
         end
     end

@@ -34,12 +34,12 @@ const function pathKey(key: any): string | number
     return tostring(key)
 end
 
-const function runtimeTypeChecker(schema: TMap<any, any>, value: any): Kind.Failure?
+const function runtimeTypeChecker(schema: TMap<any, any>, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "table" then
-        return Kind.TypeFailure(function()
-            return `table expected for {formatter(schema)}, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`table expected for {formatter(schema)}, but got {ty}`)
+        end
     end
 
     -- 입력의 메타테이블(__iter/__index)은 무시하고 실제 필드만 본다. 일반화 반복은 __iter 를 따르므로, 메타테이블이
@@ -47,51 +47,65 @@ const function runtimeTypeChecker(schema: TMap<any, any>, value: any): Kind.Fail
     for key: any, innerValue: any in next, value do
         const keyCheck = schema.key:checkType(key)
         if keyCheck then
-            return Kind.WrapFailure(pathKey(key), keyCheck, function()
-                return `map key {Util.describeKey(key)} type check failed.`
-            end, "key")
+            -- 클로저 안에서는 if 의 좁히기가 풀리므로 타입을 적은 지역으로 받는다 (luau-kb unions-singletons).
+            -- 키의 tostring 은 Instance 의 Name 처럼 바뀌는 값을 읽을 수 있으므로 경로 키와 표시 문자열은 검사 시점에 만든다
+            const failed: Kind.LazyFailure = keyCheck
+            const at = pathKey(key)
+            const shown = Util.describeKey(key)
+            return function()
+                return Kind.WrapFailure(at, failed(), `map key {shown} type check failed.`, "key")
+            end
         end
 
         const valueCheck = schema.value:checkType(innerValue)
         if valueCheck then
-            return Kind.WrapFailure(pathKey(key), valueCheck, function()
-                return `map value type check failed at key {Util.describeKey(key)}.`
-            end, "value")
+            const failed: Kind.LazyFailure = valueCheck
+            const at = pathKey(key)
+            const shown = Util.describeKey(key)
+            return function()
+                return Kind.WrapFailure(at, failed(), `map value type check failed at key {shown}.`, "value")
+            end
         end
     end
 
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: any }): Kind.Failure?
+const function runtimeConstraintChecker(schema: TMap<any, any>, value: { [any]: any }): Kind.LazyFailure?
     local len = 0
     for key: any, innerValue: any in next, value do
         const keyCheck = schema.key:checkConstraints(key)
         if keyCheck then
-            return Kind.WrapFailure(pathKey(key), keyCheck, function()
-                return `map key {Util.describeKey(key)} constraint check failed.`
-            end, "key")
+            const failed: Kind.LazyFailure = keyCheck
+            const at = pathKey(key)
+            const shown = Util.describeKey(key)
+            return function()
+                return Kind.WrapFailure(at, failed(), `map key {shown} constraint check failed.`, "key")
+            end
         end
 
         const valueCheck = schema.value:checkConstraints(innerValue)
         if valueCheck then
-            return Kind.WrapFailure(pathKey(key), valueCheck, function()
-                return `map value constraint check failed at key {Util.describeKey(key)}.`
-            end, "value")
+            const failed: Kind.LazyFailure = valueCheck
+            const at = pathKey(key)
+            const shown = Util.describeKey(key)
+            return function()
+                return Kind.WrapFailure(at, failed(), `map value constraint check failed at key {shown}.`, "value")
+            end
         end
 
         len += 1
     end
 
     if schema.maxItems and len > schema.maxItems then
-        return Kind.ConstraintFailure(function()
-            return `map has too many items. maximum allowed count is {schema.maxItems}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`map has too many items. maximum allowed count is {schema.maxItems}`)
+        end
     end
     if schema.minItems and len < schema.minItems then
-        return Kind.ConstraintFailure(function()
-            return `map has too few items. minimum allowed count is {schema.minItems}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`map has too few items. minimum allowed count is {schema.minItems}`)
+        end
     end
 
     return nil

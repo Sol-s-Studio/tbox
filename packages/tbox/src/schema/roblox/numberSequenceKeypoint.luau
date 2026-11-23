@@ -32,74 +32,83 @@ const function formatter(_schema: TNumberSequenceKeypoint): string
     return "TNumberSequenceKeypoint"
 end
 
-const function runtimeTypeChecker(_schema: TNumberSequenceKeypoint, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TNumberSequenceKeypoint, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "NumberSequenceKeypoint" then
-        return Kind.TypeFailure(function()
-            return `NumberSequenceKeypoint expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`NumberSequenceKeypoint expected, but got {ty}`)
+        end
     end
     return nil
 end
 
-const function runtimeConstraintChecker(schema: TNumberSequenceKeypoint, value: NumberSequenceKeypoint): Kind.Failure?
+const function runtimeConstraintChecker(
+    schema: TNumberSequenceKeypoint,
+    value: NumberSequenceKeypoint
+): Kind.LazyFailure?
     -- NaN 과의 비교는 항상 거짓이라 아래 경계 검사를 그대로 통과해버린다. 그 필드에 경계를 지정했다면 NaN 은
     -- 범위 안이라고 할 수 없으므로 거부한다 (number.luau 와 같은 정책). zeroEnvelopeOnly 는 NaN ~= 0 이라
     -- 이미 NaN 을 거부하므로 조건에 넣지 않는다.
     if (schema.minTime or schema.maxTime) and value.Time ~= value.Time then
-        return Kind.ConstraintFailure("time must not be nan")
+        return function()
+            return Kind.ConstraintFailure("time must not be nan")
+        end
     end
 
     if (schema.minValue or schema.maxValue) and value.Value ~= value.Value then
-        return Kind.ConstraintFailure("value must not be nan")
+        return function()
+            return Kind.ConstraintFailure("value must not be nan")
+        end
     end
 
     if (schema.minEnvelope or schema.maxEnvelope) and value.Envelope ~= value.Envelope then
-        return Kind.ConstraintFailure("envelope must not be nan")
+        return function()
+            return Kind.ConstraintFailure("envelope must not be nan")
+        end
     end
 
     if schema.maxTime and value.Time > Util.toFloat32(schema.maxTime) then
-        return Kind.ConstraintFailure(function()
-            return `time too big. maximum allowed time is {schema.maxTime}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`time too big. maximum allowed time is {schema.maxTime}`)
+        end
     end
 
     if schema.minTime and value.Time < Util.toFloat32(schema.minTime) then
-        return Kind.ConstraintFailure(function()
-            return `time too small. minimum allowed time is {schema.minTime}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`time too small. minimum allowed time is {schema.minTime}`)
+        end
     end
 
     if schema.maxValue and value.Value > Util.toFloat32(schema.maxValue) then
-        return Kind.ConstraintFailure(function()
-            return `value too big. maximum allowed value is {schema.maxValue}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`value too big. maximum allowed value is {schema.maxValue}`)
+        end
     end
 
     if schema.minValue and value.Value < Util.toFloat32(schema.minValue) then
-        return Kind.ConstraintFailure(function()
-            return `value too small. minimum allowed value is {schema.minValue}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`value too small. minimum allowed value is {schema.minValue}`)
+        end
     end
 
     if schema.maxEnvelope and value.Envelope > Util.toFloat32(schema.maxEnvelope) then
-        return Kind.ConstraintFailure(function()
-            return `envelope too big. maximum allowed envelope is {schema.maxEnvelope}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`envelope too big. maximum allowed envelope is {schema.maxEnvelope}`)
+        end
     end
 
     -- 단독으로 만든 키포인트는 음수 봉투도 그대로 저장하지만 NumberSequence.new 는 이를 거부한다 (RobloxApi.md 4절).
     -- 시퀀스에 넣을 키포인트를 받는다면 minEnvelope = 0 으로 미리 걸러낼 수 있다
     if schema.minEnvelope and value.Envelope < Util.toFloat32(schema.minEnvelope) then
-        return Kind.ConstraintFailure(function()
-            return `envelope too small. minimum allowed envelope is {schema.minEnvelope}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`envelope too small. minimum allowed envelope is {schema.minEnvelope}`)
+        end
     end
 
     if schema.zeroEnvelopeOnly and value.Envelope ~= 0 then
-        return Kind.ConstraintFailure(function()
-            return `envelope must be zero, but got {value.Envelope}`
-        end)
+        return function()
+            return Kind.ConstraintFailure(`envelope must be zero, but got {value.Envelope}`)
+        end
     end
 
     return nil

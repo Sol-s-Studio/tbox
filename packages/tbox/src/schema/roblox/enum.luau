@@ -17,12 +17,12 @@ const function formatter(_schema: TEnum): string
     return "TEnum"
 end
 
-const function runtimeTypeChecker(_schema: TEnum, value: any): Kind.Failure?
+const function runtimeTypeChecker(_schema: TEnum, value: any): Kind.LazyFailure?
     const ty = typeof(value)
     if ty ~= "Enum" then
-        return Kind.TypeFailure(function()
-            return `Enum expected, but got {ty}`
-        end)
+        return function()
+            return Kind.TypeFailure(`Enum expected, but got {ty}`)
+        end
     end
     return nil
 end

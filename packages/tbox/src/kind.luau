@@ -10,11 +10,13 @@
 -- 그래서 트리의 어느 노드를 보더라도 phase 가 있다 (맨 바깥에만 두면 같은 Failure 타입이 위치에 따라 모양이 달라진다)
 export type Phase = "type" | "constraint"
 
--- 검사 실패 (docs/error-path-design.md "결정과 구현 사양"). 실패한 자리까지 내려간 경로를 단계마다 한 노드로 남긴다.
--- 메시지는 message() 를 부를 때 비로소 만든다: Union 이 분기를 시도하다 실패하는 것은 정상 흐름이라, 거기서 문자열을
--- 포매팅하면 성공하는 검사도 비용을 낸다. 검사한 값은 어떤 필드에도 넣지 않는다 (실패를 로그로 넘겨도 값이 새지 않도록)
+-- 검사 실패 (docs/error-path-design.md "v2"). 실패한 자리까지 내려간 경로를 단계마다 한 노드로 남긴다.
+-- 검사 메서드는 이 객체가 아니라 "부르면 이 객체를 만드는 함수"(LazyFailure)를 돌려준다. Union 이 분기를 시도하다
+-- 실패하는 것은 정상 흐름이라, 거기서 객체나 문자열을 만들면 성공하는 검사도 비용을 낸다.
+-- 검사한 값은 어떤 필드에도 넣지 않는다 (실패를 로그로 넘겨도 값이 새지 않도록)
 export type Failure = {
-    -- 이 단계가 내려간 자리. 잎이나 Optional 처럼 자리가 없는 감싸기는 nil
+    -- 이 실패가 가리키는 자리. 감싸기는 내려간 자리, 잎은 그 실패가 말하는 멤버(빠진 필드 이름, 배열의 빈 자리).
+    -- 자리가 없으면 nil (Optional 의 감싸기, 기본형의 잎)
     read key: (string | number)?,
     -- Map 단계에서만: 키 자체가 틀렸나, 그 키의 값이 틀렸나
     read target: ("key" | "value")?,
@@ -31,9 +33,9 @@ export type Failure = {
     leaf: (self: any) -> Failure,
 }
 
--- 실패의 설명. 잎은 전체 메시지, 감싸기와 Union 은 자기 머리말 한 줄이다. 값을 끼워 넣는 메시지는 함수로 넘겨
--- message() 를 부를 때만 만든다 (고정 문자열은 만들 비용이 없으므로 그대로 넘긴다)
-type Describe = string | () -> string
+-- 검사가 돌려주는 것. 부르면 실패 객체를 만든다 (부를 때마다 새로 만든다). 실패하는 단계마다 클로저 하나만 생기고,
+-- 컨테이너는 안쪽 스키마의 함수를 자기 함수 안에서 부르므로 사용자가 부르기 전에는 어느 단계도 객체를 만들지 않는다
+export type LazyFailure = () -> Failure
 
 -- 모든 스키마가 따르는 인터페이스.
 -- 메서드의 self 는 any 로 둔다: 자기 자신을 참조하는 메서드 시그니처는 new solver 에서 다른 불일치를 놓치게 만든다
@@ -45,12 +47,12 @@ export type Schema<T> = {
     id: string?,
     title: string?,
     description: string?,
-    -- 타입 → 제약 순서의 전체 검사. 가장 흔한 용도
-    check: (self: any, value: unknown) -> Failure?,
+    -- 타입 -> 제약 순서의 전체 검사. 가장 흔한 용도. 실패하면 실패를 만드는 함수, 성공하면 nil
+    check: (self: any, value: unknown) -> LazyFailure?,
     -- 값이 이 타입인가. Union 은 이것만으로 분기를 고른다
-    checkType: (self: any, value: unknown) -> Failure?,
+    checkType: (self: any, value: unknown) -> LazyFailure?,
     -- min/max 같은 제약. checkType 을 통과한 값에만 의미가 있다
-    checkConstraints: (self: any, value: unknown) -> Failure?,
+    checkConstraints: (self: any, value: unknown) -> LazyFailure?,
     -- check 의 불리언판
     is: (self: any, value: unknown) -> boolean,
     -- 실제 Luau 타입 소스 (`"{ a: string }"`)
@@ -71,8 +73,8 @@ export type SchemaOptions = {
 
 -- 종류를 정의할 때 넘기는 메서드. checkType/luau/format 은 필수, 나머지는 기본값이 있다
 export type KindMethods = {
-    checkType: (self: any, value: any) -> Failure?,
-    checkConstraints: ((self: any, value: any) -> Failure?)?,
+    checkType: (self: any, value: any) -> LazyFailure?,
+    checkConstraints: ((self: any, value: any) -> LazyFailure?)?,
     luau: (self: any) -> string,
     format: (self: any) -> string,
     isNilable: ((self: any) -> boolean)?,
@@ -114,20 +116,8 @@ const function isFailure(value: unknown): boolean
     return type(value) == "table" and getmetatable(value :: any) == failureMeta
 end
 
-const function describeText(describe: any): string
-    if type(describe) == "string" then
-        return describe
-    end
-    const text = (describe :: () -> any)()
-    -- 사용자 describe 가 문자열이 아닌 것을 돌려주면 아래 문자열 합치기에서 엉뚱한 에러가 나므로 여기서 알린다
-    if type(text) ~= "string" then
-        error(`failure describe must return a string, but got {typeof(text)}`, 0)
-    end
-    return text
-end
-
 function failureMethods.message(self: any): string
-    const header = describeText(self.describe)
+    const header = self.text
     const cause = self.cause
     if cause then
         return `{header}\n{indent(cause:message())}`
@@ -164,67 +154,68 @@ function failureMethods.leaf(self: any): Failure
     return node
 end
 
+-- 생성자의 인자 확인. 생성자는 실패를 만드는 함수 안에서만 불리므로 이 비용은 핫패스(검사)에 없다.
 -- error level 3 은 이 함수를 부른 생성자가 아니라 그 생성자를 부른 코드를 가리킨다
-const function checkDescribe(describe: any)
-    const ty = type(describe)
-    if ty ~= "string" and ty ~= "function" then
-        error(`failure describe must be a string or a function, but got {typeof(describe)}`, 3)
+const function checkText(text: any)
+    if type(text) ~= "string" then
+        error(`failure message must be a string, but got {typeof(text)}`, 3)
+    end
+end
+const function checkKey(key: any)
+    const keyType = type(key)
+    if key ~= nil and keyType ~= "string" and keyType ~= "number" then
+        error(`failure key must be a string, a number or nil, but got {typeof(key)}`, 3)
     end
 end
 
--- 타입 검사의 잎 실패. checkType 에서 돌려준다
-const function TypeFailure(describe: Describe): Failure
-    checkDescribe(describe)
-    return table.freeze(setmetatable({ phase = "type", describe = describe }, failureMeta)) :: any
+-- 타입 검사의 잎 실패. checkType 이 돌려주는 함수 안에서 만든다. message 가 전체 메시지다.
+-- key 는 이 실패가 말하는 멤버(Object 의 빠진 필드 이름 등)로, 있으면 path() 에 들어간다
+const function TypeFailure(message: string, key: (string | number)?): Failure
+    checkText(message)
+    checkKey(key)
+    return table.freeze(setmetatable({ phase = "type", text = message, key = key }, failureMeta)) :: any
 end
 
--- 제약 검사의 잎 실패. checkConstraints 에서 돌려준다
-const function ConstraintFailure(describe: Describe): Failure
-    checkDescribe(describe)
-    return table.freeze(setmetatable({ phase = "constraint", describe = describe }, failureMeta)) :: any
+-- 제약 검사의 잎 실패. checkConstraints 가 돌려주는 함수 안에서 만든다
+const function ConstraintFailure(message: string, key: (string | number)?): Failure
+    checkText(message)
+    checkKey(key)
+    return table.freeze(setmetatable({ phase = "constraint", text = message, key = key }, failureMeta)) :: any
 end
 
 -- 안쪽 스키마의 실패를 감싼다. key 는 경로에 들어갈 자리이고 nil 이면 경로에 남지 않는다 (Optional 처럼).
--- phase 는 cause 의 것을 물려받는다. describe 는 이 단계의 머리말 한 줄이고, message() 가 안쪽 메시지를 들여 붙인다
-const function WrapFailure(
-    key: (string | number)?,
-    cause: Failure,
-    describe: Describe,
-    target: ("key" | "value")?
-): Failure
+-- phase 는 cause 의 것을 물려받는다. header 는 이 단계의 머리말 한 줄이고, message() 가 안쪽 메시지를 들여 붙인다.
+-- cause 는 안쪽 함수를 부른 결과다 (컨테이너의 함수 안에서 `inner()` 로 만든다)
+const function WrapFailure(key: (string | number)?, cause: Failure, header: string, target: ("key" | "value")?): Failure
     if not isFailure(cause) then
         error(`wrapped failure cause must be a failure, but got {typeof(cause)}`, 2)
     end
-
-    const keyType = type(key)
-    if key ~= nil and keyType ~= "string" and keyType ~= "number" then
-        error(`failure key must be a string, a number or nil, but got {typeof(key)}`, 2)
-    end
+    checkKey(key)
     if target ~= nil and target ~= "key" and target ~= "value" then
         error(`failure target must be "key", "value" or nil, but got {tostring(target)}`, 2)
     end
-    checkDescribe(describe)
+    checkText(header)
 
     return table.freeze(setmetatable({
         key = key,
         target = target,
         cause = cause,
         phase = cause.phase,
-        describe = describe,
+        text = header,
     }, failureMeta)) :: any
 end
 
 -- Union 의 타입 실패 (내부 전용). 분기마다의 실패를 순서대로 들고, message() 가 `branch i: ...` 로 줄마다 붙인다.
 -- 제약 실패는 이것으로 감싸지 않는다: 타입 검사로 분기가 이미 정해졌으므로 그 분기의 실패를 그대로 돌려준다
-const function UnionFailure(branches: { Failure }, describe: Describe): Failure
+const function UnionFailure(branches: { Failure }, header: string): Failure
     return table.freeze(setmetatable({
         branches = table.freeze(branches),
         phase = "type",
-        describe = describe,
+        text = header,
     }, failureMeta)) :: any
 end
 
-const function noConstraint(): Failure?
+const function noConstraint(): LazyFailure?
     return nil
 end
 const function cannotBeNil(): boolean
@@ -233,7 +224,8 @@ end
 const function noChildren(): { any }
     return {}
 end
-const function check(self: any, value: unknown): Failure?
+-- 실패하는 쪽의 함수를 그대로 돌려주므로 이 단계에서 생기는 것은 없다
+const function check(self: any, value: unknown): LazyFailure?
     const typeFailure = self:checkType(value)
     if typeFailure then
         return typeFailure
@@ -294,8 +286,9 @@ const function checkedMethod(tag: string, name: string, method: any, expected: s
     end
 end
 
--- 검사 메서드용. 예전 규약(메시지를 만드는 클로저)을 그대로 돌려주는 종류도 여기서 걸린다
--- phase 도 메서드와 맞아야 한다: checkType 이 ConstraintFailure 를 돌려주면 check() 결과의 phase 가 실제로 실패한 단계와
+-- 검사 메서드용. 반환값이 함수인지는 돌려준 자리에서 바로 보고(할당 없음), 그 함수가 실제로 실패 객체를 만드는지와
+-- phase 가 메서드와 맞는지는 사용자가 그 함수를 부를 때 본다 (그래서 사용자 종류는 실패 단계당 클로저가 하나 더 생긴다).
+-- phase 도 메서드와 맞아야 한다: checkType 이 ConstraintFailure 를 만들면 check() 결과의 phase 가 실제로 실패한 단계와
 -- 달라진다. 내장 종류는 메서드마다 맞는 생성자를 쓰지만, 사용자 종류는 그것을 강제할 곳이 여기뿐이다
 const function checkedFailureMethod(tag: string, name: string, method: any, phase: Phase): any
     return function(self: any, value: any): any
@@ -303,16 +296,27 @@ const function checkedFailureMethod(tag: string, name: string, method: any, phas
         if result == nil then
             return nil
         end
-        if not isFailure(result) then
-            error(`kind '{tag}' method '{name}' must return nil or a failure, but got {typeof(result)}`, 0)
+        if type(result) ~= "function" then
+            error(`kind '{tag}' method '{name}' must return nil or a failure function, but got {typeof(result)}`, 0)
         end
-        if result.phase ~= phase then
-            error(
-                `kind '{tag}' method '{name}' must return a {phase} failure, but got a {tostring(result.phase)} failure`,
-                0
-            )
+        -- 클로저 안에서는 위 좁히기가 풀리므로 좁혀진 지역으로 받는다 (luau-kb unions-singletons)
+        const make: () -> any = result
+        return function(): Failure
+            const failure = make()
+            if not isFailure(failure) then
+                error(
+                    `kind '{tag}' method '{name}' failure function must return a failure, but got {typeof(failure)}`,
+                    0
+                )
+            end
+            if failure.phase ~= phase then
+                error(
+                    `kind '{tag}' method '{name}' must return a {phase} failure, but got a {tostring(failure.phase)} failure`,
+                    0
+                )
+            end
+            return failure
         end
-        return result
     end
 end
 
