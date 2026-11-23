@@ -11,7 +11,7 @@ Helper.expectOk(schema:checkConstraints(5))
 Helper.expectFail(schema:checkConstraints(11), "number too big. maximum allowed value is 10")
 Helper.expectFail(schema:checkConstraints(-1), "number too small. minimum allowed value is 0")
 
--- 스키마 메서드 (docs/api-normalization.md). check 는 타입 → 제약 순서의 전체 검사다
+-- 스키마 메서드 (docs/api-normalization.md). check 는 타입 -> 제약 순서의 전체 검사다
 Helper.expectOk(schema:check(5))
 Helper.expectFail(schema:check("5"), "number expected, but got string")
 Helper.expectFail(schema:check(11), "number too big. maximum allowed value is 10")
@@ -59,7 +59,7 @@ Helper.expectOk(multipleOfOffset:checkConstraints(7))
 Helper.expectOk(multipleOfOffset:checkConstraints(-3))
 Helper.expectFail(multipleOfOffset:checkConstraints(10), "value must be multiple of 5 with offset 2, but got 10")
 
--- 2진수로 정확히 표현되지 않는 단위도 부동소수 오차 때문에 거부되지 않는다 (0.3 % 0.1 == 0.0999…)
+-- 2진수로 정확히 표현되지 않는 단위도 부동소수 오차 때문에 거부되지 않는다 (0.3 % 0.1 == 0.0999...)
 const tenth = Type.Number({ multipleOf = 0.1 })
 for _, value in { 0, 0.1, 0.3, 0.7, 1.1, -0.3, 1e6 + 0.3 } do
     Helper.expectOk(tenth:checkConstraints(value))

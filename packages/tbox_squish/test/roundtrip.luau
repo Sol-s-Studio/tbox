@@ -76,7 +76,7 @@ expectRoundTrip(Type.Array(Type.Number()), {}, "empty array")
 expectRoundTrip(Type.Array(Type.Number()), { 1, 2, 3 }, "array")
 expectRoundTrip(Type.Array(Type.Array(Type.String())), { { "a" }, {}, { "b", "c" } }, "nested array")
 
--- exactItems 배열은 길이를 쓰지 않는다 (원소 3개 × u8 1바이트)
+-- exactItems 배열은 길이를 쓰지 않는다 (원소 3개 x u8 1바이트)
 do
     const schema = Type.Array(Type.Number({ encoding = "u8" }), { exactItems = 3 })
     const result, buf = roundTrip(schema, { 1, 2, 3 })

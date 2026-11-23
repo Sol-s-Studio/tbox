@@ -15,7 +15,7 @@ Helper.expectOk(Common.check(schema, Rect.new(0, 0, 5, 5)))
 Helper.expectOk(Common.check(schema, Rect.new(Vector2.new(0, 0), Vector2.new(5, 5))))
 
 -- RobloxApi.md 는 "Rect.new 는 Min <= Max 를 강제하지 않는다" 고 적었지만, 실제 엔진은 두 생성자 모두
--- 모서리를 정규화해서 저장한다 (Studio 에서 확인: Rect.new(5, 0, 0, 5) → Min (0, 0), Max (5, 5)).
+-- 모서리를 정규화해서 저장한다 (Studio 에서 확인: Rect.new(5, 0, 0, 5) -> Min (0, 0), Max (5, 5)).
 -- 그래서 mock 의 "정규화되지 않은 Rect" 는 실제로 만들 수 없고, 같은 입력은 normalizedOnly 를 통과한다.
 const swapped = Rect.new(5, 0, 0, 5)
 Helper.expectEqual(swapped.Min, Vector2.new(0, 0))

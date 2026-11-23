@@ -54,7 +54,7 @@ Helper.expectFail(
     "envelope must be zero, but got 0.20000000298023224"
 )
 
--- 단독 키포인트는 엔진이 Time 범위도, 음수 봉투도 막지 않는다 (시퀀스에 넣을 때만 거부된다 — numberSequence.luau 참고)
+-- 단독 키포인트는 엔진이 Time 범위도, 음수 봉투도 막지 않는다 (시퀀스에 넣을 때만 거부된다 - numberSequence.luau 참고)
 Helper.expectEqual(NumberSequenceKeypoint.new(1.5, 0).Time, 1.5)
 Helper.expectEqual(NumberSequenceKeypoint.new(0, 0, -0.5).Envelope, -0.5)
 Helper.expectFail(

@@ -5,7 +5,7 @@
 -- 주의: Studio MCP 의 execute_luau 는 요청 크기 제한(약 100KB) 때문에 이 진입점 전체를 한 번에 받지 못한다.
 -- 그 경로에서는 스크립트의 cli-core / cli-roblox / studio 파트로 나눠 돌린다 (scripts/studio-bundle.luau 머리말 참고).
 --
--- 1. CLI 스위트 전체(test/run.luau)를 먼저 그대로 돌린다 — Roblox 안에서도 통과해야 한다.
+-- 1. CLI 스위트 전체(test/run.luau)를 먼저 그대로 돌린다 - Roblox 안에서도 통과해야 한다.
 -- 2. test/schema/roblox/* 가 mock 테이블로 확인한 시나리오를 실제 Roblox 값으로 다시 돌린다 (test/studio/roblox/*).
 --    mock 으로는 태울 수 없던 typeof 분기(Instance 클래스 판별, EnumItem 의 EnumType 판별 등)도 여기서 확인한다.
 -- 3. 실제 동작 때문에 드러났지만 src 수정 여부가 아직 결정되지 않은 불일치(Helper.pending)를 모아 출력한다.

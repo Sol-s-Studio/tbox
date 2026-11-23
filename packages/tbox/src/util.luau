@@ -100,7 +100,7 @@ function module.checkSchema(name: string, value: any)
     end
 end
 
--- 팩토리 옵션 검증. 모순되거나 표현할 수 없는 옵션은 검사 시점이 아니라 만드는 시점에 거부한다 — 그렇지 않으면
+-- 팩토리 옵션 검증. 모순되거나 표현할 수 없는 옵션은 검사 시점이 아니라 만드는 시점에 거부한다 - 그렇지 않으면
 -- 모든 값을 거부하거나 아무것도 막지 못하는 스키마가 조용히 만들어진다 (리뷰 A1-05). error level 3 은 이 함수를
 -- 부른 팩토리가 아니라, 그 팩토리를 부른 사용자 코드를 가리킨다.
 function module.checkCount(name: string, value: number?)

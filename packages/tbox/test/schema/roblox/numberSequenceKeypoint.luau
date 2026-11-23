@@ -45,7 +45,7 @@ Helper.expectFail(
     nonNegativeEnvelope:checkConstraints({ Time = 0, Value = 0, Envelope = -0.5 }),
     "envelope too small. minimum allowed envelope is 0"
 )
--- 다른 float32 경계처럼 옵션을 float32 로 반올림해 비교한다. 0.7 로 만든 봉투는 float32 로 0.69999998… 로 저장되어
+-- 다른 float32 경계처럼 옵션을 float32 로 반올림해 비교한다. 0.7 로 만든 봉투는 float32 로 0.69999998... 로 저장되어
 -- 0.7 보다 작지만, minEnvelope = 0.7 을 통과해야 한다
 Helper.expectTrue(Util.toFloat32(0.7) < 0.7, "toFloat32(0.7) is expected to round down")
 Helper.expectOk(

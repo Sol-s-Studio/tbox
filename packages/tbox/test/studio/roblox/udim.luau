@@ -19,7 +19,7 @@ Helper.expectFail(Common.check(offsetOnly, UDim.new(0.5, 10)), "scale must be ze
 
 -- Offset 은 32비트 정수로 저장된다 (Studio 에서 확인: UDim.new(0, 1.5).Offset == 1, UDim.new(0, 3e9).Offset 은
 -- 오버플로해 -2147483648). 그래서 mock 의 "Offset 1.5" 는 실제로 만들 수 없고, integerOffsetOnly 는
--- 실제 UDim 에 대해 항상 통과한다 (src 에서 지워도 되는 옵션인지는 결정 필요 — 보고 참고).
+-- 실제 UDim 에 대해 항상 통과한다 (src 에서 지워도 되는 옵션인지는 결정 필요 - 보고 참고).
 Helper.expectEqual(UDim.new(0, 1.5).Offset, 1)
 Helper.expectOk(Common.check(Type.UDim({ integerOffsetOnly = true }), UDim.new(0, 1.5)))
 

@@ -18,7 +18,7 @@ Helper.expectOk(Common.check(schema, Vector2.new(3, 4)))
 Helper.expectFail(Common.check(schema, Vector2.new(100, 0)), "vector too long. maximum allowed magnitude is 10")
 Helper.expectFail(Common.check(schema, Vector2.new(0.1, 0)), "vector too short. minimum allowed magnitude is 1")
 
--- 엔진은 nan 성분도 그대로 저장한다 (Studio 에서 확인) — mock 과 같은 시나리오가 실제로도 성립한다
+-- 엔진은 nan 성분도 그대로 저장한다 (Studio 에서 확인) - mock 과 같은 시나리오가 실제로도 성립한다
 const strict = Type.Vector2({ integerOnly = true, notNan = true })
 Helper.expectOk(Common.check(strict, Vector2.new(1, 4)))
 Helper.expectFail(Common.check(strict, Vector2.new(1.5, 4)), "x component must be an integer, but got 1.5")
