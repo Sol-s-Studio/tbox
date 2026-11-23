@@ -71,7 +71,8 @@ function module.toFloat32(value: number): number
 end
 
 -- 에러 메시지에 테이블 키를 보여주는 형식. 문자열은 이스케이프한 리터럴로(개행 등이 메시지 줄을 깨지 않도록),
--- 그 밖에는 값과 타입을 함께 쓴다. 키 자체가 틀린 경우에도 어떤 키인지 알 수 있어야 한다 (리뷰 A5-02).
+-- 그 밖에는 값과 타입을 함께 쓴다. 키 자체가 틀린 경우에도 어떤 키인지 알 수 있어야 한다.
+-- Ref: docs/code-review-2026-10-05.md A5-02
 function module.describeKey(key: any): string
     if typeof(key) == "string" then
         return `"{module.escapeLuauString(key)}"`
@@ -82,7 +83,7 @@ end
 -- 실패 메시지의 키 표시 중 검사 시점에 고정해야 하는 것만 미리 만든다. 테이블과 userdata 는 tostring 이 나중에 바뀔 수 있어
 -- (Instance 의 Name, __tostring) 지금 만들고, 문자열, 숫자, 불리언은 바뀌지 않으므로 nil 을 돌려주어 메시지를 만들 때
 -- describeKey 로 만든다. Union 이 Map 이나 Array 분기를 키 때문에 거부하는 정상 흐름에서 이스케이프 비용을 내지 않기 위해서다
--- (agy 5차)
+-- Ref: docs/code-review-2026-10-05.md agy 5차
 function module.describeKeyNow(key: any): string?
     const ty = type(key)
     if ty == "string" or ty == "number" or ty == "boolean" then
@@ -92,8 +93,9 @@ function module.describeKeyNow(key: any): string?
 end
 
 -- 컨테이너 팩토리가 받은 값이 스키마인지 확인한다. 스키마가 아닌 값(숫자, Type.Pack 같은 인자 묶음 등)은 만들 때는
--- 통과했다가 검사할 때 "type schema 'nil' does not exist" 나 "attempt to index number" 같은 내부 에러로 터진다
--- (agy adversary B-2, regress3 API-02). error level 3 은 팩토리를 부른 사용자 코드를 가리킨다.
+-- 통과했다가 검사할 때 "type schema 'nil' does not exist" 나 "attempt to index number" 같은 내부 에러로 터진다.
+-- error level 3 은 팩토리를 부른 사용자 코드를 가리킨다.
+-- Ref: docs/code-review-2026-10-05.md agy adversary B-2, agy regress3 API-02
 function module.checkSchema(name: string, value: any)
     if not Kind.isSchema(value) then
         error(`{name} is not a schema`, 3)
@@ -101,8 +103,9 @@ function module.checkSchema(name: string, value: any)
 end
 
 -- 팩토리 옵션 검증. 모순되거나 표현할 수 없는 옵션은 검사 시점이 아니라 만드는 시점에 거부한다 - 그렇지 않으면
--- 모든 값을 거부하거나 아무것도 막지 못하는 스키마가 조용히 만들어진다 (리뷰 A1-05). error level 3 은 이 함수를
+-- 모든 값을 거부하거나 아무것도 막지 못하는 스키마가 조용히 만들어진다. error level 3 은 이 함수를
 -- 부른 팩토리가 아니라, 그 팩토리를 부른 사용자 코드를 가리킨다.
+-- Ref: docs/code-review-2026-10-05.md A1-05
 function module.checkCount(name: string, value: number?)
     if value ~= nil and not (value >= 0 and value % 1 == 0) then
         error(`{name} must be a non-negative integer, but got {value}`, 3)

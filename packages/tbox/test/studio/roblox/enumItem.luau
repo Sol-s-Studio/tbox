@@ -20,7 +20,7 @@ Helper.expectFail(material:checkType("Plastic"), "EnumItem expected, but got str
 Helper.expectFail(material:checkType(Enum.Material), "EnumItem expected, but got Enum")
 
 -- enumType 은 Enum 이어야 한다. EnumItem 이나 전역 Enum 컨테이너(Enums)를 넘기면 만드는 시점에 거부된다
--- (예전에는 EnumItem 을 넘기면 Enum.Enum.Material.Plastic 으로 빌드됐다)
+-- (거부하지 않으면 EnumItem 이 Enum.Enum.Material.Plastic 으로 빌드된다)
 Helper.expectError(function()
     Type.EnumItem(Enum.Material.Plastic :: any)
 end, "enumType must be an Enum such as Enum.Material, but got EnumItem")

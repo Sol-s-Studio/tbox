@@ -21,7 +21,8 @@ export type function Static(target: type): type
             end
         end
     -- 스키마 타입 자체가 union 이면(예: typeof(if c then String() else Number())) 값도 그 중 하나이므로 각 멤버의
-    -- Static 을 합친다. 예전에는 첫 멤버만 돌려줘서 나머지 멤버의 값이 거부됐다 (리뷰 A1-09)
+    -- Static 을 합친다. 첫 멤버만 돌려주면 나머지 멤버의 값이 거부된다
+    -- Ref: docs/code-review-2026-10-05.md A1-09
     elseif target:is("union") then
         const results: { type } = {}
         for _, comp in target:components() do
@@ -65,7 +66,8 @@ export type function TObjectPropsFlatten(inner: type): type
     if inner:is("any") then
         return types.any
     end
-    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다)
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-05
     if inner:is("unknown") then
         return types.unknown
     end
@@ -74,7 +76,8 @@ export type function TObjectPropsFlatten(inner: type): type
     for key, value in inner:properties() do
         const prop: { read: type?, write: type? } = {}
         -- 읽기/쓰기 타입이 같으면 Static 을 한 번만 계산해 같은 타입 객체를 쓴다. 따로 계산하면 Optional 필드처럼
-        -- 새로 만든 union 이 서로 다른 객체가 되어 `read b: string?, write b: string?` 로 쪼개진다 (리뷰 A3-05)
+        -- 새로 만든 union 이 서로 다른 객체가 되어 `read b: string?, write b: string?` 로 쪼개진다
+        -- Ref: docs/code-review-2026-10-05.md A3-05
         if value.read and value.read == value.write then
             const static = Static(value.read)
             prop.read = static
@@ -90,7 +93,8 @@ export type function TObjectPropsFlatten(inner: type): type
         propList[key] = prop
     end
     -- { [string]: TSchema } 처럼 인덱서로 받은 props 는 인덱서의 값 타입에 Static 을 적용해 보존한다.
-    -- 버리면 봉인된 {} 가 되어 어떤 필드도 읽을 수 없다 (리뷰 A2-02)
+    -- 버리면 봉인된 {} 가 되어 어떤 필드도 읽을 수 없다
+    -- Ref: docs/code-review-2026-10-05.md A2-02
     const indexer = inner:indexer()
     if indexer then
         return types.newtable(propList, {
@@ -103,12 +107,13 @@ export type function TObjectPropsFlatten(inner: type): type
 end
 
 -- 여러 테이블 타입을 테이블 하나로 합칩니다 (같은 키는 뒤의 것이 이깁니다). TMerge 의 Static 이 이 덮어쓰기에 기댑니다.
--- 옵션 타입에도 쓰지만 거기서는 교집합(`A & B`)과 진단이 같습니다. `(A & B)?` 가 깨진다는 예전 이유는 재현되지 않습니다.
+-- 옵션 타입에도 쓰지만 거기서는 교집합(`A & B`)과 진단이 같습니다. `(A & B)?` 가 깨지는 경우는 재현되지 않습니다.
 export type function MergeInner(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
-    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다)
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-05
     if tupty:is("unknown") then
         return types.unknown
     end
@@ -145,7 +150,8 @@ export type function UnionInner(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
-    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다)
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-05
     if tupty:is("unknown") then
         return types.unknown
     end
@@ -167,7 +173,8 @@ export type function GetPackType(tup: type): type
     if tup:is("any") then
         return types.any
     end
-    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다)
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-05
     if tup:is("unknown") then
         return types.unknown
     end
@@ -185,7 +192,8 @@ export type function StaticPack(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
-    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다)
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-05
     if tupty:is("unknown") then
         return types.unknown
     end
@@ -203,7 +211,8 @@ export type function StaticNamePack(tupty: type): type
     if tupty:is("any") then
         return types.any
     end
-    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다, agy regress3 BUG-05)
+    -- 알 수 없는 타입은 그대로 알 수 없다 (분해하려 하면 타입 함수가 런타임 에러로 죽는다)
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-05
     if tupty:is("unknown") then
         return types.unknown
     end

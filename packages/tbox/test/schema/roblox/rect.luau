@@ -57,7 +57,7 @@ Helper.expectOk(Type.Rect({ maxWidth = 10 }):checkConstraints(mockRect(0, nan, 5
 Helper.expectOk(Type.Rect():checkConstraints(mockRect(nan, nan, nan, nan)))
 
 -- 실제 값은 float32 로 저장된다. 경계값 그 자체로 만든 값의 크기는 toFloat32(경계) 와 같으므로 통과해야 하고
--- (예전에는 64비트 경계와 비교해 반대편에 놓였다), float32 로 한 칸 바깥이면 거부해야 한다
+-- (64비트 경계와 비교하면 반대편에 놓인다), float32 로 한 칸 바깥이면 거부해야 한다
 const f = Util.toFloat32
 Helper.expectOk(Type.Rect({ maxWidth = 0.1, maxHeight = 0.1 }):checkConstraints(mockRect(0, 0, f(0.1), f(0.1))))
 Helper.expectOk(Type.Rect({ minWidth = 2.3, minHeight = 2.3 }):checkConstraints(mockRect(0, 0, f(2.3), f(2.3))))
@@ -66,7 +66,8 @@ Helper.expectFail(
     "width too big. maximum allowed width is 0.1"
 )
 
--- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+-- 모순된 경계 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-03/04
 Helper.expectError(function()
     Type.Rect({ minWidth = 5, maxWidth = 1 })
 end, "minWidth must not be greater than maxWidth, but got minWidth = 5 and maxWidth = 1")
@@ -77,7 +78,8 @@ Helper.expectError(function()
     Type.Rect({ min = { X = 0, Y = 4 } :: any, max = { X = 1, Y = 2 } :: any })
 end, "min.y must not be greater than max.y, but got min.y = 4 and max.y = 2")
 
--- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+-- 크기/길이 경계는 음수일 수 없다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
 Helper.expectError(function()
     Type.Rect({ minWidth = -1 })
 end, "minWidth must be non-negative, but got -1")

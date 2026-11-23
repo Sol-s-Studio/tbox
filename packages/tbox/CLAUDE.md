@@ -248,7 +248,9 @@ const FooKind = Kind.Kind("Foo", {
     format = formatter,
 }, { "someOption" })
 
--- 팩토리는 Kind 를 참조하므로 파일 끝에 둔다. 모순된 옵션은 여기서 거부한다 (Util.checkOrder 등)
+-- 팩토리는 Kind 를 참조하므로 파일 끝에 둔다. 모순된 옵션은 여기서 거부한다 (Util.checkOrder 등).
+-- 호버에 뜨는 사용법은 영어 `---` 로, 설계 이유는 그 위의 `--` 한국어 주석으로 (루트 CLAUDE.md 코드 스타일)
+--- Creates a Foo schema. `someOption` caps the value's Size.
 const function Foo(options: TFooOptions?): TFoo
     options = options or ({} :: TFooOptions)
     return Kind.New<<TFoo>>(FooKind, options, {

@@ -43,7 +43,8 @@ const function runtimeTypeChecker(schema: TMap<any, any>, value: any): Kind.Lazy
     end
 
     -- 입력의 메타테이블(__iter/__index)은 무시하고 실제 필드만 본다. 일반화 반복은 __iter 를 따르므로, 메타테이블이
-    -- 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다 (리뷰 A2-03).
+    -- 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다.
+    -- Ref: docs/code-review-2026-10-05.md A2-03
     for key: any, innerValue: any in next, value do
         const keyCheck = schema.key:checkType(key)
         if keyCheck then

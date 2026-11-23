@@ -33,7 +33,8 @@ Helper.expectFail(
     "datetime out of roblox supported range (-17987443200000 ~ 253402300799999 unix timestamp millis)"
 )
 
--- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+-- 모순된 경계 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-03/04
 Helper.expectError(
     function()
         Type.DateTime({ minUnixTimestampMillis = 1000, maxUnixTimestampMillis = 0 })
@@ -41,7 +42,8 @@ Helper.expectError(
     "minUnixTimestampMillis must not be greater than maxUnixTimestampMillis, but got minUnixTimestampMillis = 1000 and maxUnixTimestampMillis = 0"
 )
 
--- 경계가 있으면 NaN 은 거부하고, 없으면 통과한다 (agy regress3 RISK-02)
+-- 경계가 있으면 NaN 은 거부하고, 없으면 통과한다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-02
 Helper.expectFail(
     Type.DateTime({ maxUnixTimestampMillis = 1000 }):checkConstraints({ UnixTimestampMillis = 0 / 0 }),
     "unix timestamp millis must not be nan"

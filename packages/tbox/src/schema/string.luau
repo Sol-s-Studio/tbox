@@ -34,7 +34,8 @@ end
 const function runtimeConstraintChecker(schema: TString, value: string): Kind.LazyFailure?
     const len = #value
     -- 길이는 바이트 단위(#)다. Roblox 의 문자열 제한(DataStore, 원격 등)도 바이트 기준이라 그대로 두고, 메시지에
-    -- "characters" 라고 쓰던 것을 바로잡는다 - 한글 한 글자는 3바이트라 글자 수와 다르다 (리뷰 A1-07)
+    -- "characters" 가 아니라 "bytes" 라고 쓴다 - 한글 한 글자는 3바이트라 글자 수와 다르다
+    -- Ref: docs/code-review-2026-10-05.md A1-07
     if schema.maxBytes and len > schema.maxBytes then
         return function()
             return Kind.ConstraintFailure(`string too long. maximum allowed length is {schema.maxBytes} bytes`)

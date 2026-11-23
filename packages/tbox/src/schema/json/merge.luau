@@ -90,7 +90,8 @@ const function Merge<Pack>(tuple: Pack, options: TMergeOptions?): TMerge<Pack>
         props = props,
         components = tuple,
         -- 구성 요소 Object 들의 allowUnknownProps 는 이어받지 않고 Merge 자신의 옵션만 따른다. 합친 결과가 모르는 필드를
-        -- 허용할지는 합친 쪽에서 정해야 하기 때문이다 (리뷰 A1-14)
+        -- 허용할지는 합친 쪽에서 정해야 하기 때문이다
+        -- Ref: docs/code-review-2026-10-05.md A1-14
         allowUnknownProps = options.allowUnknownProps,
     })
 end

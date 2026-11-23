@@ -110,7 +110,8 @@ Helper.expectFail(
     "keypoint 2 time must not be nan"
 )
 
--- minEnvelope: 키포인트마다 envelope 하한을 검사하고, 경계가 있으면 NaN 도 거부한다 (agy regress2 NEW-06)
+-- minEnvelope: 키포인트마다 envelope 하한을 검사하고, 경계가 있으면 NaN 도 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-06
 const minEnvelope = Type.NumberSequence({ minEnvelope = 0.125 })
 Helper.expectOk(minEnvelope:checkConstraints({ Keypoints = { mockKeypoint(0, 0, 0.2), mockKeypoint(1, 1, 0.125) } }))
 Helper.expectFail(
@@ -122,12 +123,14 @@ Helper.expectFail(
     "keypoint 1 envelope must not be nan"
 )
 
--- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+-- 모순된 경계 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-03/04
 Helper.expectError(function()
     Type.NumberSequence({ minValue = 5, maxValue = 1 })
 end, "minValue must not be greater than maxValue, but got minValue = 5 and maxValue = 1")
 
--- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+-- 크기/길이 경계는 음수일 수 없다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
 Helper.expectError(function()
     Type.NumberSequence({ maxEnvelope = -1 })
 end, "maxEnvelope must be non-negative, but got -1")

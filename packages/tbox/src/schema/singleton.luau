@@ -12,7 +12,8 @@ export type TSingletonOptions = Types.Merge<{}, Kind.SchemaOptions>
 
 type function CheckIsSingleton(ty: type): type
     -- Luau 에는 숫자 리터럴 타입이 없어 `1 :: 1` 같은 캐스트를 쓸 수 없다. 숫자 싱글톤은 정적 타입을 number 로 넓히고
-    -- 정확한 값은 런타임 검사에 맡긴다 (예전에는 never 가 되어 해결할 수 없는 타입 에러가 났다, agy adversary B-1)
+    -- 정확한 값은 런타임 검사에 맡긴다 (never 로 두면 해결할 수 없는 타입 에러가 난다)
+    -- Ref: docs/code-review-2026-10-05.md agy adversary B-1
     if ty:is("number") then
         return types.number
     end
@@ -56,7 +57,8 @@ end
 
 const function runtimeTypeChecker(schema: TSingleton<any>, value: any): Kind.LazyFailure?
     if schema.value ~= value then
-        -- 받은 값의 타입만 보여주면 "string 을 기대했는데 string 을 받음" 처럼 무엇이 틀렸는지 알 수 없다 (리뷰 A1-11)
+        -- 받은 값의 타입만 보여주면 "string 을 기대했는데 string 을 받음" 처럼 무엇이 틀렸는지 알 수 없다
+        -- Ref: docs/code-review-2026-10-05.md A1-11
         return function()
             return Kind.TypeFailure(`{describe(schema.value)} expected, but got {describe(value)}`)
         end
@@ -73,7 +75,8 @@ const SingletonKind = Kind.Kind("Singleton", {
 
 const function Singleton<ConstType>(singleton: ConstType, options: TSingletonOptions?): TSingleton<CheckIsSingleton<ConstType>>
     -- nil 싱글톤은 Object 필드에서 만족시킬 수 없고(isNilable 이 거짓) luauBuild 도 unknown 이 된다. NaN 은 자기 자신과도
-    -- 같지 않아 어떤 값과도 일치하지 않는다. 둘 다 의미 있는 스키마가 아니므로 만드는 시점에 거부한다 (리뷰 A1-12, A3-06)
+    -- 같지 않아 어떤 값과도 일치하지 않는다. 둘 다 의미 있는 스키마가 아니므로 만드는 시점에 거부한다
+    -- Ref: docs/code-review-2026-10-05.md A1-12, A3-06
     if singleton == nil then
         error("singleton value must not be nil. use Type.Nil() instead", 2)
     elseif singleton ~= singleton then

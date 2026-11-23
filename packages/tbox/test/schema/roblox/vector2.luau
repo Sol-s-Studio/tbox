@@ -45,7 +45,7 @@ Helper.expectFail(
 Helper.expectOk(Type.Vector2():checkConstraints(mockVector2(nan, nan)))
 
 -- 실제 값은 float32 로 저장된다. 경계값 그 자체로 만든 값의 크기는 toFloat32(경계) 와 같으므로 통과해야 하고
--- (예전에는 64비트 경계와 비교해 반대편에 놓였다), float32 로 한 칸 바깥이면 거부해야 한다
+-- (64비트 경계와 비교하면 반대편에 놓인다), float32 로 한 칸 바깥이면 거부해야 한다
 Helper.expectOk(Type.Vector2({ maxMagnitude = 0.1 }):checkConstraints(mockVector2(Util.toFloat32(0.1), 0)))
 Helper.expectOk(Type.Vector2({ minMagnitude = 2.3 }):checkConstraints(mockVector2(0, Util.toFloat32(2.3))))
 
@@ -67,7 +67,8 @@ Helper.expectFail(
     "vector too long. maximum allowed magnitude is 0.1"
 )
 
--- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+-- 모순된 경계 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-03/04
 Helper.expectError(function()
     Type.Vector2({ minMagnitude = 5, maxMagnitude = 1 })
 end, "minMagnitude must not be greater than maxMagnitude, but got minMagnitude = 5 and maxMagnitude = 1")
@@ -75,7 +76,8 @@ Helper.expectError(function()
     Type.Vector2({ min = { X = 3, Y = 0 } :: any, max = { X = 1, Y = 0 } :: any })
 end, "min.x must not be greater than max.x, but got min.x = 3 and max.x = 1")
 
--- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+-- 크기/길이 경계는 음수일 수 없다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
 Helper.expectError(function()
     Type.Vector2({ maxMagnitude = -1 })
 end, "maxMagnitude must be non-negative, but got -1")

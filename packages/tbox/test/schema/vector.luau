@@ -32,7 +32,8 @@ Helper.expectOk(Type.Vector():checkConstraints(vector.create(nan, nan, nan)))
 Helper.expectEqual(Type.Vector():luau(), "vector")
 Helper.expectEqual(Type.Vector():format(), "TVector")
 
--- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md A1-05
 Helper.expectError(function()
     Type.Vector({ minMagnitude = 2, maxMagnitude = 1 })
 end, "minMagnitude must not be greater than maxMagnitude, but got minMagnitude = 2 and maxMagnitude = 1")
@@ -57,7 +58,8 @@ Helper.expectFail(
 )
 Helper.expectOk(Type.Vector({ notInf = true }):checkConstraints(vector.create(1, 2, 3)))
 
--- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+-- 크기/길이 경계는 음수일 수 없다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
 Helper.expectError(function()
     Type.Vector({ maxMagnitude = -1 })
 end, "maxMagnitude must be non-negative, but got -1")

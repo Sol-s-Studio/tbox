@@ -167,9 +167,11 @@ const Vector3Kind = Kind.Kind("Vector3", {
 
 const function Vector3(options: TVector3Options?): TVector3
     options = options or ({} :: TVector3Options)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)
+    -- Ref: docs/code-review-2026-10-05.md A1-05
     Util.checkOrder("minMagnitude", options.minMagnitude, "maxMagnitude", options.maxMagnitude)
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
     Util.checkNonNegative("maxMagnitude", options.maxMagnitude)
     -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
     const min, max = options.min, options.max

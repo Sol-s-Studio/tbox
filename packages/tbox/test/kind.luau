@@ -22,7 +22,8 @@ end, "kind tag must be a non-empty string, but got ")
 Helper.expectError(function()
     Type.Kind("Broken", { checkType = noFailure, luau = text, format = text, isNilable = true } :: any)
 end, "kind 'Broken' method 'isNilable' must be a function")
--- 내장 tag 를 쓰면 tag 로 분기하는 쪽(tbox_squish 등)이 내장 타입으로 오해하므로 거부한다 (agy regress4 HOLE-06)
+-- 내장 tag 를 쓰면 tag 로 분기하는 쪽(tbox_squish 등)이 내장 타입으로 오해하므로 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 HOLE-06
 Helper.expectError(function()
     Type.Kind("Number", { checkType = noFailure, luau = text, format = text })
 end, "kind tag 'Number' is reserved for a built-in schema")
@@ -52,7 +53,8 @@ Helper.expectError(function()
     Type.New<<any>>(Plain, nil, { format = "u8" })
 end, "schema field 'format' of kind 'Plain' shadows the method of the same name")
 
--- 인스턴스는 얼려 있다: 만든 뒤 필드를 바꾸거나 메서드를 가리는 필드를 대입할 수 없다 (agy regress4 HOLE-04)
+-- 인스턴스는 얼려 있다: 만든 뒤 필드를 바꾸거나 메서드를 가리는 필드를 대입할 수 없다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 HOLE-04
 Helper.expectTrue(table.isfrozen(plain), "schema instance should be frozen")
 Helper.expectTrue(table.isfrozen(Type.Number()), "built-in schema instance should be frozen")
 Helper.expectTrue(not pcall(function()
@@ -97,7 +99,8 @@ Helper.expectError(function()
 end, "map key schema must not accept nil, because table keys cannot be nil. got x")
 
 -- 메서드가 규약을 어긴 값을 돌려주면 그 자리에서 알린다. 조용히 두면 checkType 이 false 를 돌려주는 종류는
--- 모든 값을 통과시킨다 (agy regress4 HOLE-01, HOLE-02)
+-- 모든 값을 통과시킨다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 HOLE-01, HOLE-02
 const function broken(overrides: { [string]: any }): any
     const methods: { [string]: any } = { checkType = noFailure, luau = text, format = text }
     for name, method in overrides do
@@ -126,7 +129,7 @@ end, "kind 'BrokenReturn' method 'checkConstraints' must return nil or a failure
 Helper.expectError(function()
     broken({ checkConstraints = returns(Type.ConstraintFailure("eager")) }):check(1)
 end, "kind 'BrokenReturn' method 'checkConstraints' must return nil or a failure function, but got table")
--- 예전 규약(메시지를 만드는 클로저)은 함수라서 돌려준 자리에서는 통과하고, 그 함수를 부를 때 거부된다
+-- 메시지 문자열을 돌려주는 함수는 함수라서 돌려준 자리에서는 통과하고, 부를 때 실패 객체가 아니므로 거부된다
 const oldStyle = broken({ checkType = returns(function()
     return "old style"
 end) }):check(1)
@@ -160,8 +163,9 @@ Helper.expectError(function()
 end, "unknown option 'limt' for Limited")
 Helper.expectEqual(Type.New<<any>>(Plain, { anything = 1 } :: any, {}).tag, "Plain")
 
--- 내장 타입은 모르는 옵션을 거부한다: 오타나 사라진 옛 이름이 조용히 무시되면 제약이 빠진 스키마가 된다
--- (agy regress4 OPT-02). 공통 메타(id/title/description)는 모든 내장 타입이 받는다
+-- 내장 타입은 모르는 옵션을 거부한다: 오타나 사라진 옛 이름이 조용히 무시되면 제약이 빠진 스키마가 된다.
+-- 공통 메타(id/title/description)는 모든 내장 타입이 받는다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 OPT-02
 Helper.expectError(function()
     Type.Number({ isFinite = true } :: any)
 end, "unknown option 'isFinite' for Number")

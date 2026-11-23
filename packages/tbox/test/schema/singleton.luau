@@ -16,7 +16,8 @@ Helper.expectOk(boolSchema:checkType(true))
 Helper.expectFail(boolSchema:checkType(false), "true expected, but got false")
 Helper.expectEqual(boolSchema:luau(), "true")
 
--- 의미 있는 스키마가 될 수 없는 싱글톤 값은 만드는 시점에 거부한다 (리뷰 A1-12, A3-06)
+-- 의미 있는 스키마가 될 수 없는 싱글톤 값은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md A1-12, A3-06
 Helper.expectError(function()
     (Type.Singleton :: any)(nil)
 end, "singleton value must not be nil. use Type.Nil() instead")

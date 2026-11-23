@@ -2,7 +2,8 @@
 
 -- 크기 사전 검사 (docs/remote-design.md 1절). 스키마와 무관하게 값을 한 번 훑으며 예산을 소모하고, 넘는 순간 멈춘다.
 -- 그래서 비용은 min(입력 크기, 예산) 이고, 이것을 통과한 값만 schema:check 에 넣으면 스키마 검사의 비용도 예산 안에 든다.
--- maxItems 같은 스키마 제약은 타입 검사가 먼저 모든 항목을 보므로(리뷰 문서 결정 9) 이 역할을 할 수 없다.
+-- maxItems 같은 스키마 제약은 타입 검사가 먼저 모든 항목을 보므로 이 역할을 할 수 없다.
+-- Ref: docs/code-review-2026-10-05.md 결정 9
 
 const Tbox = require("../roblox_packages/tbox")
 

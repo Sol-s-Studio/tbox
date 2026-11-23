@@ -34,8 +34,9 @@ const function Unsafe<T>(options: TUnsafeOptions?): TUnsafe<T>
     return Kind.New<<TUnsafe<T>>>(UnsafeKind, options, {
         luauType = options.luauType or "unknown",
         -- 정적 타입 T 는 런타임에 알 수 없으므로 nil 허용 여부를 호출자가 맞춰야 한다. luauType 이 nil 을 허용하는 타입
-        -- ("number?" 등)이면 nilable = true 도 줘야 Object 의 선택 필드로 취급된다 (리뷰 A1-08)
+        -- ("number?" 등)이면 nilable = true 도 줘야 Object 의 선택 필드로 취급된다
         -- 옵션 이름이 isNilable 이면 데이터 필드가 isNilable() 메서드를 가리므로 nilable 로 둔다
+        -- Ref: docs/code-review-2026-10-05.md A1-08
         nilable = options.nilable or false,
     })
 end

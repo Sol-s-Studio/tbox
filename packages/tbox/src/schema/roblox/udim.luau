@@ -118,7 +118,8 @@ const function UDim(options: TUDimOptions?): TUDim
     if options.scaleOnly and options.offsetOnly then
         error("scaleOnly and offsetOnly cannot be used together", 2)
     end
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)
+    -- Ref: docs/code-review-2026-10-05.md A1-05
     Util.checkOrder("minScale", options.minScale, "maxScale", options.maxScale)
     Util.checkOrder("minOffset", options.minOffset, "maxOffset", options.maxOffset)
     return Kind.New<<TUDim>>(UDimKind, options, {

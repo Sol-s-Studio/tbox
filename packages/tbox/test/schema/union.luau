@@ -47,7 +47,8 @@ Helper.expectError(function()
     Type.Union(Type.Pack())
 end, "union requires at least one member")
 
--- 튜플이 아닌 입력이나 스키마가 아닌 멤버는 나중에 내부 에러로 터지기 전에 거부한다 (리뷰 A1-13)
+-- 튜플이 아닌 입력이나 스키마가 아닌 멤버는 나중에 내부 에러로 터지기 전에 거부한다
+-- Ref: docs/code-review-2026-10-05.md A1-13
 Helper.expectError(function()
     (Type.Union :: any)({ Type.String(), Type.Number() })
 end, "union members must be passed as Type.Pack(...)")

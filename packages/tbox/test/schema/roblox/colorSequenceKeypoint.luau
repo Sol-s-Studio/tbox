@@ -29,7 +29,8 @@ Helper.expectFail(
 -- 경계가 없으면 NaN 도 그대로 통과한다 (number.luau 와 같은 정책)
 Helper.expectOk(Type.ColorSequenceKeypoint():checkConstraints({ Time = nan }))
 
--- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+-- 모순된 경계 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-03/04
 Helper.expectError(function()
     Type.ColorSequenceKeypoint({ minTime = 0.8, maxTime = 0.2 })
 end, "minTime must not be greater than maxTime, but got minTime = 0.8 and maxTime = 0.2")

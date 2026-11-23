@@ -12,8 +12,8 @@ Helper.expectFail(anyEnumItem:checkType(123), "EnumItem expected, but got number
 Helper.expectEqual(anyEnumItem:luau(), "EnumItem")
 Helper.expectEqual(anyEnumItem:format(), "TEnumItem<EnumItem>")
 
--- Enum 이 아닌 값을 enumType 으로 주면 만드는 시점에 거부된다. 예전에는 문자열 "Material" 이 Enum.Material 로
--- 빌드되면서 실제 값은 전부 거부하는 스키마가 조용히 만들어졌다
+-- Enum 이 아닌 값을 enumType 으로 주면 만드는 시점에 거부된다. 거부하지 않으면 문자열 "Material" 이 Enum.Material 로
+-- 빌드되면서 실제 값은 전부 거부하는 스키마가 조용히 만들어진다
 Helper.expectError(function()
     Type.EnumItem("Material" :: any)
 end, "enumType must be an Enum such as Enum.Material, but got string")
@@ -25,14 +25,16 @@ end, "enumType must be an Enum such as Enum.Material, but got table")
 Helper.expectError(function()
     Type.EnumItem(nil, { allowedItems = {} })
 end, "allowedItems must not be empty")
--- 집합 모양({ [item] = true })은 비어 있지 않지만 배열이 아니라 모든 값을 거부하게 되므로 같이 거부한다 (agy regress2 NEW-08)
+-- 집합 모양({ [item] = true })은 비어 있지 않지만 배열이 아니라 모든 값을 거부하게 되므로 같이 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-08
 Helper.expectError(function()
     Type.EnumItem(nil, { allowedItems = { [{}] = true } :: any })
 end, "allowedItems must be an array of enum items")
 Helper.expectError(function()
     Type.EnumItem(nil, { allowedItems = { {}, name = true } :: any })
 end, "allowedItems must be an array of enum items")
--- 구멍이 있거나 0 키가 있는 테이블은 배열이 아니다 (agy regress3 BUG-03)
+-- 구멍이 있거나 0 키가 있는 테이블은 배열이 아니다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-03
 Helper.expectError(function()
     Type.EnumItem(nil, { allowedItems = { [1] = {}, [100] = {} } :: any })
 end, "allowedItems must be an array of enum items")

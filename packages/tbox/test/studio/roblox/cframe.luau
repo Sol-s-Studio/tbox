@@ -62,7 +62,8 @@ end
 -- 검증 없이 통과하는 12성분 생성자로 스케일이 섞인 회전을 만들면 orthonormalOnly 에 걸린다
 const scaled = CFrame.new(0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1)
 Helper.expectFail(Common.check(orthonormalOnly, scaled), "cframe rotation must be orthonormal")
--- trace 를 보존하는 왜곡도 걸려야 한다 (FuzzyEq 의 각도 근사로 판정하던 때는 놓칠 수 있었던 경우, 리뷰 B3-01)
+-- trace 를 보존하는 왜곡도 걸려야 한다 (FuzzyEq 의 각도 근사로 판정하면 놓칠 수 있는 경우)
+-- Ref: docs/code-review-2026-10-05.md B3-01
 const traceKeeping = CFrame.new(0, 0, 0, 2, 0, 0, 0, 0.5, 0, 0, 0, 0.5)
 Helper.expectFail(Common.check(orthonormalOnly, traceKeeping), "cframe rotation must be orthonormal")
 

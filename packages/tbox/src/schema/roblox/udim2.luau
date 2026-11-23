@@ -9,8 +9,8 @@ const Util = require("../../util")
 -- (예: 가로는 스케일로 꽉 채우고 세로만 오프셋 상한을 두는 UI 가 흔하다)
 -- 반면 scaleOnly / offsetOnly / integerOffsetOnly 는 "이 UDim2 가 어떤 성격의 값인가" 에
 -- 대한 제약이므로 두 축에 공통으로 적용한다.
--- 옵션에는 UDim 과 같은 이름(minScale/maxScale/minOffset/maxOffset)도 받아 두 축의 기본값으로 쓴다. 예전에는 이 이름을
--- 주면 타입 에러도 없이 조용히 무시돼 아무것도 막지 못했다. 축별 이름을 함께 주면 축별 이름이 이긴다.
+-- 옵션에는 UDim 과 같은 이름(minScale/maxScale/minOffset/maxOffset)도 받아 두 축의 기본값으로 쓴다. 이 이름을 받지 않으면
+-- 주어도 타입 에러 없이 조용히 무시돼 아무것도 막지 못한다. 축별 이름을 함께 주면 축별 이름이 이긴다.
 export type TUDim2 = {
     minXScale: number?,
     maxXScale: number?,
@@ -165,7 +165,8 @@ const function UDim2(options: TUDim2Options?): TUDim2
     if options.scaleOnly and options.offsetOnly then
         error("scaleOnly and offsetOnly cannot be used together", 2)
     end
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)
+    -- Ref: docs/code-review-2026-10-05.md A1-05
     -- 축별 경계가 없으면 공용 경계(minScale 등)로 대체되므로, 대체가 끝난 값끼리 비교한다
     for _, axis in { "X", "Y" } do
         Util.checkOrder(

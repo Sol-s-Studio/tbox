@@ -111,7 +111,8 @@ const function runtimeConstraintChecker(schema: TNumber, value: number): Kind.La
         local isMultiple: boolean
         if multipleOf % 1 == 0 and offset % 1 == 0 and value % 1 == 0 and math.abs(value - offset) <= 2 ^ 53 then
             -- 정수 단위는 오차 없이 정확한 나머지로 판단한다. 2^53 이하 정수끼리의 뺄셈과 나머지는 정확하다.
-            -- 허용 오차로 판단하면 몫이 아무리 커도 결국 오차가 0.5 를 넘어 홀수가 2 의 배수로 통과했다 (agy regress3 BUG-02)
+            -- 허용 오차로 판단하면 몫이 아무리 커도 결국 오차가 0.5 를 넘어 홀수가 2 의 배수로 통과한다
+            -- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-02
             isMultiple = (value - offset) % multipleOf == 0
         else
             -- 0.1 처럼 2진수로 정확히 표현되지 않는 단위에서는 나머지를 정확히 비교하면 0.3 % 0.1 이 0.0999... 가 되어

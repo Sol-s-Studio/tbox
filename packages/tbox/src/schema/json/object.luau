@@ -28,10 +28,11 @@ end
 
 -- 타입 검사에서 프로퍼티를 볼 순서. 단순한 스키마(Singleton, 기본형 등)를 먼저, 컨테이너를 나중에 본다.
 -- Union 은 분기마다 타입 검사를 돌려 고르는데, 판별용 필드(예: kind = Singleton("buy"))를 깊은 하위 트리보다 먼저
--- 보면 맞지 않는 분기가 바로 탈락한다. 예전처럼 입력값의 키 순서(해시 순서)를 따르면 깊은 하위 트리를 먼저 검사할
--- 수 있어서, 이런 Union 을 중첩하면 비용이 깊이에 대해 지수적으로 늘었다 (리뷰 A1-10). 같은 그룹 안에서는 키
+-- 보면 맞지 않는 분기가 바로 탈락한다. 입력값의 키 순서(해시 순서)를 따르면 깊은 하위 트리를 먼저 검사할
+-- 수 있어서, 이런 Union 을 중첩하면 비용이 깊이에 대해 지수적으로 늘어난다. 같은 그룹 안에서는 키
 -- 이름순이라, 여러 필드가 틀렸을 때 어느 것을 보고할지도 결정적이다.
 -- 스키마는 만든 뒤 바꾸지 않는다는 전제로 props 테이블마다 한 번만 계산해 약한 참조 캐시에 둔다.
+-- Ref: docs/code-review-2026-10-05.md A1-10
 const checkOrderCache: { [any]: { string } } = setmetatable({}, { __mode = "k" }) :: any
 const function checkOrder(props: { [string]: Kind.Schema<any> }): { string }
     const cached = checkOrderCache[props]
@@ -42,7 +43,8 @@ const function checkOrder(props: { [string]: Kind.Schema<any> }): { string }
     const nested: { string } = {}
     for _, key in sortedKeys(props) do
         -- 안쪽 스키마가 있는 것을 컨테이너로 본다. 내장 tag 목록으로 판단하면 사용자 정의 컨테이너가 단순한 필드로
-        -- 분류되어 판별용 필드보다 먼저 검사됐다 (agy regress4 REG-03)
+        -- 분류되어 판별용 필드보다 먼저 검사된다
+        -- Ref: docs/code-review-2026-10-05.md agy regress4 REG-03
         table.insert(if next(props[key]:children()) ~= nil then nested else order, key)
     end
     table.move(nested, 1, #nested, #order + 1, order)
@@ -93,7 +95,8 @@ const function runtimeTypeChecker(schema: TObject<any>, value: any): Kind.LazyFa
     end
 
     -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
-    -- 메타테이블이 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다 (리뷰 A2-03).
+    -- 메타테이블이 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다.
+    -- Ref: docs/code-review-2026-10-05.md A2-03
 
     -- 1) 입력의 키만 먼저 훑는다 (재귀 없음, 싸다)
     for key: any in next, value do
@@ -190,12 +193,14 @@ const ObjectKind = Kind.Kind("Object", {
 }, { "allowUnknownProps" })
 
 -- props 를 { [string]: TSchema } & Props 로 받으면 new solver 가 옵션 테이블 리터럴의 타입을 TObjectOptions 로
--- 맞추지 못해 `Type.Object(props, { allowUnknownProps = true })` 가 타입 에러가 됐다 (리뷰 A3-02). 그래서 Props 를
+-- 맞추지 못해 `Type.Object(props, { allowUnknownProps = true })` 가 타입 에러가 된다. 그래서 Props 를
 -- 그대로 받는다. 스키마가 아닌 값을 넣으면 그 필드의 Static 이 never 가 되어 사용하는 쪽에서 드러난다.
+-- Ref: docs/code-review-2026-10-05.md A3-02
 const function Object<Props>(props: Props, options: TObjectOptions?): TObject<Props>
     options = options or ({} :: TObjectOptions)
     -- 필드 값이 스키마가 아니면(예: Union/Merge 의 인자 묶음인 Type.Pack 을 튜플 스키마로 오해해 넣은 경우) 검사할 때
-    -- "type schema 'nil' does not exist" 같은 내부 에러로 터지므로 만드는 시점에 알린다 (agy adversary B-2)
+    -- "type schema 'nil' does not exist" 같은 내부 에러로 터지므로 만드는 시점에 알린다
+    -- Ref: docs/code-review-2026-10-05.md agy adversary B-2
     if typeof(props) ~= "table" then
         error(`object props must be a table, but got {typeof(props)}`, 2)
     end

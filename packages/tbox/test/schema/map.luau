@@ -45,7 +45,8 @@ Helper.expectFail(
     'map value type check failed at key "a".\n  number expected, but got string'
 )
 
--- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md A1-05
 Helper.expectError(function()
     Type.Map(Type.Optional(Type.String()), Type.Number())
 end, "map key schema must not accept nil, because table keys cannot be nil. got TOptional<TString>")
@@ -53,7 +54,7 @@ Helper.expectError(function()
     Type.Map(Type.String(), Type.Number(), { minItems = 2, maxItems = 1 })
 end, "minItems must not be greater than maxItems, but got minItems = 2 and maxItems = 1")
 
--- 키 자체가 틀리면 어떤 키인지 메시지에 나온다 (예전에는 "map key type check failed." 뿐이라 찾을 수 없었다)
+-- 키 자체가 틀리면 어떤 키인지 메시지에 나온다 ("map key type check failed." 뿐이면 어느 키인지 찾을 수 없다)
 const sideMap =
     Type.Map(Type.Union(Type.Pack(Type.Singleton("buy" :: "buy"), (Type.Singleton("sell" :: "sell")))), Type.Number())
 Helper.expectFail(
@@ -61,7 +62,8 @@ Helper.expectFail(
     'map key "other" type check failed.\n  union value check failed. value did not match any of the union members.\n    branch 1: "buy" expected, but got "other"\n    branch 2: "sell" expected, but got "other"'
 )
 
--- 스키마가 아닌 키/값은 만드는 시점에 거부한다 (agy regress3 API-02)
+-- 스키마가 아닌 키/값은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 API-02
 Helper.expectError(function()
     Type.Map(123 :: any, Type.Number())
 end, "map key is not a schema")

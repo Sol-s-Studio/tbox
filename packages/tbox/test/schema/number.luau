@@ -35,7 +35,7 @@ Helper.expectFail(notInf:checkConstraints(math.huge), "inf is not allowed")
 const notNan = Type.Number({ notNan = true })
 Helper.expectFail(notNan:checkConstraints(0 / 0), "nan is not allowed")
 
--- 유한한 수만 받으려면 notNan 과 notInf 를 함께 준다 (예전의 isFinite = true 와 같다. isFinite 는 삭제됨)
+-- 유한한 수만 받으려면 notNan 과 notInf 를 함께 준다 (isFinite 옵션은 없다. 두 옵션을 함께 주는 것이 그 뜻이다)
 const finite = Type.Number({ notNan = true, notInf = true })
 Helper.expectOk(finite:checkConstraints(1))
 Helper.expectFail(finite:checkConstraints(-math.huge), "inf is not allowed")
@@ -68,7 +68,7 @@ Helper.expectFail(tenth:checkConstraints(0.35), "value must be multiple of 0.1 w
 Helper.expectFail(tenth:checkConstraints(0 / 0), "value must be multiple of 0.1 with offset 0, but got nan")
 Helper.expectFail(tenth:checkConstraints(math.huge), "value must be multiple of 0.1 with offset 0, but got inf")
 
--- 큰 수에서도 허용 오차가 정수 간격을 넘지 않는다 (5조 5 는 10 의 배수가 아니다. 예전 공식은 몫이 5천억을 넘으면 통과시켰다)
+-- 큰 수에서도 허용 오차가 정수 간격을 넘지 않는다 (5조 5 는 10 의 배수가 아니다. 허용 오차로 판단하면 몫이 5천억을 넘을 때 통과한다)
 Helper.expectFail(
     Type.Number({ multipleOf = 10 }):checkConstraints(5000000000005),
     "value must be multiple of 10 with offset 0, but got 5000000000005"
@@ -140,7 +140,8 @@ end, "multipleOfOffset must be a finite number, but got nan")
 Helper.expectEqual(Type.Number():luau(), "number")
 Helper.expectEqual(Type.Number():format(), "TNumber")
 
--- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md A1-05
 Helper.expectError(function()
     Type.Number({ min = 10, max = 0 })
 end, "min must not be greater than max, but got min = 10 and max = 0")

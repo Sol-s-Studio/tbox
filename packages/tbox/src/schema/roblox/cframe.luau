@@ -160,7 +160,7 @@ const function runtimeConstraintChecker(schema: TCFrame, value: CFrame): Kind.La
     end
 
     -- 기저 벡터들의 내적(Gram 행렬)이 단위행렬과 eps 이내인지 직접 본다: 각 벡터의 길이 제곱이 1, 서로 수직.
-    -- 예전에는 rotation:FuzzyEq(rotation:Orthonormalize(), eps) 로 판정했는데, FuzzyEq 의 회전 비교는 "각도 차이의
+    -- rotation:FuzzyEq(rotation:Orthonormalize(), eps) 로 판정하지 않는다: FuzzyEq 의 회전 비교는 "각도 차이의
     -- 빠른 근사" 로 문서화돼 있어 trace 를 보존하는 왜곡(예: 대각 2, 0.5, 0.5)을 놓칠 수 있다. 비교는
     -- not (d <= eps) 형태라 NaN 성분도 실패한다.
     if schema.orthonormalOnly then
@@ -228,14 +228,16 @@ const function CFrameType(options: TCFrameOptions?): TCFrame
             error("orthonormalEpsilon requires orthonormalOnly", 2)
         end
     end
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)
+    -- Ref: docs/code-review-2026-10-05.md A1-05
     Util.checkOrder(
         "minPositionMagnitude",
         options.minPositionMagnitude,
         "maxPositionMagnitude",
         options.maxPositionMagnitude
     )
-    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다 (agy regress3 RISK-01)
+    -- 크기/길이는 음수가 될 수 없으므로 음수 경계는 아무것도 통과시키지 못하거나 아무것도 막지 못한다
+    -- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
     Util.checkNonNegative("maxPositionMagnitude", options.maxPositionMagnitude)
     -- 한쪽 경계만 있어도 NaN 성분은 그 경계를 조용히 무력화하므로 항상 성분별로 검사한다 (nil 이면 통과)
     const minPos, maxPos = options.minPosition, options.maxPosition

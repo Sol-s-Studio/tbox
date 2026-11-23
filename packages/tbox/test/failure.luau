@@ -264,7 +264,7 @@ Helper.expectEqual(wrapped:message(), "outer.\n  middle.\n    leaf")
 Helper.expectEqual(wrapped:leaf(), leaf)
 Helper.expectEqual(Type.WrapFailure(1, leaf, "map.", "key").target, "key")
 
--- 잘못된 인자는 만드는 자리에서 거부한다. 예전 규약의 describe 함수도 받지 않는다
+-- 잘못된 인자는 만드는 자리에서 거부한다. 문자열을 돌려주는 describe 함수도 받지 않는다
 Helper.expectError(function()
     Type.TypeFailure(1 :: any)
 end, "failure message must be a string, but got number")

@@ -65,7 +65,8 @@ Helper.expectFail(
 Helper.expectEqual(schema:luau(), "{boolean}")
 Helper.expectEqual(schema:format(), "TArray<TBoolean>")
 
--- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다 (리뷰 A1-05)
+-- 모순되거나 표현할 수 없는 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md A1-05
 Helper.expectError(function()
     Type.Array(Type.Number(), { maxItems = -1 })
 end, "maxItems must be a non-negative integer, but got -1")
@@ -79,7 +80,8 @@ Helper.expectError(function()
     Type.Array(Type.Number(), { exactItems = 5, maxItems = 3 })
 end, "exactItems must not be greater than maxItems, but got exactItems = 5 and maxItems = 3")
 
--- 스키마가 아닌 원소는 만드는 시점에 거부한다 (agy regress3 API-02)
+-- 스키마가 아닌 원소는 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 API-02
 Helper.expectError(function()
     Type.Array(123 :: any)
 end, "array element is not a schema")

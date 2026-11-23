@@ -133,7 +133,7 @@ end
 Helper.expectEqual(deep:luau(), `{string.rep("{", depth)}number{string.rep("}", depth)}`)
 
 -- 태그 필드로 구분되는 Union 을 깊게 중첩해도 비용이 깊이에 비례해야 한다. Object 는 판별용 단순 필드(kind)를
--- 하위 트리보다 먼저 보므로 맞지 않는 분기는 바로 탈락한다 (예전에는 깊이 12 에서 타입 검사가 24,571 번 호출됐다).
+-- 하위 트리보다 먼저 보므로 맞지 않는 분기는 바로 탈락한다 (키 순서대로 보면 깊이 12 에서 타입 검사가 24,571 번 호출된다).
 -- 호출 횟수는 태그를 검사할 때마다 세는 사용자 정의 종류로 잰다. 커스텀 종류가 컨테이너 안에서 동작하는지도 함께 본다
 local tagChecks = 0
 const CountedTagKind = Type.Kind("CountedTag", {
@@ -169,8 +169,9 @@ end
 Helper.expectOk(tagged:checkType(taggedValue))
 Helper.expectTrue(tagChecks < 200, `nested tagged union type check should be linear, but took {tagChecks} tag checks`)
 
--- 안쪽 스키마를 가진 사용자 정의 종류는 내장 컨테이너처럼 단순한 필드보다 나중에 검사된다 (agy regress4 REG-03).
+-- 안쪽 스키마를 가진 사용자 정의 종류는 내장 컨테이너처럼 단순한 필드보다 나중에 검사된다.
 -- 이름순으로는 box 가 먼저지만, 판별용 필드 kind 가 먼저 틀렸다고 보고돼야 한다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 REG-03
 const BoxKind = Type.Kind("Box", {
     checkType = function(self, value)
         return self.inner:checkType(value)
@@ -229,7 +230,7 @@ Helper.expectFail(
 )
 
 -- Object 는 모르는 필드를 타입 검사에서 거부하므로, 필드가 모두 선택적인 Object 둘도 어느 순서로든 한 Union 에
--- 넣을 수 있다. (예전에는 모르는 필드를 제약에서 거부해서, 앞쪽 분기가 항상 선택된 뒤 제약에서 실패했다)
+-- 넣을 수 있다. (모르는 필드를 제약에서 거부하면 앞쪽 분기가 항상 선택된 뒤 제약에서 실패한다)
 const optionalA = Type.Object({ a = Type.Optional(Type.Number()) })
 const optionalB = Type.Object({ b = Type.Optional(Type.String()) })
 for _, union in { Type.Union(Type.Pack(optionalA, optionalB)), Type.Union(Type.Pack(optionalB, optionalA)) } do

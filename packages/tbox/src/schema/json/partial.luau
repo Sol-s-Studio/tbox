@@ -17,7 +17,8 @@ type function PartialStatic(target: type): type
     end
     const result = types.newtable()
     for key, prop in target:properties() do
-        -- 읽기/쓰기 타입이 같으면 한 번만 계산해 같은 타입 객체를 쓴다 (따로 계산하면 read/write 로 쪼개진다, 리뷰 A3-05)
+        -- 읽기/쓰기 타입이 같으면 한 번만 계산해 같은 타입 객체를 쓴다 (따로 계산하면 read/write 로 쪼개진다)
+        -- Ref: docs/code-review-2026-10-05.md A3-05
         if prop.read and prop.read == prop.write then
             result:setproperty(key, types.optional(prop.read))
         else

@@ -124,7 +124,8 @@ const Region3Kind = Kind.Kind("Region3", {
 const function Region3(options: TRegion3Options?): TRegion3
     options = options or ({} :: TRegion3Options)
     -- 검사는 Size 의 크기(절댓값)로 하므로 경계도 음이 아니어야 의미가 있다. 음수 maxSize/maxVolume 은 모든 영역을
-    -- 거부하고, 음수 minSize 는 아무것도 막지 못한다 (agy 리뷰 regress RISK-3)
+    -- 거부하고, 음수 minSize 는 아무것도 막지 못한다
+    -- Ref: docs/code-review-2026-10-05.md agy regress RISK-3
     const minSize, maxSize = options.minSize, options.maxSize
     for _, bound in { { "minSize", minSize }, { "maxSize", maxSize } } do
         const name, size = bound[1] :: string, bound[2] :: Vector3?

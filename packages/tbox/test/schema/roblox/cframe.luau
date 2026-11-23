@@ -128,7 +128,7 @@ Helper.expectFail(
 )
 
 -- 실제 값은 float32 로 저장된다. 경계값 그 자체로 만든 값의 크기는 toFloat32(경계) 와 같으므로 통과해야 하고
--- (예전에는 64비트 경계와 비교해 반대편에 놓였다), float32 로 한 칸 바깥이면 거부해야 한다
+-- (64비트 경계와 비교하면 반대편에 놓인다), float32 로 한 칸 바깥이면 거부해야 한다
 Helper.expectOk(
     Type.CFrame({ maxPositionMagnitude = 0.1 })
         :checkConstraints(mockCFrame(mockVector3(Util.toFloat32(0.1), 0, 0), true))
@@ -153,7 +153,8 @@ Helper.expectFail(
     "position too far from origin. maximum allowed magnitude is 0.1"
 )
 
--- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+-- 모순된 경계 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-03/04
 Helper.expectError(
     function()
         Type.CFrame({ minPositionMagnitude = 5, maxPositionMagnitude = 1 })
@@ -164,7 +165,8 @@ Helper.expectError(function()
     Type.CFrame({ minPosition = { X = 0, Y = 9, Z = 0 } :: any, maxPosition = { X = 1, Y = 2, Z = 3 } :: any })
 end, "minPosition.y must not be greater than maxPosition.y, but got minPosition.y = 9 and maxPosition.y = 2")
 
--- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+-- 크기/길이 경계는 음수일 수 없다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
 Helper.expectError(function()
     Type.CFrame({ maxPositionMagnitude = -1 })
 end, "maxPositionMagnitude must be non-negative, but got -1")

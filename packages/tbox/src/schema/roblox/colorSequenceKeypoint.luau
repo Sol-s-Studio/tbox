@@ -62,7 +62,8 @@ const ColorSequenceKeypointKind = Kind.Kind("ColorSequenceKeypoint", {
 
 const function ColorSequenceKeypoint(options: TColorSequenceKeypointOptions?): TColorSequenceKeypoint
     options = options or ({} :: TColorSequenceKeypointOptions)
-    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (리뷰 A1-05, checkOrder 참고)
+    -- 모순된 경계는 모든 값을 거부하는 스키마가 되므로 만드는 시점에 거부한다 (checkOrder 참고)
+    -- Ref: docs/code-review-2026-10-05.md A1-05
     Util.checkOrder("minTime", options.minTime, "maxTime", options.maxTime)
     return Kind.New<<TColorSequenceKeypoint>>(ColorSequenceKeypointKind, options, {
         minTime = options.minTime,

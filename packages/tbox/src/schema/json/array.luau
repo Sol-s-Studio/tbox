@@ -32,9 +32,10 @@ const function runtimeTypeChecker(schema: TArray<any>, value: any): Kind.LazyFai
     end
 
     -- 입력의 메타테이블(__iter/__len/__index)은 무시하고 실제 필드만 본다. 일반화 반복과 # 는 메타메서드를 따르므로,
-    -- 메타테이블이 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다 (리뷰 A2-03).
+    -- 메타테이블이 있는 테이블이 내용을 거짓으로 보고하거나 검증 중에 임의 코드를 실행할 수 있다.
     -- 키는 1 이상의 정수여야 하고, 개수와 가장 큰 키가 같아야 1..n 이 빈틈없이 채워진 것이다.
     -- (# 는 구멍이 있으면 아무 경계나 돌려줄 수 있어서 연속성 판단에 쓸 수 없다)
+    -- Ref: docs/code-review-2026-10-05.md A2-03
     local count = 0
     local maxKey = 0
     for key: any, innerValue: any in next, value do

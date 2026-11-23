@@ -1,10 +1,11 @@
 --!strict
 
--- 스키마 종류(Kind)와 인스턴스 (리뷰 문서 결정 10, docs/api-normalization.md).
+-- 스키마 종류(Kind)와 인스턴스 (docs/api-normalization.md).
 --
 -- 스키마 인스턴스는 tag 와 옵션을 데이터 필드로 가진 테이블이고, 동작은 종류마다 하나씩 있는 공유 메서드 테이블을
 -- 메타테이블로 달아서 얻는다. 컨테이너는 안쪽 스키마의 메서드를 직접 부르므로 네임스페이스나 등록 절차가 없다.
 -- tag 와 필드를 그대로 데이터로 두므로 tbox_squish 처럼 schema.tag 로 분기하는 쪽은 바뀌지 않는다.
+-- Ref: docs/code-review-2026-10-05.md 결정 10
 
 -- 검사 실패의 단계. 잎은 만들 때 정하고, 감싸는 실패는 안쪽(cause)의 것을 물려받는다 (docs/error-path-design.md).
 -- 그래서 트리의 어느 노드를 보더라도 phase 가 있다 (맨 바깥에만 두면 같은 Failure 타입이 위치에 따라 모양이 달라진다)
@@ -25,7 +26,7 @@ export type Failure = {
     -- Union 타입 실패: 분기 순서대로의 실패
     read branches: { Failure }?,
     read phase: Phase,
-    -- 들여쓰기된 전체 메시지 (예전 클로저가 만들던 문자열과 글자 하나까지 같다)
+    -- 들여쓰기된 전체 메시지 (각 스키마 테스트의 기대 문자열이 이 렌더링을 글자 단위로 고정한다)
     message: (self: any) -> string,
     -- key 가 있는 단계만 바깥부터. Union 타입 실패에서 멈춘다 (어느 분기로 내려가야 할지 정할 수 없으므로)
     path: (self: any) -> { string | number },
@@ -91,7 +92,8 @@ export type Kind = {
 }
 
 -- 스키마 판정. 덕 타이핑(typeof(v.tag) == "string") 대신 Kind 가 만든 메타테이블인지 본다 (quad 의 Brand 방식).
--- 덕 타이핑은 tag 필드를 가진 아무 테이블이나 스키마로 오해해 검사 중에 내부 에러로 터졌다 (agy adversary B-2)
+-- 덕 타이핑은 tag 필드를 가진 아무 테이블이나 스키마로 오해해 검사 중에 내부 에러로 터진다
+-- Ref: docs/code-review-2026-10-05.md agy adversary B-2
 const kindMetas: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- 인스턴스의 데이터 필드는 __index 보다 먼저 보이므로, 메서드와 같은 이름의 필드가 있으면 그 메서드를 가린다
@@ -267,15 +269,17 @@ const function define(tag: string, methods: KindMethods, optionNames: { string }
 end
 
 -- 내장 종류를 정의한다 (src/schema/* 전용). optionNames 는 팩토리가 받는 옵션 이름 전부다: 오타나 사라진 옛 이름
--- (`isFinite`, `fixedLength` 등)을 조용히 무시하면 제약이 빠진 스키마가 만들어지므로 New 가 거부한다 (agy regress4 OPT-02)
+-- (`isFinite`, `fixedLength` 등)을 조용히 무시하면 제약이 빠진 스키마가 만들어지므로 New 가 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 OPT-02
 const function Kind(tag: string, methods: KindMethods, optionNames: { string }): Kind
     builtinTags[tag] = true
     return define(tag, methods, optionNames)
 end
 
 -- 사용자 메서드의 반환값을 확인하는 래퍼. 규약을 어긴 값은 조용히 통과하거나(checkType 이 false 를 돌려주면 모든 값이
--- 통과한다) 한참 뒤 엉뚱한 곳에서 터지므로, 돌려준 자리에서 바로 알린다 (agy regress4 HOLE-01, HOLE-02).
+-- 통과한다) 한참 뒤 엉뚱한 곳에서 터지므로, 돌려준 자리에서 바로 알린다.
 -- 내장 종류에는 씌우지 않는다 (검사마다 함수 호출이 하나 더 생기므로).
+-- Ref: docs/code-review-2026-10-05.md agy regress4 HOLE-01, HOLE-02
 const function checkedMethod(tag: string, name: string, method: any, expected: string): any
     return function(self: any, value: any): any
         const result = method(self, value)
@@ -359,7 +363,8 @@ end
 -- options 는 팩토리가 받은 옵션 테이블 그대로다: 공통 메타(id/title/description)를 옮겨 담고, 종류가 옵션 이름을
 -- 선언했다면 모르는 옵션을 거부한다. 에러 레벨 3 은 팩토리를 부른 사용자 코드를 가리킨다.
 -- 만든 인스턴스는 얼린다: 스키마는 만든 뒤 바꾸지 않는다는 전제(검사 순서 캐시 등)가 있고, 인스턴스에 메서드와 같은
--- 이름의 필드를 나중에 대입하면 그 메서드가 가려지기 때문이다 (agy regress4 HOLE-04)
+-- 이름의 필드를 나중에 대입하면 그 메서드가 가려지기 때문이다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 HOLE-04
 const function New<T>(kind: Kind, options: SchemaOptions?, data: { [string]: any }): T
     const allowed = kind.options
     if options and allowed then

@@ -34,7 +34,8 @@ Helper.expectFail(
 Helper.expectEqual(tostring(mergedObjectTest), mergedObjectTest:format())
 Helper.expectTrue(not mergedObjectTest:isNilable(), "merge cannot be nil")
 -- children 은 Object 와 같이 합쳐진 필드의 스키마다 (구성 요소 Object 들이 아니다): 실제로 검사되는 것이 합친 props
--- 이기 때문이다. 구성 요소는 schema.components 에 남아 있고 format() 이 그것을 보여준다 (agy regress4 REG-01)
+-- 이기 때문이다. 구성 요소는 schema.components 에 남아 있고 format() 이 그것을 보여준다
+-- Ref: docs/code-review-2026-10-05.md agy regress4 REG-01
 const mergedChildren = {}
 for _, child in mergedObjectTest:children() do
     table.insert(mergedChildren, child:format())
@@ -50,7 +51,8 @@ const permissive = Type.Merge(Type.Pack(Type.Object({ a = Type.Number() })), { a
 Helper.expectOk(permissive:checkType({ a = 1, extra = true }))
 Helper.expectOk(permissive:checkConstraints({ a = 1, extra = true }))
 
--- 튜플이 아닌 입력이나 Object/Merge 가 아닌 멤버는 거부한다 (리뷰 A1-13)
+-- 튜플이 아닌 입력이나 Object/Merge 가 아닌 멤버는 거부한다
+-- Ref: docs/code-review-2026-10-05.md A1-13
 Helper.expectError(function()
     (Type.Merge :: any)({ Type.Object({}) })
 end, "merge members must be passed as Type.Pack(...)")
@@ -58,7 +60,7 @@ Helper.expectError(function()
     (Type.Merge :: any)(Type.Pack(Type.Object({}), Type.String()))
 end, "merge member 2 must be an Object or Merge schema")
 
--- 타입 에러 메시지는 Merge 자신의 format 으로 스키마를 보여준다 (예전에는 TObject<...> 로 표시됐다)
+-- 타입 에러 메시지는 Merge 자신의 format 으로 스키마를 보여준다 (Object 의 것을 쓰면 TObject<...> 로 표시된다)
 Helper.expectFail(permissive:checkType(5), "table expected for TMerge<TObject<{ a: TNumber }>>, but got number")
 
 return true

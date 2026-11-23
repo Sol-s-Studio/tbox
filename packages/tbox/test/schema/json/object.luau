@@ -72,7 +72,8 @@ Helper.expectEqual(box:luau(), `\{ ["1aaa"]: number, hello: string, world: numbe
 Helper.expectEqual(box:format(), `TObject<\{ ["1aaa"]: TNumber, hello: TString, world: TNumber }>`)
 
 -- 값의 키는 문자열만 허용되므로 문자열이 아닌 키의 필드는 만족시킬 수 없다. 정적 타입으로는 막히지만 any 로 들어와도
--- 만드는 시점에 거부한다 (agy regress3 API-02). props 자체가 테이블이 아닐 때도 내부 순회 에러 대신 알린다
+-- 만드는 시점에 거부한다. props 자체가 테이블이 아닐 때도 내부 순회 에러 대신 알린다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 API-02
 Helper.expectError(function()
     Type.Object({ [1] = Type.Number(), a = Type.String() } :: any)
 end, "object property keys must be strings, but got key 1 (number)")

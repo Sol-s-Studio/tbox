@@ -52,7 +52,8 @@ const _objectFull: Type.Static<typeof(object)> = { a = 1, b = "x" }
 const _objectBad: Type.Static<typeof(object)> = { a = "x" } --! expect-error
 const _objectMissing: Type.Static<typeof(object)> = { b = "x" } --! expect-error
 
--- 옵션을 테이블 리터럴로 넘겨도 타입 에러가 나지 않는다 (예전에는 났다, 리뷰 A3-02)
+-- 옵션을 테이블 리터럴로 넘겨도 타입 에러가 나지 않는다
+-- Ref: docs/code-review-2026-10-05.md A3-02
 const withOptions = Type.Object({ a = Type.Number() }, { allowUnknownProps = true })
 const _withOptionsOk: Type.Static<typeof(withOptions)> = { a = 1 }
 const _withOptionsBad: Type.Static<typeof(withOptions)> = { a = "x" } --! expect-error
@@ -67,7 +68,8 @@ const merge = Type.Merge(Type.Pack(Type.Object({ a = Type.Number() }), (Type.Obj
 const _mergeOk: Type.Static<typeof(merge)> = { a = 1, b = "x" }
 const _mergeBad: Type.Static<typeof(merge)> = { a = 1, b = 2 } --! expect-error
 
--- 스키마 타입 자체가 union 이면 각 멤버의 Static 을 합친다 (예전에는 첫 멤버만 돌려줬다, 리뷰 A1-09)
+-- 스키마 타입 자체가 union 이면 각 멤버의 Static 을 합친다 (첫 멤버만 돌려주면 나머지 멤버의 값이 거부된다)
+-- Ref: docs/code-review-2026-10-05.md A1-09
 const function pick(flag: boolean)
     return if flag then Type.String() else Type.Number()
 end
@@ -76,20 +78,23 @@ const _pickedString: Type.Static<typeof(picked)> = "x"
 const _pickedNumber: Type.Static<typeof(picked)> = 1
 const _pickedBad: Type.Static<typeof(picked)> = true --! expect-error
 
--- 타입이 any 인 스키마의 Static 은 any 다 (예전에는 never 가 되어 컨테이너로 번졌다, 리뷰 A2-02)
+-- 타입이 any 인 스키마의 Static 은 any 다 (never 가 되면 컨테이너로 번진다)
+-- Ref: docs/code-review-2026-10-05.md A2-02
 const dynamic: any = Type.Number()
 const _dynamicAny: Type.Static<typeof(dynamic)> = "anything"
 const dynamicArray = Type.Array(dynamic)
 const _dynamicArray: Type.Static<typeof(dynamicArray)> = { "anything", 1 }
 
--- 인덱서만 있는 props 테이블도 인덱서를 보존한다 (예전에는 봉인된 {} 가 됐다, 리뷰 A2-02)
+-- 인덱서만 있는 props 테이블도 인덱서를 보존한다 (버리면 봉인된 {} 가 된다)
+-- Ref: docs/code-review-2026-10-05.md A2-02
 const indexedProps: { [string]: typeof(Type.Number()) } = {}
 const indexed = Type.Object(indexedProps)
 const indexedValue: Type.Static<typeof(indexed)> = { a = 1 }
 const _indexedRead: number = indexedValue.foo
 const _indexedBad: Type.Static<typeof(indexed)> = { a = "x" } --! expect-error
 
--- 타입이 any 인 스키마도 Merge 에 넣을 수 있다 (Merge 의 정적 검사가 any 를 거부하면 안 된다, agy regress RISK-4)
+-- 타입이 any 인 스키마도 Merge 에 넣을 수 있다 (Merge 의 정적 검사가 any 를 거부하면 안 된다)
+-- Ref: docs/code-review-2026-10-05.md agy regress RISK-4
 const dynamicObject: any = Type.Object({ b = Type.String() })
 const mergedDynamic = Type.Merge(Type.Pack(Type.Object({ a = Type.Number() }), dynamicObject))
 const _mergedDynamic: Type.Static<typeof(mergedDynamic)> = { a = 1 }
@@ -178,9 +183,11 @@ const _partialMergedFull: PartialMerged = { key = "k", id = 1 }
 const _partialMergedBad: PartialMerged = { id = 1 } --! expect-error
 const _partialMergedBadField: PartialMerged = { key = "k", id = "x" } --! expect-error
 
--- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다, agy regress2 NEW-02)
+-- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다)
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-02
 const _unknownStatic: Type.Static<unknown> = "anything"
--- 다른 타입 함수들도 unknown 을 분해하려다 죽지 않는다 (agy regress3 BUG-05)
+-- 다른 타입 함수들도 unknown 을 분해하려다 죽지 않는다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 BUG-05
 const unknownProps: unknown = {}
 const unknownObject = Type.Object(unknownProps)
 const _unknownObject: Type.Static<typeof(unknownObject)> = "anything"
@@ -194,7 +201,8 @@ const _vector3Bad: Type.Static<typeof(vector3)> = 1 --! expect-error
 const basePart = Type.Instance<<BasePart>>("BasePart")
 const _instanceBad: Type.Static<typeof(basePart)> = 1 --! expect-error
 
--- EnumItem: enumType 은 Enum 만, allowedItems 는 ItemType 의 항목만 받는다 (리뷰 B3-03)
+-- EnumItem: enumType 은 Enum 만, allowedItems 는 ItemType 의 항목만 받는다
+-- Ref: docs/code-review-2026-10-05.md B3-03
 const material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = { Enum.Material.Plastic } })
 const _materialOk: Type.Static<typeof(material)> = Enum.Material.Wood
 const _materialBad: Type.Static<typeof(material)> = Enum.Font.Arial --! expect-error
@@ -207,7 +215,8 @@ const _inferredOk: Type.Static<typeof(inferred)> = Enum.Material.Wood
 const _inferredBad: Type.Static<typeof(inferred)> = Enum.Font.Arial --! expect-error
 
 -- 알려진 문제 -------------------------------------------------------------------------------------
--- 아래는 아직 고치지 않은 정적 타입 결함이다 (docs/code-review-2026-10-05.md). 고치면 해당 줄이 실패한다.
+-- 아래는 아직 고치지 않은 정적 타입 결함이다. 고치면 해당 줄이 실패한다.
+-- Ref: docs/code-review-2026-10-05.md
 
 -- A4-01: Pack 의 마지막 인자가 함수 호출이면 Static 이 풀리지 않는다 (맞는 값도 에러)
 const unparenthesized = Type.Union(Type.Pack(Type.Number(), Type.String())) --! expect-error

@@ -47,7 +47,7 @@ Helper.expectOk(Type.NumberRange({ min = 0 }):checkConstraints({ Min = 0, Max = 
 Helper.expectOk(Type.NumberRange():checkConstraints({ Min = nan, Max = nan }))
 
 -- 실제 값은 float32 로 저장된다. 경계값 그 자체로 만든 값의 크기는 toFloat32(경계) 와 같으므로 통과해야 하고
--- (예전에는 64비트 경계와 비교해 반대편에 놓였다), float32 로 한 칸 바깥이면 거부해야 한다
+-- (64비트 경계와 비교하면 반대편에 놓인다), float32 로 한 칸 바깥이면 거부해야 한다
 Helper.expectOk(Type.NumberRange({ maxSpan = 0.1 }):checkConstraints({ Min = 0, Max = Util.toFloat32(0.1) }))
 Helper.expectOk(Type.NumberRange({ minSpan = 2.3 }):checkConstraints({ Min = 0, Max = Util.toFloat32(2.3) }))
 
@@ -57,7 +57,8 @@ Helper.expectFail(
     "range too wide. maximum allowed span (max - min) is 0.1"
 )
 
--- 모순된 경계 옵션은 만드는 시점에 거부한다 (agy regress2 NEW-03/04)
+-- 모순된 경계 옵션은 만드는 시점에 거부한다
+-- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-03/04
 Helper.expectError(function()
     Type.NumberRange({ min = 5, max = 1 })
 end, "min must not be greater than max, but got min = 5 and max = 1")
@@ -65,7 +66,8 @@ Helper.expectError(function()
     Type.NumberRange({ minSpan = 5, maxSpan = 1 })
 end, "minSpan must not be greater than maxSpan, but got minSpan = 5 and maxSpan = 1")
 
--- 크기/길이 경계는 음수일 수 없다 (agy regress3 RISK-01)
+-- 크기/길이 경계는 음수일 수 없다
+-- Ref: docs/code-review-2026-10-05.md agy regress3 RISK-01
 Helper.expectError(function()
     Type.NumberRange({ maxSpan = -1 })
 end, "maxSpan must be non-negative, but got -1")

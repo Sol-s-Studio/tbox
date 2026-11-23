@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 18단계(끝 17), 다음 S16 [이후] Studio 실환경 스위트
+description: "책상의 지금 계획 19단계(끝 17), 하는 중 S19 주석 정리 (스캐너 + Ref: 꼬리 + --- 문서 주석)"
 status: active
 ---
 
@@ -34,8 +34,10 @@ status: active
 - [x] S15 [이후] tbox_remote 구현
   코어(spec, pipeline, types)와 얇은 바인딩 구현, 검토 통과, cd6f577. 바인딩은 Studio 미실행 (S16 에서)
 - [ ] S16 [이후] Studio 실환경 스위트
-  Studio 연결 필요
+  Studio 연결 필요 (사용자가 나중에 연결)
 - [x] S17 [이후] TODO.md 정리 + B3-03·C2-05·NEW-09
   34463d2. EnumItem 옵션 타입 조임(B3-03), test-todo.md 삭제(C2-05), Merge 제한 문서화(NEW-09, Q29), TODO.md 는 열린 항목 6개만
 - [x] S18 [기록만] OPT-02 정적 검사
   new solver 가 남는 키를 안 봐서 불가
+- [~] S19 주석 정리 (스캐너 + Ref: 꼬리 + --- 문서 주석)
+  1) 스캐너 기계 수정 16건 커밋, 2) 이력 표현 21건 + 리뷰 id 약 100곳을 Ref: 꼬리로 (opus 서브에이전트), 3) 공개 API 약 100개 함수에 영어 --- 문서 주석 (Q30 doc-en)

@@ -32,7 +32,7 @@ const function expectRoundTrip(schema: any, value: any, label: string)
     Helper.expectEqual(result, value, label)
 end
 
--- ── 기본 타입 ────────────────────────────────────────────────────────────────────────────────────
+-- 기본 타입 ------------------------------------------------------------------------------------
 for _, value in { 0, 1, -1, 255, 65536, -2147483648, 1.5, -0.1, 1e300, math.huge, -math.huge, 0 / 0 } do
     expectRoundTrip(Type.Number(), value, `number {value}`)
 end
@@ -68,7 +68,7 @@ do
     Helper.expectEqual(buffer.len(buf), 0, "singleton bytes")
 end
 
--- ── 컨테이너 ─────────────────────────────────────────────────────────────────────────────────────
+-- 컨테이너 -------------------------------------------------------------------------------------
 expectRoundTrip(Type.Optional(Type.String()), nil, "optional nil")
 expectRoundTrip(Type.Optional(Type.String()), "x", "optional value")
 
@@ -108,7 +108,7 @@ expectRoundTrip(
     "map with number keys"
 )
 
--- ── Union ────────────────────────────────────────────────────────────────────────────────────────
+-- Union ----------------------------------------------------------------------------------------
 const StringOrNumber = Type.Union(Type.Pack(Type.String(), (Type.Number())))
 expectRoundTrip(StringOrNumber, "text", "union first branch")
 expectRoundTrip(StringOrNumber, 42, "union second branch")
