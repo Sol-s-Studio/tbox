@@ -311,7 +311,8 @@
 
 - **처리함**: A1-01~A1-19, A2-01~A2-09, A3-01~A3-06, A5-01(우회법 문서화 + 정적 테스트 고정), A5-02, B1-01~B1-11,
   B2-01~B2-06, B3-01, B3-02, B3-04, B4-02, B4-03, C1-01~C1-04, C1-06~C1-12, C1-14, C1-16, C2-01~C2-04
-- **결정 대기**: A4-01 (Tuple 마지막 인자 — 정적 테스트에 고정, 배열 API 실험 후 결정)
+- **결정 대기**: A4-01 (Tuple 마지막 인자 — 정적 테스트에 고정). 배열 API 실험은 끝남: Union 은 배열 꼴로 풀리고 Merge 는 순서
+  때문에 안 됨 (`docs/union-array-api.md`, 채택 여부는 desk Q32)
 - **남김 (별도 작업)**:
   - B4-01: ColorSequence 키포인트 색상 제약 옵션 (기능 추가, `packages/tbox/TODO.md`)
 - **2026-11-23 처리**: B3-03 (`EnumItem` 의 `enumType: Enum?`, `allowedItems: { ItemType }?`, 타입 인자 없이도 `allowedItems`

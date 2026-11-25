@@ -1,45 +1,17 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 20단계(끝 20)
+description: 책상의 지금 계획 4단계(끝 3), 하는 중 S4 Union/Merge 배열 API 실험 (A4-01)
 status: active
 ---
 
 # 지금 계획
 
-- [x] S1 인계 문서 검증
-  주장 9건 실측. 1건(luau-lsp 1.70.1)은 미측정
-- [x] S2 사실 정정 문서 반영
-  stylua 경고, fflag 확인 무효 표시, init.luau 원인, Merge 원인 (재현 완료분만)
-- [x] S3 (A & B)? 실측
-  MergeInner 를 빼고 analyze 해서 깨지는 꼴이 있는지 찾고, 없으면 문구를 좁힌다
-- [x] S4 delegate 일원화 (Q1)
-  로컬 delegate-agy 스킬·스크립트 → qwreey-delegate 플러그인, AGENTS.md 추가
-- [x] S5 luau-lsp 진단 정합 (Q2)
-  1.70.1 핀, 플래그 제거, 정의 파일 갱신. 플러그인 Roblox 모드는 다음 세션에서 진단으로 확인 필요
-- [x] S6 luau-kb 팩 켜기 (Q3)
-- [x] S7 .gitignore·메모리·세션 기록 (Q4~Q6)
-- [x] S8 인계 파일 삭제
-- [x] S9 개명: isNilable, namePattern, minBytes/maxBytes (Q13, Q15)
-  기계적 치환, 각각 커밋
-- [x] S10 id 를 예약 필드로 문서화 (Q14)
-- [x] S11 구조화 에러 경로 구현 (Q7, Q12, Q16)
-  v2 지연 실패, 4380bb1
-- [x] S12 Type.Tuple 개명 (Q11)
-  결정 대기
-- [x] S13 agy 5차 리뷰
-  LAZY-01 재현해 고침
-- [x] S14 크기 사전 검사 진입점 (결정 9)
-  Remote.measure, cd6f577
-- [x] S15 tbox_remote 구현
-  cd6f577
-- [x] S16 Studio 실환경 스위트
-  c859654. tbox 3파트 OK, tbox_remote 바인딩 Play 실측 전부 기대대로
-- [x] S17 TODO.md 정리 + B3-03·C2-05·NEW-09
-  34463d2
-- [x] S18 [기록만] OPT-02 정적 검사
-  new solver 가 남는 키를 안 봐서 불가
-- [x] S19 주석 정리 (스캐너 + Ref: 꼬리 + --- 문서 주석)
+- [x] S1 주석 정리 (스캐너 + Ref: 꼬리 + --- 문서 주석)
   a8617aa, cd109fa, 2c01441
-- [x] S20 String pattern + minChars/maxChars (Q31)
-  String 에 minCodepoints/maxCodepoints (utf8.len, 잘못된 UTF-8 거부)와 pattern (앵커 없는 Lua 패턴, 메시지에 값 없음) 추가. 검사 순서 바이트 -> UTF-8/코드포인트 -> 패턴
+- [x] S2 Studio 실환경 스위트
+  c859654
+- [x] S3 String pattern + minUtf8Chars/maxUtf8Chars (Q31)
+  7f96917, 2a303b3
+- [~] S4 Union/Merge 배열 API 실험 (A4-01)
+  Type.Union({ a, b }) 꼴에서 Static 이 풀리는지, 마지막 인자 괄호 우회가 사라지는지 탐침. 결과로 채택 여부를 책상에

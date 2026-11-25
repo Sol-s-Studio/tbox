@@ -5,7 +5,7 @@
 - [ ] 값만 나열하는 열거 편의 팩토리 (`Type.Literals("a", "b")` 같은 것. `Type.Enum` 은 Roblox Enum 스키마라 이름은 따로).
       지금은 `Union(Pack(Singleton("a" :: "a"), (Singleton("b" :: "b"))))` 로 충분하고(`RobloxApi.md` 2절,
       `docs/error-path-design.md` "범위 밖"), 정적 타입이 `T...` 에서 리터럴을 유지하는지가 열려 있음.
-- [ ] Union/Merge 의 배열 API 실험 (`Type.Union({ a, b })`): Pack 의 마지막 인자를 괄호로 감싸는 우회(A4-01)를 없앨 수 있는지.
-      `docs/code-review-2026-10-05.md` 결정 5.
+- [ ] Union 배열 꼴 (`Type.Union({ a, b })`): 실험은 끝났고 Union 은 되고 Merge 는 순서 때문에 안 됨 (`docs/union-array-api.md`).
+      채택 여부는 desk Q32.
 - [ ] ColorSequence/ColorSequenceKeypoint 의 Color3 값 제약 옵션 (리뷰 B4-01).
 - [ ] CI: 지금은 `mise run check` 를 사람이 돌림. GitHub Actions 라면 mise 설치와 `pesde install` 스텝부터.
