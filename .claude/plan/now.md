@@ -1,7 +1,7 @@
 ---
 format: 1
 title: 지금 계획
-description: 책상의 지금 계획 4단계(끝 3), 하는 중 S4 Union/Merge 배열 API 실험 (A4-01)
+description: 책상의 지금 계획 4단계(끝 4)
 status: active
 ---
 
@@ -13,5 +13,5 @@ status: active
   c859654
 - [x] S3 String pattern + minUtf8Chars/maxUtf8Chars (Q31)
   7f96917, 2a303b3
-- [~] S4 Union/Merge 배열 API 실험 (A4-01)
-  Type.Union({ a, b }) 꼴에서 Static 이 풀리는지, 마지막 인자 괄호 우회가 사라지는지 탐침. 결과로 채택 여부를 책상에
+- [x] S4 Union/Merge 배열 API 실험 (A4-01)
+  실험 끝 (363bbdd, docs/union-array-api.md). Union 배열 꼴은 됨, Merge 는 순서 때문에 안 됨. 채택은 Q32. 부수로 README patch 예시 버그 수정 (3509314)

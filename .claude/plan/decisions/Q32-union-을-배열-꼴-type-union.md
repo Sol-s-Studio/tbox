@@ -1,34 +1,37 @@
 ---
 format: 1
-title: "Union 을 배열 꼴 `Type.Union({ a, b })` 로 바꿀까? (실험 결과: Union 은 됨, Merge 는 순서 때문에 안 됨)"
-description: "Union 을 배열 꼴 `Type.Union({ a, b })` 로 바꿀까? (실험 결과: Union 은 됨, Merge 는 순서 때문에 안 됨) 권장 array) Union 만 배열 꼴로 바꿈 (breaking)"
+title: Union/Merge 의 괄호 규칙(A4-01)을 어떻게 할까? 배열 꼴은 2차 조사로 권하지 않게 됨
+description: Union/Merge 의 괄호 규칙(A4-01)을 어떻게 할까? 배열 꼴은 2차 조사로 권하지 않게 됨 권장 keep) 지금대로 Pack + 괄호 규칙
 status: active
 id: Q32
-urgency: soon
-blocks: Union 배열 꼴 구현 (팩토리, 타입, 테스트, README, squish/remote 사용처)
-recommended: array
+urgency: later
+blocks: 없음 (지금 상태가 keep)
+recommended: keep
 created: 2026-11-25T01:52:02.594Z
 ---
 
-# Q32. Union 을 배열 꼴 `Type.Union({ a, b })` 로 바꿀까? (실험 결과: Union 은 됨, Merge 는 순서 때문에 안 됨)
+# Q32. Union/Merge 의 괄호 규칙(A4-01)을 어떻게 할까? 배열 꼴은 2차 조사로 권하지 않게 됨
 
 ## 맥락
 
-실험 기록: `docs/union-array-api.md`.
+2차 조사 기록: `docs/union-array-api.md` "2차 조사".
 
-- **Union 배열 꼴은 정적 타입이 잘 풀립니다.** 마지막 멤버가 호출이어도 괄호가 필요 없고(A4-01 미재현), 옵션, 중첩, 지역 변수 배열, 사용자 종류 모두 정상.
-- **Merge 는 배열로 못 바꿉니다.** 배열 요소 타입은 union 이라 순서가 사라지는데(`{a,b,c}` 가 `a,c,b`), Merge 는 같은 키를 뒤가 이깁니다. tbox_remote 인자 Pack 도 자리 순서가 의미라 그대로여야 합니다.
-- 런타임 변경은 작음: 팩토리가 배열을 받아 지금 모양(`{ n, ... }`)으로 담으면 squish 등은 그대로.
-- 아직 publish 전이라 breaking 비용이 낮습니다.
+- **배열 꼴은 내려놓기를 권합니다.** 한 곳에만 있는 꼴이고, 기대는 추론(`{A, B}` 가 `{A|B}`)이 명세 없는 솔버 동작이라 변동 위험 중간. 부작용도 있음: `{ any }` 주석이면 조용히 any, `table.insert` 로 멤버를 더하면 에러.
+- **A4-01 은 업스트림 미수정.** luau#2386 열림, 수정 PR #2824 는 병합 없이 닫힘. 고쳐지면 지금 Pack 꼴이 그대로 괄호 없이 풀리고, "알려진 문제" 정적 테스트가 실패해서 알려 줌.
+- **Pack 자체를 고치는 길이 있음:** `Type.Pack` 타입을 0..32 인자 오버로드로. 괄호 없이 Union/Merge/remote 모두 풀리고 순서 유지. 대가: `Pack(...)` 가변 전달 불가(저장소엔 없음), 33개 이상 불가, 잘못 부르면 오버로드 33개가 나열되는 긴 에러, 분석 호출당 약 2.5ms.
 
 ## 선택지
 
-- array) Union 만 배열 꼴로 바꿈 (breaking)
-  규칙이 하나로 설명됨: 순서가 의미 있으면 Pack(Merge, remote 인자), 집합이면 배열(Union). 가장 흔한 Union 에서 괄호 규칙이 사라짐
-- both) Union 이 두 꼴 모두 받음
-  기존 코드 유지. 대신 같은 일을 하는 두 꼴이 계속 문서에 남고 타입 함수가 두 갈래
 - keep) 지금대로 Pack + 괄호 규칙
-  변경 없음. A4-01 우회를 계속 문서화
+  명세된 동작에만 기대고 변경 없음. 업스트림이 고치면 정적 테스트가 알려 주고 규칙만 지우면 됨
+- overload) Pack 을 인자 수별 오버로드로
+  꼴 하나로 괄호 규칙이 사라짐(Union, Merge, remote 모두). 대신 긴 에러 메시지와 32개 상한, 가변 전달 불가
+- array) Union 만 배열 꼴
+  1차 권장안이었으나 위 이유로 비추천
 
-**권장 array) Union 만 배열 꼴로 바꿈 (breaking)**
-publish 전이라 지금 바꾸는 비용이 가장 낮고, "순서가 의미 있으면 Pack" 이라는 한 줄 규칙으로 두 꼴이 공존하는 이유가 설명됩니다
+**권장 keep) 지금대로 Pack + 괄호 규칙**
+괄호 규칙은 문서화와 정적 테스트로 이미 관리되고, 업스트림 수정이 오면 자동으로 드러납니다. 오버로드는 실사용에서 괄호가 실제로 불편하다고 느껴질 때 꺼낼 준비된 대안으로 기록해 둡니다
+
+## 코멘트
+
+- 2026-11-25T02:13:59.926Z agent: 결정을 다듬음: 질문 고침, 배경 고침, 선택지 overload 추가, 선택지 both 뺌, 선택지 keep, array 고침, 권장 array → keep, 권장 이유 고침, 곧 → 나중, 기다리는 것 고침
