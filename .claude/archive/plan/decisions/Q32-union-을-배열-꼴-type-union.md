@@ -1,13 +1,15 @@
 ---
 format: 1
 title: Union/Merge 의 괄호 규칙(A4-01)을 어떻게 할까? 배열 꼴은 2차 조사로 권하지 않게 됨
-description: Union/Merge 의 괄호 규칙(A4-01)을 어떻게 할까? 배열 꼴은 2차 조사로 권하지 않게 됨 권장 keep) 지금대로 Pack + 괄호 규칙
-status: active
+description: Union/Merge 의 괄호 규칙(A4-01)을 어떻게 할까? 배열 꼴은 2차 조사로 권하지 않게 됨 답 keep) 지금대로 Pack + 괄호 규칙
+status: archived; answered keep) 지금대로 Pack + 괄호 규칙
 id: Q32
 urgency: later
 blocks: 없음 (지금 상태가 keep)
 recommended: keep
 created: 2026-11-25T01:52:02.594Z
+answered: 2026-11-25T04:35:28.721Z
+answer: keep
 ---
 
 # Q32. Union/Merge 의 괄호 규칙(A4-01)을 어떻게 할까? 배열 꼴은 2차 조사로 권하지 않게 됨
@@ -35,3 +37,7 @@ created: 2026-11-25T01:52:02.594Z
 ## 코멘트
 
 - 2026-11-25T02:13:59.926Z agent: 결정을 다듬음: 질문 고침, 배경 고침, 선택지 overload 추가, 선택지 both 뺌, 선택지 keep, array 고침, 권장 array → keep, 권장 이유 고침, 곧 → 나중, 기다리는 것 고침
+
+## 답
+
+keep
