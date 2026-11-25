@@ -93,7 +93,8 @@ local Material = Type.EnumItem<<Enum.Material>>(Enum.Material, { allowedItems = 
 - **빈 칸이 있는 인벤토리**: 배열은 구멍을 허용하지 않습니다 (`Array(Optional(X))` 는 만들 때 에러). 칸 번호를 키로 하는
   Map 을 쓰세요: `Type.Map(Type.Number({ min = 1, max = 10, multipleOf = 1 }), Item, { maxItems = 10 })`.
 - **일부 필드만 보내는 수정 요청(patch)**: `Type.Partial(Item)` 은 Object/Merge 의 모든 필드를 선택으로 바꾼 새 Object 를
-  만듭니다 (원본은 그대로). 꼭 필요한 필드와 합치려면 `Type.Merge(Type.Pack(Type.Object({ id = ... }), (Type.Partial(Item))))`.
+  만듭니다 (원본은 그대로). 꼭 필요한 필드와 합치려면 Partial 을 **앞에** 두세요: `Type.Merge(Type.Pack(Type.Partial(Item), (Type.Object({ id = ... }))))`.
+  같은 키는 뒤 구성 요소가 이기므로, 순서를 바꾸면 Partial 의 선택 `id` 가 이겨 `id` 가 빠져도 통과합니다.
 - **숫자 고정값**: `Type.Singleton(1)` 은 런타임에 정확히 1 만 받지만, Luau 에 숫자 리터럴 타입이 없어 정적 타입은 `number` 입니다.
 
 ### 원격(RemoteEvent) 페이로드를 검증할 때

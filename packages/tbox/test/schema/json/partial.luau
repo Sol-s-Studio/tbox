@@ -56,6 +56,15 @@ const patch = Type.Merge(Type.Pack(Type.Object({ key = Type.String() }), partial
 Helper.expectOk(patch:check({ key = "k" }))
 Helper.expectFail(patch:check({}), "required object property 'key' is missing")
 
+-- 같은 키는 뒤 구성 요소가 이기므로, Partial 과 합쳐 일부 필드를 필수로 되돌리려면 Partial 을 앞에 둔다
+const Item = Type.Object({ id = Type.Number(), name = Type.String() })
+const idRequired = Type.Merge(Type.Pack(Type.Partial(Item), (Type.Object({ id = Type.Number() }))))
+Helper.expectFail(idRequired:check({ name = "x" }), "required object property 'id' is missing")
+Helper.expectOk(idRequired:check({ id = 1 }))
+-- 반대로 두면 Partial 의 선택 id 가 이겨 id 가 빠져도 통과한다
+const idOptional = Type.Merge(Type.Pack(Type.Object({ id = Type.Number() }), (Type.Partial(Item))))
+Helper.expectOk(idOptional:check({ name = "x" }))
+
 -- Object/Merge 가 아니면 만드는 시점에 거부한다
 Helper.expectError(function()
     Type.Partial(Type.Number() :: any)

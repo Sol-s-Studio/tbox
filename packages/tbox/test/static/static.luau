@@ -182,6 +182,11 @@ const _partialMergedOk: PartialMerged = { key = "k" }
 const _partialMergedFull: PartialMerged = { key = "k", id = 1 }
 const _partialMergedBad: PartialMerged = { id = 1 } --! expect-error
 const _partialMergedBadField: PartialMerged = { key = "k", id = "x" } --! expect-error
+-- 같은 키는 정적으로도 뒤 구성 요소가 이긴다: Partial 을 앞에 두면 id 가 다시 필수가 된다 (런타임과 같다)
+const idRequired = Type.Merge(Type.Pack(partialSchema, (Type.Object({ id = Type.Number() }))))
+type IdRequired = Type.Static<typeof(idRequired)>
+const _idRequiredOk: IdRequired = { id = 1 }
+const _idRequiredMissing: IdRequired = { name = "x" } --! expect-error
 
 -- unknown 인 스키마의 Static 은 unknown 이다 (never 면 어떤 값도 대입할 수 없다)
 -- Ref: docs/code-review-2026-10-05.md agy regress2 NEW-02
