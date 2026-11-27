@@ -313,8 +313,8 @@
   B2-01~B2-06, B3-01, B3-02, B3-04, B4-02, B4-03, C1-01~C1-04, C1-06~C1-12, C1-14, C1-16, C2-01~C2-04
 - **결정됨**: A4-01 (Tuple 마지막 인자 — 정적 테스트에 고정). Pack + 괄호 규칙을 유지하고 배열 API 는 채택하지 않음
   (desk Q32, 근거는 `docs/union-array-api.md`). 업스트림 luau#2386 이 고쳐지면 정적 테스트가 알려 줌
-- **남김 (별도 작업)**:
-  - B4-01: ColorSequence 키포인트 색상 제약 옵션 (기능 추가, `packages/tbox/TODO.md`)
+- **2026-11-27 처리**: B4-01 (ColorSequence/ColorSequenceKeypoint 의 `color` 옵션: Color3 스키마를 받아 키포인트의 Value 를
+  검사. desk Q33 에서 플래그 복사 대신 스키마 옵션으로 결정)
 - **2026-11-23 처리**: B3-03 (`EnumItem` 의 `enumType: Enum?`, `allowedItems: { ItemType }?`, 타입 인자 없이도 `allowedItems`
   에서 추론. Instance 는 문서화 유지), C2-05 (저장소 밖 경로가 있던 `test-todo.md` 삭제), NEW-09 (Merge 는 Object/Merge 만
   받는 제한으로 README 에 문서화. 사용자 종류의 참여는 Q29 에서 설계하지 않기로 확정), C1-05 (`squishCodecs`), C1-13 (`test-squish`, `test-remote`)

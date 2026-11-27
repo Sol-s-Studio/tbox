@@ -141,6 +141,15 @@ expectPath(badIndexFailure, { "items", 1.5 })
 const stringIndexFailure = fail(holes:check({ items = { 1, x = 2 } :: any }))
 expectPath(stringIndexFailure, { "items", "x" })
 
+-- ColorSequence 의 color: 키포인트 번호, 그다음 프로퍼티 이름 "Value" (mock 이라 제약 단계만 본다)
+const sequenceColor = Type.ColorSequence({ color = Type.Color3({ clampedOnly = true }) })
+const colorFailure = fail(sequenceColor:checkConstraints({
+    Keypoints = { { Time = 0, Value = { R = 0, G = 0, B = 0 } }, { Time = 1, Value = { R = 0, G = 0, B = 2 } } },
+}))
+expectPath(colorFailure, { 2, "Value" })
+expectPhaseEverywhere(colorFailure, "constraint")
+Helper.expectEqual(colorFailure:leaf():message(), "color components must be within 0 and 1")
+
 ----------------------------------------------------------------------------------------------------
 -- Map: 키 실패는 target "key", 값 실패는 target "value". 문자열, 숫자가 아닌 키는 tostring 으로 남는다
 ----------------------------------------------------------------------------------------------------

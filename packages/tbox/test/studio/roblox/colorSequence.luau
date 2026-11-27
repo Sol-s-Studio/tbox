@@ -75,4 +75,42 @@ Helper.expectError(function()
     ColorSequence.new(keypoints({ 0, 0.6, 0.3, 1 }))
 end, "ColorSequence: all keypoints must be ordered by time")
 
+-- color: 실제 값으로는 타입 단계도 태울 수 있다. 빨강을 타입 검사에서 거부하는 사용자 종류로 확인한다
+const red = Color3.new(1, 0, 0)
+const NotRed = Type.Kind("StudioNotRed", {
+    checkType = function(_self, value)
+        if typeof(value) ~= "Color3" or value == red then
+            return function()
+                return Type.TypeFailure("a color other than red expected")
+            end
+        end
+        return nil
+    end,
+    luau = function()
+        return "Color3"
+    end,
+    format = function()
+        return "TStudioNotRed"
+    end,
+}, {})
+const notRed = Type.ColorSequence({ color = Type.New(NotRed, nil, {}) })
+Helper.expectOk(notRed:checkType(ColorSequence.new(black, white)))
+const redFailure = notRed:checkType(ColorSequence.new(black, red))
+Helper.expectFail(
+    redFailure,
+    "color sequence keypoint type check failed at index 2.\n  keypoint color type check failed.\n    a color other than red expected"
+)
+const redPath = (redFailure :: Type.LazyFailure)():path()
+Helper.expectEqual(#redPath, 2)
+Helper.expectEqual(redPath[1], 2)
+Helper.expectEqual(redPath[2], "Value")
+
+-- 제약 단계: 실제 키포인트의 Value 가 Color3 스키마의 경계로 검사된다
+const darkOnly = Type.ColorSequence({ color = Type.Color3({ max = Color3.new(0.5, 0.5, 0.5) }) })
+Helper.expectOk(Common.check(darkOnly, ColorSequence.new(black, Color3.new(0.5, 0.5, 0.5))))
+Helper.expectFail(
+    Common.check(darkOnly, ColorSequence.new(black, white)),
+    "color sequence keypoint constraint check failed at index 2.\n  keypoint color constraint check failed.\n    r value too big. maximum allowed r value is 0.5"
+)
+
 return true

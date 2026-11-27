@@ -56,8 +56,8 @@
 | --- | --- | --- |
 | `cframe.luau` | — | `minPosition`, `maxPosition`, `minPositionMagnitude`, `maxPositionMagnitude`, `notNan`, `notInf`, `orthonormalOnly`, `orthonormalEpsilon`, `rightHandedOnly` |
 | `color3.luau` | — | `min`, `max`, `clampedOnly`, `notNan` |
-| `colorSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `sortedKeypointsOnly` |
-| `colorSequenceKeypoint.luau` | — | `minTime`, `maxTime` |
+| `colorSequence.luau` | — | `minKeypoints`, `maxKeypoints`, `sortedKeypointsOnly`, `color` (Color3 스키마) |
+| `colorSequenceKeypoint.luau` | — | `minTime`, `maxTime`, `color` (Color3 스키마) |
 | `dateTime.luau` | — | `minUnixTimestampMillis`, `maxUnixTimestampMillis`, `wholeSecondsOnly`, `robloxRangeOnly` |
 | `enum.luau` | — | — |
 | `enumItem.luau` | `enumType` | `allowedItems` |
@@ -158,7 +158,7 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
 
 - 생성자: `ColorSequenceKeypoint.new(time: number, color: Color3)`
 - 프로퍼티: `Time` (0~1), `Value` (Color3)
-- 제약 옵션 후보: `minTime`/`maxTime`, 내부 Color3 스키마 위임
+- 제약 옵션: `minTime`/`maxTime`, `color` (Value 를 검사할 Color3 스키마, 실패 경로의 끝은 `"Value"`)
 
 ### ColorSequence
 
@@ -171,7 +171,8 @@ CFrame 의 회전 부분은 쿼터니언이 아니라 **9개 raw float(기저벡
   - 첫 키포인트 `Time == 0`, 마지막 키포인트 `Time == 1`
   - 최대 키포인트 개수 20 (Studio 에서 확인: 21개부터 `ColorSequence.new(): table is too long.` 에러).
     `NumberSequence` 도 같습니다
-- 제약 옵션 후보: `minKeypoints`/`maxKeypoints`, 키포인트 요소용 하위 스키마.
+- 제약 옵션: `minKeypoints`/`maxKeypoints`, `color` (모든 키포인트의 Value 를 검사할 Color3 스키마, 실패 경로는
+  `{ 키포인트 번호, "Value" }`).
   `minKeypoints`/`maxKeypoints` 는 구현됨 — 엔진 범위(2~20) 밖이거나 음수/소수, min > max 면 팩토리가 에러를 냅니다
   (`NumberSequence` 도 같음)
 

@@ -219,6 +219,12 @@ const inferred = Type.EnumItem(Enum.Material, { allowedItems = { Enum.Material.P
 const _inferredOk: Type.Static<typeof(inferred)> = Enum.Material.Wood
 const _inferredBad: Type.Static<typeof(inferred)> = Enum.Font.Arial --! expect-error
 
+-- ColorSequence/ColorSequenceKeypoint 의 color 는 Color3 를 다루는 스키마만 받는다
+const _sequenceColor = Type.ColorSequence({ color = Type.Color3({ clampedOnly = true }) })
+const _keypointColor = Type.ColorSequenceKeypoint({ color = Type.Color3() })
+const _sequenceColorBad = Type.ColorSequence({ color = Type.String() }) --! expect-error
+const _keypointColorBad = Type.ColorSequenceKeypoint({ color = Type.Vector3() }) --! expect-error
+
 -- 알려진 문제 -------------------------------------------------------------------------------------
 -- 아래는 아직 고치지 않은 정적 타입 결함이다. 고치면 해당 줄이 실패한다.
 -- Ref: docs/code-review-2026-10-05.md

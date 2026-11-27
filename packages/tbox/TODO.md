@@ -7,5 +7,4 @@
       `docs/error-path-design.md` "범위 밖"), 정적 타입이 `T...` 에서 리터럴을 유지하는지가 열려 있음.
 - [ ] Pack 괄호 규칙(A4-01) 감시: 지금 규칙을 유지하기로 함 (desk Q32). 배열 꼴은 채택 안 함, 인자 수별 오버로드는 준비된 대안 (`docs/union-array-api.md`).
       업스트림 luau#2386 이 고쳐지면 `test/static/static.luau` 의 A4-01 줄이 실패하니 그때 규칙을 지운다.
-- [ ] ColorSequence/ColorSequenceKeypoint 의 Color3 값 제약 옵션 (리뷰 B4-01).
 - [ ] CI: 지금은 `mise run check` 를 사람이 돌림. GitHub Actions 라면 mise 설치와 `pesde install` 스텝부터.

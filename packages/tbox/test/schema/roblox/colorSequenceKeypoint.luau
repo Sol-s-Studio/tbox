@@ -35,4 +35,23 @@ Helper.expectError(function()
     Type.ColorSequenceKeypoint({ minTime = 0.8, maxTime = 0.2 })
 end, "minTime must not be greater than maxTime, but got minTime = 0.8 and maxTime = 0.2")
 
+-- color: Value(Color3) 를 Color3 스키마로 검사한다. mock 의 Value 도 R/G/B 모양만 흉내 낸다 (Color3 의 제약 검사가 읽는 것)
+const clamped = Type.ColorSequenceKeypoint({ color = Type.Color3({ clampedOnly = true }) })
+Helper.expectOk(clamped:checkConstraints({ Time = 0.5, Value = { R = 1, G = 0.5, B = 0 } }))
+Helper.expectFail(
+    clamped:checkConstraints({ Time = 0.5, Value = { R = 2, G = 0, B = 0 } }),
+    "keypoint color constraint check failed.\n  color components must be within 0 and 1"
+)
+-- Time 경계가 먼저 보고된다
+Helper.expectFail(
+    Type.ColorSequenceKeypoint({ maxTime = 0.8, color = Type.Color3({ clampedOnly = true }) })
+        :checkConstraints({ Time = 0.9, Value = { R = 2, G = 0, B = 0 } }),
+    "time too big. maximum allowed time is 0.8"
+)
+Helper.expectEqual(#clamped:children(), 1)
+Helper.expectEqual(#Type.ColorSequenceKeypoint():children(), 0)
+Helper.expectError(function()
+    Type.ColorSequenceKeypoint({ color = {} :: any })
+end, "keypoint color is not a schema")
+
 return true

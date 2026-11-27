@@ -39,4 +39,12 @@ Helper.expectFail(
 Helper.expectEqual(ColorSequenceKeypoint.new(0.8, white).Time > 0.8, true)
 Helper.expectOk(Common.check(schema, ColorSequenceKeypoint.new(0.8, white)))
 
+-- color: Value 를 Color3 스키마로 검사한다 (타입 단계는 test/studio/roblox/colorSequence.luau 의 사용자 종류가 본다)
+const darkOnly = Type.ColorSequenceKeypoint({ color = Type.Color3({ max = Color3.new(0.5, 0.5, 0.5) }) })
+Helper.expectOk(Common.check(darkOnly, ColorSequenceKeypoint.new(0.5, Color3.new(0.2, 0.2, 0.2))))
+Helper.expectFail(
+    Common.check(darkOnly, ColorSequenceKeypoint.new(0.5, white)),
+    "keypoint color constraint check failed.\n  r value too big. maximum allowed r value is 0.5"
+)
+
 return true

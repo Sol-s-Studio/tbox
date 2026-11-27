@@ -66,4 +66,29 @@ Helper.expectFail(
     "keypoint 2 time must not be nan"
 )
 
+-- color: 모든 키포인트의 Value(Color3) 를 Color3 스키마로 검사한다. 실패는 키포인트 번호와 "Value" 두 단계로 감싼다
+const function mockColorKeypoint(time: number, r: number)
+    return { Time = time, Value = { R = r, G = 0, B = 0 } }
+end
+const colored = Type.ColorSequence({ color = Type.Color3({ clampedOnly = true }) })
+Helper.expectOk(colored:checkConstraints({ Keypoints = { mockColorKeypoint(0, 0), mockColorKeypoint(1, 1) } }))
+Helper.expectFail(
+    colored:checkConstraints({ Keypoints = { mockColorKeypoint(0, 0), mockColorKeypoint(1, 2) } }),
+    "color sequence keypoint constraint check failed at index 2.\n  keypoint color constraint check failed.\n    color components must be within 0 and 1"
+)
+-- 키포인트 개수가 색보다 먼저 보고된다
+Helper.expectFail(
+    Type.ColorSequence({ maxKeypoints = 2, color = Type.Color3({ clampedOnly = true }) }):checkConstraints({
+        Keypoints = { mockColorKeypoint(0, 2), mockColorKeypoint(0.5, 0), mockColorKeypoint(1, 0) },
+    }),
+    "too many keypoints. maximum allowed keypoint count is 2"
+)
+Helper.expectEqual(#colored:children(), 1)
+Helper.expectEqual(#Type.ColorSequence():children(), 0)
+-- 스키마가 아니면 거부한다. 다른 값을 다루는 스키마(Type.Number() 등)는 사용자 종류와 구별할 수 없어 런타임에는 받고,
+-- 정적 타입(Kind.Schema<Color3>)이 막는다 (test/static/static.luau)
+Helper.expectError(function()
+    Type.ColorSequence({ color = { tag = "Color3" } :: any })
+end, "keypoint color is not a schema")
+
 return true
