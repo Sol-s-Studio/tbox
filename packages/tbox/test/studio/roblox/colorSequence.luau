@@ -93,7 +93,7 @@ const NotRed = Type.Kind("StudioNotRed", {
         return "TStudioNotRed"
     end,
 }, {})
-const notRed = Type.ColorSequence({ color = Type.New(NotRed, nil, {}) })
+const notRed = Type.ColorSequence({ color = Type.New<<Type.Schema<Color3>>>(NotRed, nil, {}) })
 Helper.expectOk(notRed:checkType(ColorSequence.new(black, white)))
 const redFailure = notRed:checkType(ColorSequence.new(black, red))
 Helper.expectFail(
